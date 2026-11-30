@@ -28,18 +28,26 @@ fn ledges(room: &RoomLayout) -> Vec<(f32, f32, f32)> {
     found
 }
 
-/// Which of the room's coins a grounded player in the replay is within pickup reach of, by the
-/// shipped rule (`item::within_reach`).
+/// Whether a grounded player in the replay is within pickup reach of an item box centered on
+/// `at`, by the shipped rule (`item::within_reach`).
+pub(crate) fn takes(room: &RoomLayout, from: Arrival, script: &PathScript, at: Vec2) -> bool {
+    replay(room, from, script).samples.iter().any(|s| {
+        let gap = ((at - s.position).abs() - (ITEM_SIZE + BODY) / 2.0).max(Vec2::ZERO);
+        s.grounded && gap.length_squared() <= PICKUP_REACH * PICKUP_REACH
+    })
+}
+
+/// Which of the room's coins a grounded player in the replay is within pickup reach of.
 pub(crate) fn coins_taken(room: &RoomLayout, from: Arrival, script: &PathScript) -> Vec<bool> {
-    let played = replay(room, from, script);
     room.items
         .iter()
         .map(|item| {
-            let at = Vec2::new(item.position.0, item.position.1);
-            played.samples.iter().any(|s| {
-                let gap = ((at - s.position).abs() - (ITEM_SIZE + BODY) / 2.0).max(Vec2::ZERO);
-                s.grounded && gap.length_squared() <= PICKUP_REACH * PICKUP_REACH
-            })
+            takes(
+                room,
+                from,
+                script,
+                Vec2::new(item.position.0, item.position.1),
+            )
         })
         .collect()
 }
