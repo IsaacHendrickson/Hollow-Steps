@@ -129,6 +129,18 @@ generator rewires them. To play them, set `generator.enabled: true` in `assets/v
 and the dead ends (`room_106`, `room_107`, the only Key slots) decide whether a lock can be placed. Add
 more Middle pieces to widen the variety (`docs/variety.md`).
 
+## The designed pieces
+
+Pieces built to the standard of `docs/room-design.md` (a plan, the preview, path scripts in
+`tests/shipped_content/pieces_start_pool.rs`, a score). They follow the starter pool's numbers and
+join the same pool; their exits point at the fixed rooms only so the authored world loads.
+
+| Room | Piece | Weight | Ports | Slots | Idea |
+| --- | --- | --- | --- | --- | --- |
+| `room_109` First Steps | Start | 1 | Right | none | jump a pit that has a floor: a miss costs a climb |
+| `room_110` First Spikes | Middle | 3 | Left, Right | none | the first spikes, seen from a safe ledge, a mirror image from both ports |
+| `room_111` Ash Court | Boss | 1 | Left | none (Ash Warden) | a boss arena with a floor and two shelves to choose between |
+
 ## Known limits
 
 - Slots hold keys and abilities only. No coins and no charms.
