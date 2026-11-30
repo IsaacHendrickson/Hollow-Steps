@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 
 use hollow_steps::game::GameState;
 
+#[path = "shipped_content/pieces_corridors.rs"]
+mod pieces_corridors;
 #[path = "shipped_content/pieces_start_pool.rs"]
 mod pieces_start_pool;
 mod support;
