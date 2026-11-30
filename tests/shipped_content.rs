@@ -10,6 +10,8 @@ use hollow_steps::game::GameState;
 mod pieces_corridors;
 #[path = "shipped_content/pieces_start_pool.rs"]
 mod pieces_start_pool;
+#[path = "shipped_content/pieces_watched_ledge.rs"]
+mod pieces_watched_ledge;
 mod support;
 
 fn assets() -> PathBuf {

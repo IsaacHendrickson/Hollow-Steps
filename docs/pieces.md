@@ -132,7 +132,7 @@ more Middle pieces to widen the variety (`docs/variety.md`).
 ## The designed pieces
 
 Pieces built to the standard of `docs/room-design.md` (a plan, the preview, path scripts in
-`tests/shipped_content/pieces_start_pool.rs` and `pieces_corridors.rs`, a score). They follow the starter pool's numbers and
+`tests/shipped_content/pieces_start_pool.rs`, `pieces_corridors.rs` and `pieces_watched_ledge.rs`, a score). They follow the starter pool's numbers and
 join the same pool; their exits point at the fixed rooms only so the authored world loads.
 
 | Room | Piece | Weight | Ports | Slots | Idea |
@@ -141,6 +141,7 @@ join the same pool; their exits point at the fixed rooms only so the authored wo
 | `room_110` First Spikes | Middle | 3 | Left, Right | none | the first spikes, seen from a safe ledge, a mirror image from both ports |
 | `room_111` Ash Court | Boss | 1 | Left | none (Ash Warden) | a boss arena with a floor and two shelves to choose between |
 | `room_112` Long Drop | Middle | 3 | Left (high), Right (low) | Any | a zigzag stack of ledges, walked down or climbed, with a risky side ledge that holds the slot |
+| `room_113` The Watched Ledge | Middle | 3 | Left, Right | none (one `patrol` enemy) | a gatehouse lane under two low piers: the patrol is passed by waiting for the skylight bay and jumping there |
 
 ## Known limits
 

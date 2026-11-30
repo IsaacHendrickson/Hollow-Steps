@@ -18,7 +18,7 @@ use macroquad::math::Vec2;
 use crate::support::path::*;
 
 /// The layout of `assets/rooms/room_<number>.ron`.
-fn piece(number: u32) -> RoomLayout {
+pub(crate) fn piece(number: u32) -> RoomLayout {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("assets")
         .join("rooms")
@@ -30,28 +30,28 @@ fn piece(number: u32) -> RoomLayout {
 }
 
 /// Where a player lands coming in through exit `index` of `room`.
-fn arrival(room: &RoomLayout, index: usize) -> Arrival {
+pub(crate) fn arrival(room: &RoomLayout, index: usize) -> Arrival {
     Arrival::At(arrival_next_to(room, index).expect("an arrival next to the exit"))
 }
 
 /// Ticks of walking that cover `px` at the shipped move speed.
-fn ticks(px: f32) -> usize {
+pub(crate) fn ticks(px: f32) -> usize {
     use hollow_steps::timestep::FIXED_STEP_SECONDS;
     (px.abs() / (PlayerConfig::default().move_speed * FIXED_STEP_SECONDS)).round() as usize
 }
 
 /// A box a player's center must end in: `x`, `y` is the top left, in room coordinates.
-fn stand(x: f32, y: f32, w: f32, h: f32) -> Target {
+pub(crate) fn stand(x: f32, y: f32, w: f32, h: f32) -> Target {
     Target::area(x, y, w, h)
 }
 
 /// The box a player's center is in while standing on a ledge: `x`, `w` along its top at height `top`.
-fn on_ledge(x: f32, w: f32, top: f32) -> Target {
+pub(crate) fn on_ledge(x: f32, w: f32, top: f32) -> Target {
     stand(x + 8.0, top - 34.0, w - 16.0, 22.0)
 }
 
 /// The no-ability reach of the shipped player with no buff: what the rule "at most 80%" is of.
-fn reach() -> Reach {
+pub(crate) fn reach() -> Reach {
     Reach::of(&PlayerConfig::default())
 }
 
