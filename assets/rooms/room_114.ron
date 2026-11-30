@@ -1,0 +1,202 @@
+(
+    enemies: [],
+    boss: None,
+    layout: Some((
+        name: Some("Low Roof"),
+        bounds: (0.0, 0.0, 640.0, 432.0),
+        floor_y: 432.0,
+        spawn: (96.0, 408.0),
+        items: [
+            (
+                item: AmberShard,
+                position: (96.0, 404.0),
+            ),
+            (
+                item: AmberShard,
+                position: (152.0, 400.0),
+            ),
+            (
+                item: AmberShard,
+                position: (208.0, 388.0),
+            ),
+            (
+                item: AmberShard,
+                position: (264.0, 360.0),
+            ),
+            (
+                item: AmberShard,
+                position: (320.0, 344.0),
+            ),
+            (
+                item: AmberShard,
+                position: (376.0, 360.0),
+            ),
+            (
+                item: AmberShard,
+                position: (432.0, 388.0),
+            ),
+            (
+                item: AmberShard,
+                position: (488.0, 400.0),
+            ),
+            (
+                item: AmberShard,
+                position: (544.0, 404.0),
+            ),
+        ],
+        exits: [
+            (
+                edge: Left,
+                offset: 336.0,
+                length: 96.0,
+                target_room: First,
+                spawn: (910.0, 411.4286),
+            ),
+            (
+                edge: Right,
+                offset: 336.0,
+                length: 96.0,
+                target_room: Second,
+                spawn: (130.0, 352.0),
+            ),
+        ],
+        terrain: [
+            (0.0, 0.0, 240.0, 320.0),
+            (400.0, 0.0, 240.0, 320.0),
+            (256.0, 400.0, 128.0, 32.0),
+        ],
+        background: [
+            (
+                depth: 0.1,
+                color: (12, 24, 26, 255),
+                shapes: [
+                    Rect(
+                        x: -400.0,
+                        y: -300.0,
+                        w: 1500.0,
+                        h: 1200.0,
+                    ),
+                ],
+            ),
+            (
+                depth: 0.3,
+                color: (22, 42, 42, 255),
+                shapes: [
+                    Rect(
+                        x: 60.0,
+                        y: 0.0,
+                        w: 40.0,
+                        h: 432.0,
+                    ),
+                    Rect(
+                        x: 180.0,
+                        y: 0.0,
+                        w: 28.0,
+                        h: 432.0,
+                    ),
+                    Rect(
+                        x: 440.0,
+                        y: 0.0,
+                        w: 28.0,
+                        h: 432.0,
+                    ),
+                    Rect(
+                        x: 560.0,
+                        y: 0.0,
+                        w: 40.0,
+                        h: 432.0,
+                    ),
+                    Triangle(
+                        a: (60.0, 432.0),
+                        b: (80.0, 340.0),
+                        c: (100.0, 432.0),
+                    ),
+                ],
+            ),
+            (
+                depth: 0.5,
+                color: (250, 226, 150, 50),
+                shapes: [
+                    Rect(
+                        x: 240.0,
+                        y: 0.0,
+                        w: 160.0,
+                        h: 400.0,
+                    ),
+                    Triangle(
+                        a: (240.0, 0.0),
+                        b: (400.0, 0.0),
+                        c: (440.0, 400.0),
+                    ),
+                    Triangle(
+                        a: (240.0, 0.0),
+                        b: (200.0, 400.0),
+                        c: (240.0, 400.0),
+                    ),
+                ],
+            ),
+            (
+                depth: 0.7,
+                color: (255, 238, 180, 150),
+                shapes: [
+                    Circle(
+                        x: 300.0,
+                        y: 170.0,
+                        radius: 5.0,
+                    ),
+                    Circle(
+                        x: 352.0,
+                        y: 120.0,
+                        radius: 4.0,
+                    ),
+                    Circle(
+                        x: 330.0,
+                        y: 250.0,
+                        radius: 6.0,
+                    ),
+                    Circle(
+                        x: 280.0,
+                        y: 300.0,
+                        radius: 4.0,
+                    ),
+                ],
+            ),
+            (
+                depth: 0.85,
+                color: (40, 72, 56, 255),
+                shapes: [
+                    Triangle(
+                        a: (24.0, 320.0),
+                        b: (44.0, 320.0),
+                        c: (34.0, 372.0),
+                    ),
+                    Triangle(
+                        a: (120.0, 320.0),
+                        b: (150.0, 320.0),
+                        c: (135.0, 388.0),
+                    ),
+                    Triangle(
+                        a: (470.0, 320.0),
+                        b: (500.0, 320.0),
+                        c: (485.0, 380.0),
+                    ),
+                    Triangle(
+                        a: (576.0, 320.0),
+                        b: (600.0, 320.0),
+                        c: (588.0, 366.0),
+                    ),
+                ],
+            ),
+        ],
+        terrain_style: (
+            preset: "mossy",
+            highlight: (0.86, 0.76, 0.42),
+            accent: (0.52, 0.74, 0.34),
+            seed_offset: 21,
+        ),
+        piece: Some((
+            role: Middle,
+            weight: 2,
+        )),
+    )),
+)
