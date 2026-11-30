@@ -132,7 +132,7 @@ more Middle pieces to widen the variety (`docs/variety.md`).
 ## The designed pieces
 
 Pieces built to the standard of `docs/room-design.md` (a plan, the preview, path scripts in
-`tests/shipped_content/pieces_start_pool.rs`, `pieces_corridors.rs`, `pieces_watched_ledge.rs` and `pieces_low_roof.rs`, a score). They follow the starter pool's numbers and
+`tests/shipped_content/pieces_start_pool.rs`, `pieces_corridors.rs`, `pieces_watched_ledge.rs`, `pieces_low_roof.rs` and `pieces_side_rooms.rs`, a score). They follow the starter pool's numbers and
 join the same pool; their exits point at the fixed rooms only so the authored world loads.
 
 | Room | Piece | Weight | Ports | Slots | Idea |
@@ -143,6 +143,7 @@ join the same pool; their exits point at the fixed rooms only so the authored wo
 | `room_112` Long Drop | Middle | 3 | Left (high), Right (low) | Any | a zigzag stack of ledges, walked down or climbed, with a risky side ledge that holds the slot |
 | `room_113` The Watched Ledge | Middle | 3 | Left, Right | none (one `patrol` enemy) | a gatehouse lane under two low piers: the patrol is passed by waiting for the skylight bay and jumping there |
 | `room_114` Low Roof | Middle | 2 | Left, Right | none | a small calm room: two low roofs, a skylight and a lit altar to hop, with a coin trail that climbs to it from both ports |
+| `room_115` Hatch Hall | Middle | 2 | Left, Right, Door | none | a tall hall with a door on a high ledge, found by looking up: five ledges of 112 px climb to it, with a shard trail |
 
 ## Known limits
 
