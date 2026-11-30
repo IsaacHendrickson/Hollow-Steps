@@ -305,3 +305,134 @@ mod first_spikes {
         assert_reaches(&room, east, &up_east, stand(800.0, 412.0, 352.0, 48.0));
     }
 }
+
+mod ash_court {
+    use super::*;
+    use macroquad::math::Vec2;
+
+    const ROOM: u32 = 111;
+    /// The step-up jump starts this far from the room's left wall, 34 px short of a shelf's face.
+    const WEST_STEP_AT: f32 = 262.0;
+    const EAST_STEP_AT: f32 = 678.0;
+
+    fn west_shelf() -> Target {
+        stand(296.0, 456.0, 248.0, 48.0)
+    }
+
+    fn east_shelf() -> Target {
+        stand(712.0, 456.0, 248.0, 48.0)
+    }
+
+    /// Walk to a shelf's face, jump up onto it and settle.
+    fn step_up(from_x: f32, at_x: f32) -> PathScript {
+        PathScript::new([
+            run_right(ticks(at_x - from_x)),
+            jump(100),
+            run_right(100),
+            wait(120),
+        ])
+    }
+
+    #[test]
+    fn from_the_spawn_the_floor_leads_up_onto_the_west_shelf() {
+        let room = piece(ROOM);
+        let script = step_up(room.spawn.0, WEST_STEP_AT);
+        assert_reaches(&room, Arrival::Spawn, &script, west_shelf());
+    }
+
+    #[test]
+    fn from_the_spawn_the_floor_under_the_west_shelf_leads_up_onto_the_east_shelf() {
+        let room = piece(ROOM);
+        let script = step_up(room.spawn.0, EAST_STEP_AT);
+        assert_reaches(&room, Arrival::Spawn, &script, east_shelf());
+    }
+
+    #[test]
+    fn from_the_west_shelf_a_jump_over_the_gap_reaches_the_east_shelf() {
+        let room = piece(ROOM);
+        let script = PathScript::new([
+            run_right(ticks(WEST_STEP_AT - room.spawn.0)),
+            jump(100),
+            run_right(155),
+            jump(110),
+            run_right(140),
+            wait(120),
+        ]);
+        assert_reaches(&room, Arrival::Spawn, &script, east_shelf());
+    }
+
+    #[test]
+    fn from_the_port_arrival_both_levels_are_reached_the_same_way() {
+        let room = piece(ROOM);
+        let at = arrival_next_to(&room, 0).expect("an arrival").x;
+        assert_reaches(
+            &room,
+            arrival(&room, 0),
+            &step_up(at, WEST_STEP_AT),
+            west_shelf(),
+        );
+        assert_reaches(
+            &room,
+            arrival(&room, 0),
+            &step_up(at, EAST_STEP_AT),
+            east_shelf(),
+        );
+    }
+
+    #[test]
+    fn from_each_shelf_the_way_back_to_the_port_is_a_drop_and_a_walk() {
+        let room = piece(ROOM);
+        let west = Arrival::At(Vec2::new(420.0, 480.0));
+        let script = PathScript::new([run_left(260), wait(10)]);
+        assert_reaches(&room, west, &script, Target::Exit(0));
+        let east = Arrival::At(Vec2::new(840.0, 480.0));
+        let script = PathScript::new([run_left(470), wait(10)]);
+        assert_reaches(&room, east, &script, Target::Exit(0));
+    }
+
+    #[test]
+    fn the_floor_under_each_shelf_is_walkable_both_ways() {
+        // 72 px of air under a shelf for a 48 px body: no pocket to be stuck in.
+        let room = piece(ROOM);
+        let through = PathScript::new([run_right(ticks(900.0 - room.spawn.0)), wait(10)]);
+        assert_reaches(
+            &room,
+            Arrival::Spawn,
+            &through,
+            stand(840.0, 552.0, 120.0, 48.0),
+        );
+        let back = PathScript::new([run_left(ticks(900.0 - 40.0)), wait(10)]);
+        assert_reaches(
+            &room,
+            Arrival::At(Vec2::new(900.0, 576.0)),
+            &back,
+            Target::Exit(0),
+        );
+    }
+
+    #[test]
+    fn the_boss_is_the_one_of_boss_ron_and_starts_far_from_the_arrival() {
+        let assets = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("assets")
+            .join("rooms");
+        let boss_of = |file: &str| {
+            read_document(&assets.join(file))
+                .unwrap_or_else(|e| panic!("{file}: {e}"))
+                .boss
+                .unwrap_or_else(|| panic!("{file} holds no boss"))
+        };
+        let court = boss_of("room_111.ron");
+        assert_eq!(court.definition, boss_of("boss.ron").definition);
+        let room = piece(ROOM);
+        let arrival_at = arrival_next_to(&room, 0).expect("an arrival");
+        let boss_at = Vec2::new(court.position.0, court.position.1);
+        // At least 20 player widths away: no attack's start reaches the arrival area.
+        assert!(
+            boss_at.distance(arrival_at) >= 640.0,
+            "the boss starts {boss_at}"
+        );
+        // No second boss and no enemy: the boss only.
+        let document = read_document(&assets.join("room_111.ron")).expect("room_111");
+        assert!(document.enemies.is_empty(), "the boss only");
+    }
+}

@@ -139,6 +139,7 @@ join the same pool; their exits point at the fixed rooms only so the authored wo
 | --- | --- | --- | --- | --- | --- |
 | `room_109` First Steps | Start | 1 | Right | none | jump a pit that has a floor: a miss costs a climb |
 | `room_110` First Spikes | Middle | 3 | Left, Right | none | the first spikes, seen from a safe ledge, a mirror image from both ports |
+| `room_111` Ash Court | Boss | 1 | Left | none (Ash Warden) | a boss arena with a floor and two shelves to choose between |
 
 ## Known limits
 
