@@ -212,3 +212,4 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Room preview: a room as text with the real reach ruler, a table and a legend; `src/room_preview.rs`; `tests/room_preview.rs`, `tests/shipped_content.rs`
 - Path replay: an input script on the real Player in a room: reaches, blocked, needs an ability or key; `tests/support/path.rs`; `tests/path_replay.rs`
 - Designed start-pool pieces `room_109` First Steps, `room_110` First Spikes, `room_111` Ash Court; path scripts for each; `assets/rooms/`; `tests/shipped_content/pieces_start_pool.rs`
+- Designed corridor pieces `room_112` Long Drop, `room_113` The Watched Ledge, `room_114` Low Roof; `tests/shipped_content/pieces_corridors.rs`
