@@ -14,7 +14,7 @@ use macroquad::math::Vec2;
 use crate::pieces_corridors::{arrival, on_ledge, piece, reach, ticks};
 use crate::support::path::*;
 
-const BODY: Vec2 = Vec2::new(32.0, 48.0);
+pub(crate) const BODY: Vec2 = Vec2::new(32.0, 48.0);
 
 /// The pieces' ledges: the solids that stand clear of the floor, `(x, top, width)`.
 fn ledges(room: &RoomLayout) -> Vec<(f32, f32, f32)> {
@@ -30,7 +30,7 @@ fn ledges(room: &RoomLayout) -> Vec<(f32, f32, f32)> {
 
 /// Which of the room's coins a grounded player in the replay is within pickup reach of, by the
 /// shipped rule (`item::within_reach`).
-fn coins_taken(room: &RoomLayout, from: Arrival, script: &PathScript) -> Vec<bool> {
+pub(crate) fn coins_taken(room: &RoomLayout, from: Arrival, script: &PathScript) -> Vec<bool> {
     let played = replay(room, from, script);
     room.items
         .iter()
@@ -45,7 +45,7 @@ fn coins_taken(room: &RoomLayout, from: Arrival, script: &PathScript) -> Vec<boo
 }
 
 /// A piece's exits that are doors, and the ones on an edge.
-fn doors(room: &RoomLayout) -> Vec<usize> {
+pub(crate) fn doors(room: &RoomLayout) -> Vec<usize> {
     (0..room.exits.len())
         .filter(|i| room.exits[*i].door.is_some())
         .collect()

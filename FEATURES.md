@@ -213,4 +213,4 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Path replay: an input script on the real Player in a room: reaches, blocked, needs an ability or key; `tests/support/path.rs`; `tests/path_replay.rs`
 - Designed start-pool pieces `room_109` First Steps, `room_110` First Spikes, `room_111` Ash Court; path scripts for each; `assets/rooms/`; `tests/shipped_content/pieces_start_pool.rs`
 - Designed corridor pieces `room_112` Long Drop, `room_113` The Watched Ledge, `room_114` Low Roof; `tests/shipped_content/pieces_corridors.rs`
-- Designed side-room pieces `room_115` Hatch Hall (a door on a high ledge); `tests/shipped_content/pieces_side_rooms.rs`
+- Designed side-room pieces `room_115` Hatch Hall (a door on a high ledge), `room_116` Spike Cellar (a spike run to a Key slot); `tests/shipped_content/pieces_side_rooms.rs`

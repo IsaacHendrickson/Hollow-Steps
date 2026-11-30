@@ -144,6 +144,7 @@ join the same pool; their exits point at the fixed rooms only so the authored wo
 | `room_113` The Watched Ledge | Middle | 3 | Left, Right | none (one `patrol` enemy) | a gatehouse lane under two low piers: the patrol is passed by waiting for the skylight bay and jumping there |
 | `room_114` Low Roof | Middle | 2 | Left, Right | none | a small calm room: two low roofs, a skylight and a lit altar to hop, with a coin trail that climbs to it from both ports |
 | `room_115` Hatch Hall | Middle | 2 | Left, Right, Door | none | a tall hall with a door on a high ledge, found by looking up: five ledges of 112 px climb to it, with a shard trail |
+| `room_116` Spike Cellar | Middle | 3 | Door | Key | a hazard run: three spike strips (112, 160, 192 px) between stones, a lit plinth at the end holds the Key slot |
 
 ## Known limits
 

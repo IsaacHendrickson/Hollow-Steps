@@ -12,6 +12,8 @@ mod pieces_corridors;
 mod pieces_low_roof;
 #[path = "shipped_content/pieces_side_rooms.rs"]
 mod pieces_side_rooms;
+#[path = "shipped_content/pieces_spike_cellar.rs"]
+mod pieces_spike_cellar;
 #[path = "shipped_content/pieces_start_pool.rs"]
 mod pieces_start_pool;
 #[path = "shipped_content/pieces_watched_ledge.rs"]
