@@ -132,7 +132,7 @@ more Middle pieces to widen the variety (`docs/variety.md`).
 ## The designed pieces
 
 Pieces built to the standard of `docs/room-design.md` (a plan, the preview, path scripts in
-`tests/shipped_content/pieces_start_pool.rs`, `pieces_corridors.rs`, `pieces_watched_ledge.rs`, `pieces_low_roof.rs`, `pieces_side_rooms.rs` and `pieces_gates.rs`, a score). They follow the starter pool's numbers and
+`tests/shipped_content/pieces_start_pool.rs`, `pieces_corridors.rs`, `pieces_watched_ledge.rs`, `pieces_low_roof.rs`, `pieces_side_rooms.rs`, `pieces_gates.rs` and `pieces_barrier_yard.rs`, a score). They follow the starter pool's numbers and
 join the same pool; their exits point at the fixed rooms only so the authored world loads.
 
 | Room | Piece | Weight | Ports | Slots | Idea |
@@ -148,6 +148,7 @@ join the same pool; their exits point at the fixed rooms only so the authored wo
 | `room_117` Quiet Alcove | Middle | 2 | Door | Ability | a half-view shrine: a two-tier altar under an open shaft of light, the slot on top, shards up one side and down the other |
 | `room_118` Wide Gap | Middle | 2 | Left, Right | none | a 448 px pit only a Dash crosses (marked both ways, a coin lip each side); a miss lands on a climbable floor, so the gate is a claim, not a wall |
 | `room_119` High Ledge | Middle | 2 | Left (low), Right (high) | none | a tall room with a 216 px ledge only a Double Jump reaches; the high port is on top, the way back is a drop |
+| `room_120` Barrier Yard | Middle | 2 | Left, Right | none | a full-height barrier column with its switch set into it; a shelf at each port lets the nail strike it through the column, and coins lie behind it |
 
 ## Known limits
 
