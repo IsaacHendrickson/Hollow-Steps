@@ -214,3 +214,6 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Designed start-pool pieces `room_109` First Steps, `room_110` First Spikes, `room_111` Ash Court; path scripts for each; `assets/rooms/`; `tests/shipped_content/pieces_start_pool.rs`
 - Designed corridor pieces `room_112` Long Drop, `room_113` The Watched Ledge, `room_114` Low Roof; `tests/shipped_content/pieces_corridors.rs`
 - Side-room pieces `room_115` Hatch Hall, `room_116` Spike Cellar, `room_117` Quiet Alcove; `tests/shipped_content/pieces_side_rooms.rs`, `pieces_spike_cellar.rs`, `pieces_quiet_alcove.rs`
+- Gate piece `room_118` Wide Gap: a Dash-only gap marked both ways; `tests/shipped_content/pieces_gates.rs`
+- Gate piece `room_119` High Ledge: a ledge only a Double Jump reaches, one gate up, a free drop back; `tests/shipped_content/pieces_gates.rs`
+- Puzzle piece `room_120` Barrier Yard: a switch in a barrier column, struck from a shelf on each side; `tests/shipped_content/pieces_barrier_yard.rs`

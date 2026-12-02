@@ -6,8 +6,12 @@ use std::path::{Path, PathBuf};
 
 use hollow_steps::game::GameState;
 
+#[path = "shipped_content/pieces_barrier_yard.rs"]
+mod pieces_barrier_yard;
 #[path = "shipped_content/pieces_corridors.rs"]
 mod pieces_corridors;
+#[path = "shipped_content/pieces_gates.rs"]
+mod pieces_gates;
 #[path = "shipped_content/pieces_low_roof.rs"]
 mod pieces_low_roof;
 #[path = "shipped_content/pieces_quiet_alcove.rs"]

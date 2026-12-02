@@ -1,0 +1,244 @@
+(
+    enemies: [],
+    boss: None,
+    layout: Some((
+        name: Some("Wide Gap"),
+        bounds: (0.0, 0.0, 1920.0, 540.0),
+        floor_y: 540.0,
+        spawn: (96.0, 404.0),
+        items: [
+            (
+                item: AmberShard,
+                position: (528.0, 404.0),
+            ),
+            (
+                item: AmberShard,
+                position: (576.0, 396.0),
+            ),
+            (
+                item: AmberShard,
+                position: (624.0, 392.0),
+            ),
+            (
+                item: AmberShard,
+                position: (672.0, 396.0),
+            ),
+            (
+                item: AmberShard,
+                position: (712.0, 404.0),
+            ),
+            (
+                item: AmberShard,
+                position: (1392.0, 404.0),
+            ),
+            (
+                item: AmberShard,
+                position: (1344.0, 396.0),
+            ),
+            (
+                item: AmberShard,
+                position: (1296.0, 392.0),
+            ),
+            (
+                item: AmberShard,
+                position: (1248.0, 396.0),
+            ),
+            (
+                item: AmberShard,
+                position: (1208.0, 404.0),
+            ),
+        ],
+        exits: [
+            (
+                edge: Left,
+                offset: 332.0,
+                length: 96.0,
+                target_room: Custom(120),
+                spawn: (1390.0, 492.0),
+            ),
+            (
+                edge: Right,
+                offset: 332.0,
+                length: 96.0,
+                target_room: Custom(119),
+                spawn: (50.0, 762.0),
+            ),
+        ],
+        terrain: [
+            (0.0, 428.0, 736.0, 112.0),
+            (1184.0, 428.0, 736.0, 112.0),
+        ],
+        background: [
+            (
+                depth: 0.1,
+                color: (8, 12, 28, 255),
+                shapes: [
+                    Rect(
+                        x: -400.0,
+                        y: -300.0,
+                        w: 2800.0,
+                        h: 1200.0,
+                    ),
+                ],
+            ),
+            (
+                depth: 0.3,
+                color: (18, 28, 58, 255),
+                shapes: [
+                    Rect(
+                        x: 120.0,
+                        y: 0.0,
+                        w: 36.0,
+                        h: 540.0,
+                    ),
+                    Rect(
+                        x: 330.0,
+                        y: 0.0,
+                        w: 24.0,
+                        h: 540.0,
+                    ),
+                    Rect(
+                        x: 1566.0,
+                        y: 0.0,
+                        w: 24.0,
+                        h: 540.0,
+                    ),
+                    Rect(
+                        x: 1764.0,
+                        y: 0.0,
+                        w: 36.0,
+                        h: 540.0,
+                    ),
+                    Triangle(
+                        a: (820.0, 0.0),
+                        b: (900.0, 0.0),
+                        c: (860.0, 150.0),
+                    ),
+                    Triangle(
+                        a: (1010.0, 0.0),
+                        b: (1110.0, 0.0),
+                        c: (1060.0, 210.0),
+                    ),
+                ],
+            ),
+            (
+                depth: 0.5,
+                color: (110, 170, 220, 34),
+                shapes: [
+                    Rect(
+                        x: 760.0,
+                        y: 0.0,
+                        w: 400.0,
+                        h: 540.0,
+                    ),
+                    Triangle(
+                        a: (760.0, 0.0),
+                        b: (1160.0, 0.0),
+                        c: (1240.0, 540.0),
+                    ),
+                    Triangle(
+                        a: (760.0, 0.0),
+                        b: (680.0, 540.0),
+                        c: (760.0, 540.0),
+                    ),
+                ],
+            ),
+            (
+                depth: 0.7,
+                color: (190, 225, 250, 140),
+                shapes: [
+                    Circle(
+                        x: 880.0,
+                        y: 140.0,
+                        radius: 4.0,
+                    ),
+                    Circle(
+                        x: 1010.0,
+                        y: 250.0,
+                        radius: 5.0,
+                    ),
+                    Circle(
+                        x: 940.0,
+                        y: 360.0,
+                        radius: 3.0,
+                    ),
+                    Circle(
+                        x: 1070.0,
+                        y: 90.0,
+                        radius: 3.0,
+                    ),
+                ],
+            ),
+            (
+                depth: 0.85,
+                color: (26, 40, 76, 255),
+                shapes: [
+                    Triangle(
+                        a: (40.0, 0.0),
+                        b: (110.0, 0.0),
+                        c: (70.0, 90.0),
+                    ),
+                    Triangle(
+                        a: (1810.0, 0.0),
+                        b: (1880.0, 0.0),
+                        c: (1846.0, 100.0),
+                    ),
+                    Triangle(
+                        a: (600.0, 0.0),
+                        b: (660.0, 0.0),
+                        c: (630.0, 70.0),
+                    ),
+                    Triangle(
+                        a: (1260.0, 0.0),
+                        b: (1320.0, 0.0),
+                        c: (1290.0, 70.0),
+                    ),
+                ],
+            ),
+        ],
+        terrain_style: (
+            preset: "stone",
+            highlight: (0.55, 0.75, 0.9),
+            accent: (0.35, 0.6, 0.7),
+            seed_offset: 118,
+        ),
+        gates: [
+            (
+                from: Arrival(
+                    room: Custom(120),
+                    exit: Edge(
+                        edge: Right,
+                        offset: 444.0,
+                    ),
+                ),
+                exit: Edge(
+                    edge: Right,
+                    offset: 332.0,
+                ),
+                needs: [
+                    Dash,
+                ],
+            ),
+            (
+                from: Arrival(
+                    room: Custom(119),
+                    exit: Edge(
+                        edge: Left,
+                        offset: 714.0,
+                    ),
+                ),
+                exit: Edge(
+                    edge: Left,
+                    offset: 332.0,
+                ),
+                needs: [
+                    Dash,
+                ],
+            ),
+        ],
+        piece: Some((
+            role: Middle,
+            weight: 2,
+        )),
+    )),
+)
