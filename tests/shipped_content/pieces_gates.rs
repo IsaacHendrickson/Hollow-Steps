@@ -6,7 +6,7 @@
 //! back from its file.
 use hollow_steps::ability::Ability;
 use hollow_steps::editor::RoomLayout;
-use hollow_steps::game::VIEW_WIDTH;
+use hollow_steps::game::{VIEW_HEIGHT, VIEW_WIDTH};
 use hollow_steps::gates::{Entrance, ExitRef};
 use hollow_steps::item::{ITEM_SIZE, PICKUP_REACH};
 use hollow_steps::piece::PieceRole;
@@ -20,7 +20,7 @@ const BODY: Vec2 = Vec2::new(32.0, 48.0);
 
 /// Which of the room's coins a grounded player within `PICKUP_REACH` of (the shipped rule,
 /// `item::within_reach`) takes while the script is played.
-fn coins_taken(room: &RoomLayout, from: Arrival, script: &PathScript) -> Vec<bool> {
+pub(crate) fn coins_taken(room: &RoomLayout, from: Arrival, script: &PathScript) -> Vec<bool> {
     let played = replay(room, from, script);
     room.items
         .iter()
@@ -35,7 +35,7 @@ fn coins_taken(room: &RoomLayout, from: Arrival, script: &PathScript) -> Vec<boo
 }
 
 /// The gate marks of `room`: `(from, exit, needs)` with the exit's index in its list.
-fn gates_of(room: &RoomLayout) -> Vec<(Entrance, usize, Vec<Ability>)> {
+pub(crate) fn gates_of(room: &RoomLayout) -> Vec<(Entrance, usize, Vec<Ability>)> {
     room.gates
         .iter()
         .map(|gate| {
@@ -308,5 +308,204 @@ mod wide_gap {
         let script = dash_left(from(&room, 1), 12.0, 110);
         let taken = coins_taken(&room, arrival(&room, 1), &script);
         assert!(taken.iter().all(|t| *t), "{taken:?}");
+    }
+}
+
+mod high_ledge {
+    use super::*;
+    use hollow_steps::room::RoomId;
+
+    const ROOM: u32 = 119;
+    /// The ledge: `x` of its face, its top, and the walk-up length from the arrival to the face.
+    const FACE: f32 = 576.0;
+    const TOP: f32 = 594.0;
+
+    /// Jump from `back` px short of the ledge's face, press the air jump `delay` ticks later and
+    /// run on: from the low port up onto the ledge and on to the high port. `h1`, `h2` are how
+    /// long each press is held.
+    fn double_jump(start_x: f32, back: f32, h1: usize, delay: usize, h2: usize) -> PathScript {
+        PathScript::new([
+            run_right(ticks(FACE - 16.0 - back - start_x)),
+            jump(h1),
+            run_right(delay),
+            jump(h2),
+            run_right(260),
+            wait(10),
+        ])
+        .with_ability(Ability::DoubleJump)
+    }
+
+    fn from(room: &RoomLayout, index: usize) -> f32 {
+        match arrival(room, index) {
+            Arrival::At(point) => point.x,
+            Arrival::Spawn => room.spawn.0,
+        }
+    }
+
+    #[test]
+    fn it_is_a_middle_piece_of_weight_two_with_a_low_and_a_high_port_and_no_slot() {
+        let room = piece(ROOM);
+        let mark = room.piece.expect("room_119 is a piece");
+        assert_eq!(mark.role, PieceRole::Middle);
+        assert_eq!(mark.weight, 2);
+        assert!(room.slots.is_empty());
+        let edges: Vec<RoomEdge> = room.exits.iter().map(|exit| exit.edge).collect();
+        assert_eq!(edges, [RoomEdge::Left, RoomEdge::Right]);
+        assert!(room
+            .exits
+            .iter()
+            .all(|e| e.locked_by.is_none() && e.door.is_none()));
+        assert_ne!(room.exits[0].target_room, room.exits[1].target_room);
+        // Left is the low port, on the floor; Right is the high one, level with the ledge's top.
+        let (low, high) = (&room.exits[0], &room.exits[1]);
+        assert_eq!(
+            low.offset + low.length,
+            room.floor_y,
+            "the low port stands on the floor"
+        );
+        assert_eq!(
+            high.offset + high.length,
+            TOP,
+            "the high port stands on the ledge"
+        );
+    }
+
+    #[test]
+    fn it_is_one_view_wide_one_and_a_half_tall_and_nothing_in_it_hurts() {
+        let room = piece(ROOM);
+        let (w, h) = (room.bounds.2, room.bounds.3);
+        assert!(
+            (0.9 * VIEW_WIDTH..=1.1 * VIEW_WIDTH).contains(&w),
+            "{w} px wide"
+        );
+        assert!(
+            (1.4 * VIEW_HEIGHT..=1.6 * VIEW_HEIGHT).contains(&h),
+            "{h} px tall against a view of {VIEW_HEIGHT}"
+        );
+        assert!(room.hazards.is_empty());
+    }
+
+    #[test]
+    fn the_ledge_is_above_the_plain_jump_and_below_the_double_jump_with_room_each_side() {
+        let room = piece(ROOM);
+        let ledges: Vec<_> = room.terrain.iter().filter(|t| t.0 == FACE).collect();
+        assert_eq!(ledges.len(), 1, "one ledge, the only terrain");
+        assert_eq!(room.terrain.len(), 1);
+        let rise = room.floor_y - ledges[0].1;
+        assert_eq!(ledges[0].1, TOP);
+        // No buff adds height, so the plain jump's best is the same 163 px with every buff at max.
+        let plain = reach().jump_height;
+        assert!(
+            rise >= plain + 40.0,
+            "{rise} px against a plain jump of {plain}"
+        );
+        assert!(
+            rise <= reach().double_jump_height - 40.0,
+            "{rise} px against a double jump of {}",
+            reach().double_jump_height
+        );
+    }
+
+    #[test]
+    fn one_gate_marks_the_climb_and_the_way_back_is_a_drop_with_no_gate() {
+        let room = piece(ROOM);
+        let gates = gates_of(&room);
+        assert_eq!(gates.len(), 1);
+        let (from, exit, needs) = &gates[0];
+        assert_eq!((*exit, needs.as_slice()), (1, &[Ability::DoubleJump][..]));
+        // It comes in from the Right exit of room_118, the piece that leads to the low port.
+        let gap = piece(118);
+        let Entrance::Arrival {
+            room: source,
+            exit: at,
+        } = from
+        else {
+            panic!("a gate comes in from a neighbour's exit");
+        };
+        assert_eq!(*source, RoomId::Custom(118));
+        assert_eq!(*at, ExitRef::of(&gap.exits[1]));
+        assert_eq!(gap.exits[1].target_room, RoomId::Custom(ROOM as usize));
+    }
+
+    #[test]
+    fn from_the_low_port_two_jumps_reach_the_ledge_and_the_high_port() {
+        let room = piece(ROOM);
+        assert_blocked_without(
+            &room,
+            arrival(&room, 0),
+            &double_jump(from(&room, 0), 24.0, 100, 55, 80),
+            Target::Exit(1),
+            Ability::DoubleJump,
+        );
+    }
+
+    #[test]
+    fn the_second_press_has_a_window_of_70_ticks_for_full_holds_and_the_run_up_does_not_matter() {
+        let room = piece(ROOM);
+        for back in [0.0, 24.0, 48.0, 96.0] {
+            for delay in [40, 55, 70, 90, 110] {
+                for (h1, h2) in [(100, 80), (100, 140), (160, 80), (160, 140)] {
+                    assert_reaches(
+                        &room,
+                        arrival(&room, 0),
+                        &double_jump(from(&room, 0), back, h1, delay, h2),
+                        Target::Exit(1),
+                    );
+                }
+            }
+        }
+        // From the spawn too.
+        let lead = double_jump(room.spawn.0, 24.0, 100, 55, 80);
+        assert_reaches(&room, Arrival::Spawn, &lead, Target::Exit(1));
+    }
+
+    #[test]
+    fn a_plain_jump_never_reaches_the_ledge_from_the_floor() {
+        let room = piece(ROOM);
+        for hold in [20, 60, 100, 160, 200] {
+            for back in [0.0, 24.0, 48.0, 96.0] {
+                let script = PathScript::new([
+                    run_right(ticks(FACE - 16.0 - back - from(&room, 0))),
+                    jump(hold),
+                    run_right(300),
+                    wait(10),
+                ]);
+                assert_blocked(&room, arrival(&room, 0), &script, Target::Exit(1));
+            }
+        }
+    }
+
+    #[test]
+    fn from_the_high_port_the_way_back_is_a_drop_that_needs_nothing() {
+        let room = piece(ROOM);
+        let walk_off = PathScript::new([
+            run_left(ticks(from(&room, 1) - FACE + 24.0)),
+            run_left(450),
+            wait(10),
+        ]);
+        assert!(walk_off.holds.abilities.is_empty());
+        assert_reaches(&room, arrival(&room, 1), &walk_off, Target::Exit(0));
+    }
+
+    #[test]
+    fn a_crossing_takes_the_three_floor_coins_and_most_of_the_ledge_five() {
+        let room = piece(ROOM);
+        assert_eq!(room.items.len(), 8);
+        let on_ledge = room.items.iter().filter(|i| i.position.1 < TOP).count();
+        assert_eq!(on_ledge, 5);
+        assert!(room.items.iter().all(|i| i.position.0 > 200.0));
+        // The floor three lie on the run-up. On the ledge a player takes every coin ahead of the
+        // landing, so an early or late second press (landing near the face, or farther on) takes all
+        // five or leaves the first one behind: seven or eight of the eight, never fewer.
+        for delay in [40, 55, 70, 90, 110] {
+            let script = double_jump(from(&room, 0), 24.0, 100, delay, 80);
+            let taken = coins_taken(&room, arrival(&room, 0), &script);
+            assert!(taken[..3].iter().all(|t| *t), "{taken:?}");
+            assert!(taken.iter().filter(|t| **t).count() >= 7, "{taken:?}");
+        }
+        let early = double_jump(from(&room, 0), 24.0, 100, 40, 80);
+        assert!(coins_taken(&room, arrival(&room, 0), &early)
+            .iter()
+            .all(|t| *t));
     }
 }

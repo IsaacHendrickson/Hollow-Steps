@@ -147,6 +147,7 @@ join the same pool; their exits point at the fixed rooms only so the authored wo
 | `room_116` Spike Cellar | Middle | 3 | Door | Key | a hazard run: three spike strips (112, 160, 192 px) between stones, a lit plinth at the end holds the Key slot |
 | `room_117` Quiet Alcove | Middle | 2 | Door | Ability | a half-view shrine: a two-tier altar under an open shaft of light, the slot on top, shards up one side and down the other |
 | `room_118` Wide Gap | Middle | 2 | Left, Right | none | a 448 px pit only a Dash crosses (marked both ways, a coin lip each side); a miss lands on a climbable floor, so the gate is a claim, not a wall |
+| `room_119` High Ledge | Middle | 2 | Left (low), Right (high) | none | a tall room with a 216 px ledge only a Double Jump reaches; the high port is on top, the way back is a drop |
 
 ## Known limits
 
