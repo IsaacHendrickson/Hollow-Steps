@@ -176,10 +176,12 @@ fn shipped_dungeon_has_no_problems() {
 
 #[test]
 fn shipped_variety_rules_load_and_any_shipped_pieces_generate_clean_dungeons() {
-    // The shipped variety rules load. If the shipped rooms hold a Start and a Boss piece and the
-    // generator is on (the case where a run is generated), seeds 0 to 49 each give a plan whose
-    // Check dungeon is empty. It asserts nothing about content, and with no pieces, or with the
-    // generator off, it only checks that the rules load.
+    // The shipped variety rules load, and the shipped pool builds: seeds 0 to 99 each give a plan
+    // whose Check dungeon is empty, whatever `generator.enabled` says (`generate` ignores that
+    // switch, so CI proves the pool builds even with the generator off). The sweep has to mean
+    // something, so the pool must hold a Start piece, a Boss piece and at least `rooms.min`
+    // pieces. It asserts nothing about content: no names, ids, numbers or layouts.
+    use hollow_steps::piece::PieceRole;
     let assets = assets();
     let rules = hollow_steps::variety::VarietyRules::load(&assets)
         .expect("shipped variety.ron must load")
@@ -187,24 +189,33 @@ fn shipped_variety_rules_load_and_any_shipped_pieces_generate_clean_dungeons() {
     let mut game = GameState::try_new(&assets).expect("shipped rooms must load");
     game.toggle_editor().expect("the editor must open");
     let inputs = game.editor().expect("editor is open").preview_inputs();
-    let has = |role| {
+    let with_role = |role| {
         inputs
             .pieces
             .iter()
-            .any(|(_, layout)| layout.piece.is_some_and(|piece| piece.role == role))
+            .filter(|(_, layout)| layout.piece.is_some_and(|piece| piece.role == role))
+            .count()
     };
-    let has_ends =
-        has(hollow_steps::piece::PieceRole::Start) && has(hollow_steps::piece::PieceRole::Boss);
-    let generates = hollow_steps::variety::decide_generation(
-        hollow_steps::variety::GenerateChoice::Auto,
-        &rules,
-        has_ends,
+    assert!(
+        with_role(PieceRole::Start) > 0,
+        "the shipped pool has a Start piece"
     );
-    if !generates {
-        return;
-    }
+    assert!(
+        with_role(PieceRole::Boss) > 0,
+        "the shipped pool has a Boss piece"
+    );
+    let pieces = inputs
+        .pieces
+        .iter()
+        .filter(|(_, layout)| layout.piece.is_some())
+        .count();
+    let (rooms_min, _) = rules.rooms.bounds();
+    assert!(
+        pieces >= rooms_min,
+        "the shipped pool has {pieces} pieces, fewer than generator.rooms.min ({rooms_min})"
+    );
     let hub = inputs.hub.as_ref().expect("the hub room must exist");
-    for seed in 0..50 {
+    for seed in 0..100 {
         let plan =
             hollow_steps::dungeon_gen::generate(&inputs.pieces, hub, &inputs.config, &rules, seed)
                 .unwrap_or_else(|error| panic!("seed {seed}: {error}"));
