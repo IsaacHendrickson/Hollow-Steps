@@ -132,7 +132,7 @@ more Middle pieces to widen the variety (`docs/variety.md`).
 ## The designed pieces
 
 Pieces built to the standard of `docs/room-design.md` (a plan, the preview, path scripts in
-`tests/shipped_content/pieces_start_pool.rs`, `pieces_corridors.rs`, `pieces_watched_ledge.rs`, `pieces_low_roof.rs` and `pieces_side_rooms.rs`, a score). They follow the starter pool's numbers and
+`tests/shipped_content/pieces_start_pool.rs`, `pieces_corridors.rs`, `pieces_watched_ledge.rs`, `pieces_low_roof.rs`, `pieces_side_rooms.rs` and `pieces_gates.rs`, a score). They follow the starter pool's numbers and
 join the same pool; their exits point at the fixed rooms only so the authored world loads.
 
 | Room | Piece | Weight | Ports | Slots | Idea |
@@ -146,6 +146,7 @@ join the same pool; their exits point at the fixed rooms only so the authored wo
 | `room_115` Hatch Hall | Middle | 2 | Left, Right, Door | none | a tall hall with a door on a high ledge, found by looking up: five ledges of 112 px climb to it, with a shard trail |
 | `room_116` Spike Cellar | Middle | 3 | Door | Key | a hazard run: three spike strips (112, 160, 192 px) between stones, a lit plinth at the end holds the Key slot |
 | `room_117` Quiet Alcove | Middle | 2 | Door | Ability | a half-view shrine: a two-tier altar under an open shaft of light, the slot on top, shards up one side and down the other |
+| `room_118` Wide Gap | Middle | 2 | Left, Right | none | a 448 px pit only a Dash crosses (marked both ways, a coin lip each side); a miss lands on a climbable floor, so the gate is a claim, not a wall |
 
 ## Known limits
 
