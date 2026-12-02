@@ -194,6 +194,7 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - The preview is read-only, plans from unsaved drafts and shows the `GenError` text when there is none; `editor_panel/preview_window.rs`
 - Dungeon map window and preview tag a locked exit with its key number; `src/editor_panel/map_window.rs`; `editor_panel/panel_tests/preview.rs`
 - Shipped variety rules load; the shipped pool (Start, Boss, rooms.min pieces) builds clean plans for seeds 0-99, `enabled` or not; `tests/shipped_content.rs`
+- A shipped run is generated: `variety.ron` has `generator.enabled: true`; Auto generates, Never plays the fixed rooms; `tests/shipped_content.rs`
 
 ## Dungeon pieces
 

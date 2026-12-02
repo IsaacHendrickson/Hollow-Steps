@@ -5,6 +5,7 @@
 It is pure: no files, no window, no clock. The game calls it when a run starts (see "A generated
 run" below), and `generate` itself does not look at the `enabled` switch of the `generator`
 section in `variety.ron` (`docs/variety.md`): the game's own decision does (`decide_generation`).
+The shipped `assets/variety.ron` has `enabled: true`, so a run in the shipped game is generated.
 
 ```rust
 generate(pieces, hub, config, rules, seed) -> Result<DungeonPlan, GenError>
@@ -119,6 +120,10 @@ a pure function: F4's **Generate next run** choice (Auto, Never, Always) and `ge
 | Always | generate; if the pool cannot build, the run does not start (below) |
 | Auto | generate when `generator.enabled` is on **and** the pool has a Start and a Boss piece; else the fixed dungeon |
 
+The shipped file leaves Auto generating. `tests/shipped_content.rs` pins that, and builds the shipped
+pool for seeds 0 to 99 whatever `enabled` says, so CI fails when a room change leaves the pool
+unable to build.
+
 **The plan** is made from the room files, never from the live rooms: `world_load::generated::read_sources`
 reads every room file (`mirror::room_ids`), keeps the layouts that carry a piece mark, and takes the
 hub's layout from its file (falling back to the live hub when there is none). It then calls
@@ -160,9 +165,10 @@ build, from the pieces as the editor holds them.
 
 ## Manual playtest
 
-1. Make pieces (Start, Middle, Boss; a few with Key and Ability slots), set `generator.enabled: true`
-   in `assets/variety.ron` (restart the game) and Save. F4 Generate next run stays on Auto.
-2. Walk out of the hub: the run starts. Open the map (M) and note the rooms you can see.
+1. Start the game; the shipped `assets/variety.ron` already has `generator.enabled: true` and F4
+   Generate next run stays on Auto. (To try pieces of your own, make them in the editor and Save.)
+2. Walk out of the hub: the run starts. Open the map (M): the rooms are pieces of the pool, not
+   First, Second and Boss.
 3. Die and start again: a different route (different seed, shown on the result screen and in the
    pause menu as `Seed <hex>`).
 4. F4, Run (debug), Seed: tick **Fixed seed** and type the seed from a result screen: the same route
@@ -190,6 +196,7 @@ build, from the pieces as the editor holds them.
 - No variants (a piece swapped for another that has the same ports); that is the next prompt.
 - A generated run plays no authored room except the hub: the shipped Second room, first room and boss
   room are not in it, and a game with no pieces plays as it always did.
+- The editor refuses F2 during a generated run: use Abandon from the pause menu, or F4 Never.
 - The plan is read from the saved files, so an unsaved piece is in the preview but not in a run
   until it is saved.
 - Failed attempts are common when keys are asked for: the lock and key are placed after the

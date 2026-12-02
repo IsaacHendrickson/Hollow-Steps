@@ -230,6 +230,37 @@ fn shipped_variety_rules_load_and_any_shipped_pieces_generate_clean_dungeons() {
 }
 
 #[test]
+fn shipped_files_make_auto_generate_a_run_and_never_play_the_fixed_dungeon() {
+    // A run in the shipped game is generated: with the shipped variety.ron and the shipped pieces,
+    // F4's Auto says generate, and Never says the fixed dungeon whatever the file says. It asserts
+    // no numbers, names or layouts, only the two answers.
+    use hollow_steps::piece::PieceRole;
+    use hollow_steps::variety::{decide_generation, GenerateChoice};
+    let assets = assets();
+    let rules = hollow_steps::variety::VarietyRules::load(&assets)
+        .expect("shipped variety.ron must load")
+        .generator;
+    let mut game = GameState::try_new(&assets).expect("shipped rooms must load");
+    game.toggle_editor().expect("the editor must open");
+    let inputs = game.editor().expect("editor is open").preview_inputs();
+    let has = |role| {
+        inputs
+            .pieces
+            .iter()
+            .any(|(_, layout)| layout.piece.is_some_and(|piece| piece.role == role))
+    };
+    let has_ends = has(PieceRole::Start) && has(PieceRole::Boss);
+    assert!(
+        decide_generation(GenerateChoice::Auto, &rules, has_ends),
+        "with the shipped files, Auto generates a run"
+    );
+    assert!(
+        !decide_generation(GenerateChoice::Never, &rules, has_ends),
+        "Never plays the fixed dungeon whatever the shipped files say"
+    );
+}
+
+#[test]
 fn shipped_rooms_render_in_the_room_preview() {
     // Every shipped room loads the way the game loads it and prints as text at the default cell,
     // whose size is chosen from the widest of them. It asserts nothing about what a room holds.
