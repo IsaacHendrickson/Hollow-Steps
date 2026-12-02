@@ -3,7 +3,8 @@
 Every run has a **seed**, one `u64` that makes a run's random choices repeatable. The seed is
 the first thing that makes one run differ from the next without any file being edited. Optional
 enemy placements are the first thing that uses it. The seed also decides a run's flip, its room
-flips and, when the generator is on, the whole dungeon (`docs/dungeon-gen.md`, "A generated run").
+flips and, when the generator is on (it is in the shipped game), the whole dungeon
+(`docs/dungeon-gen.md`, "A generated run").
 
 ## The seed
 
@@ -241,6 +242,11 @@ names it). It has one number:
 The embedded default is `0.0` (never), so a game with no file plays as it always did. The shipped
 `assets/variety.ron` says `50.0`. F5 does not re-read it: restart the game after editing it.
 
+The flip numbers apply to a **fixed** run only. A run the generator builds is never flipped and
+draws no room flips, because its plan has already mirrored its pieces (`generator.mirror_percent`).
+In the shipped game the generator is on, so every run is generated, and so unflipped, unless F4's
+"Generate next run" says Never or the pool has no Start or Boss piece.
+
 **The decision.** When a run starts, `variety::decide_flip` looks at F4's choice:
 
 - **Auto** flips when `stream(seed, "flip", 0).unit() * 100 < flip_percent`, so the same seed always
@@ -321,6 +327,12 @@ read is read by the builder itself, so every loading error is the plain one, wit
 
 How a run is built from a plan is in `docs/dungeon-gen.md` ("A generated run"). This is the part
 that touches the F4 window, the editor and the pause menu.
+
+**The shipped default.** `assets/variety.ron` has `generator.enabled: true`, so a run plays a
+generated dungeon built from the pieces in `assets/rooms`. The embedded `data/variety.ron` (a game
+with no `assets/variety.ron`) and a file with no `generator` section keep it off, and `false` or
+F4's Never play the fixed First, Second, Boss rooms. `tests/shipped_content.rs` pins that the
+shipped files make Auto generate and Never play the fixed dungeon.
 
 **F4 row.** The "Run (debug)" section has "Generate next run" with three radio buttons: **Auto**
 (the rules decide: `generator.enabled` on and a Start and a Boss piece in the pool), **Never** (the
