@@ -79,3 +79,7 @@ upgrade's amount or prices changes what bought levels give at once; nothing is r
 7. Open the **Effect** dropdown of an upgrade: the seven kinds are listed, each with a "Per level"
    drag box. Pick Mana per kill, **Save upgrades**, buy a level in the hub shop, kill an enemy: the
    mana gained is the base plus the amount for each level bought.
+8. In the hub shop buy each of Wisp Harvest, Steady Hands and Afterglow (the three newer shipped
+   upgrades): the price is taken, then in a run a kill gives more mana, holding the heal button fills
+   health faster, and the flash after a hit lasts longer.
+

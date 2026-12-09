@@ -111,3 +111,9 @@ which charms lie in which rooms. Opening it closes the Player panel and the othe
 8. Equip a Max mana charm in the inventory: the line under the list says the maximum mana before and
    after, and the mana bar's number matches after the press. Equip Mana per kill and kill an enemy: the
    mana gained is the base plus the charm's amount.
+9. The five newer shipped charms (Wisp Lantern, Gleaning Sack, Mending Knot, Hush Veil, Still Pool) are
+   not owned at the start and lie in no room yet. To try one: tick **Owned at start** on it in the
+   Charms panel (do not Save) and press **Test room (F6)**, or Place it in a room ("Charm: <name>").
+   Open the inventory: the row shows its cost and effect text, equipping it takes the cost off the
+   mana budget, and the line under the list reads "Max mana: X now, Y after".
+
