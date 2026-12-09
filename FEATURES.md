@@ -191,6 +191,8 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - No charm ids or `charms` 0 to 0: `generate` makes the same plan as before; `NotEnoughCharmSlots` says so; `tests/dungeon_charms.rs`
 - A run can play a generated dungeon: the hub plus a plan's rooms, built from the piece files; `src/game/generate_link.rs`; `world_load/generated.rs`
 - A generated run lays the charms not owned at the start; found once, owned, gone with the run; `world_load/generated.rs`; `generate_tests/charm_tests.rs`
+- Shipped Charm slots on `room_102`, `room_106`, `room_107`; reach proven from every port; `tests/shipped_content/pieces_charm_slots.rs`
+- The shipped pool lays charms in seeds 0 to 99 with Check dungeon clean; `tests/shipped_content.rs`
 - Generated run: hub exit lands at the start room, the Boss piece clears it, F5 and Continue behave; `src/game/generate_tests.rs`
 - A generated run that cannot start says `Could not start the run: <reason>`, stays in the hub and uses no seed; `src/game/generate_link.rs`
 - The hub shows why a run did not start (box at top center) until the next start or F4 choice; `src/hud_run.rs`; `src/game/generate_tests/more_tests.rs`

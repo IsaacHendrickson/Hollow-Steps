@@ -36,12 +36,22 @@
             (650.0, 320.0, 100.0, 20.0),
             (770.0, 250.0, 190.0, 20.0),
         ],
-        terrain_style: (preset: "cave", seed_offset: 73),
-        piece: Some((role: Middle, weight: 2)),
+        terrain_style: (
+            preset: "cave",
+            seed_offset: 73,
+        ),
+        piece: Some((
+            role: Middle,
+            weight: 2,
+        )),
         slots: [
             (
                 position: (860.0, 240.0),
                 kind: Key,
+            ),
+            (
+                position: (932.0, 240.0),
+                kind: Charm,
             ),
         ],
     )),

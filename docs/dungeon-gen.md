@@ -227,7 +227,11 @@ Charms (after the steps above):
 ## Known limits
 
 - Charms: one charm per slot; slots do not gate progress (a charm is never needed); the charms a player
-  starts with (`owned_at_start`) are never given; with one findable charm every run finds the same one.
+  starts with (`owned_at_start`) are never given; with one findable charm every run finds the same one
+  (the shipped `charms.ron` has six, so runs differ).
+- Only three shipped pieces carry a Charm slot (`room_102`, `room_106`, `room_107`), so most dungeons
+  hold one charm and about one in thirteen holds two (seeds 0 to 299: 278 and 22, `room_102` in three
+  of four); `charms.min: 1` makes a dungeon with none be drawn again (at worst 31 attempts in 300 seeds).
 - The dungeon is a tree: no loops, no shortcuts back.
 - No one-way drops (`docs/gates.md`): every link is two-way.
 - Locks are only on the spine, never on a side branch.
