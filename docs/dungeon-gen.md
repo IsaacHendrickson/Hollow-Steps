@@ -9,13 +9,19 @@ The shipped `assets/variety.ron` has `enabled: true`, so a run in the shipped ga
 
 ```rust
 generate(pieces, hub, config, rules, seed) -> Result<DungeonPlan, GenError>
+generate_with_charms(pieces, hub, config, rules, charm_ids, seed) -> Result<DungeonPlan, GenError>
 ```
+
+`generate` is `generate_with_charms` with no charm ids. Both are described together below.
 
 - `pieces`: every room that has a piece mark, as `(RoomId, RoomLayout)`, in any order.
 - `hub`: the hub room, `(config.hub_room, layout)`, with an exit to `config.start_room`.
-- `rules`: the `generator` section (`GeneratorRules`): `rooms`, `spine`, `keys` (each `(min: .., max: ..)`),
-  `mirror_percent`, `attempts`. Every number is validated first and a bad one is refused naming the
-  field (`generator.rooms.min must be ...`).
+- `rules`: the `generator` section (`GeneratorRules`): `rooms`, `spine`, `keys`, `charms` (each
+  `(min: .., max: ..)`), `mirror_percent`, `attempts`. Every number is validated first and a bad one is
+  refused naming the field (`generator.rooms.min must be ...`). `charms` is 0 to 8 and left out of a
+  file it is 0 to 0.
+- `charm_ids` (`generate_with_charms` only): the ids of the charms a run can find. Order and repeats do
+  not matter (they are sorted, each once). An empty list means `charms` counts as 0 to 0.
 - `DungeonPlan`: `seed`, `rooms` (`PlannedRoom { instance, piece, mirrored, layout }`, the start room
   first, then the spine up to the boss room, then the side branches), the rewired `hub` layout and
   `attempts` (the attempt that worked, from 1). `plan.catalog()` is every room as the checker takes
@@ -61,9 +67,22 @@ attempt number mixed into the key, so attempt 2 is a fresh draw (`docs/variety.m
     the first gate that needs it. An ability item a piece already holds counts as placed.
 11. **Slots.** A filled slot becomes an item at the slot's position; an empty slot is dropped. A
     planned room carries no piece mark, no slots and no map cell.
+12. **Charms.** With charm ids, a count `n` is drawn within `charms`, no more than the Charm slots of
+    the rooms joined and no more than the charms to give. `n` different charms lie in `n` different
+    Charm slots of any room but the hub (the start and boss rooms count), each a `CharmPlacement` at the
+    slot's position in that room's layout (`RoomLayout::charms`). A charm a piece already holds is not
+    given again; a Charm slot left empty is dropped like any empty slot. A charm gates nothing, so the
+    checker is not asked about it. One stream (`charms`) per attempt draws the count, then the charms,
+    then the slots, so nothing else about a plan changes when charms are asked for.
 
 A plan is valid when the checker finds nothing. `tests/support/plan_rules.rs` checks rules 1 to
-11 on every plan from the plan and the pool alone, in `tests/dungeon_generator.rs`.
+11 on every plan from the plan and the pool alone, in `tests/dungeon_generator.rs`; rule 12 is checked
+on the fixture pool with Charm slots in `tests/dungeon_charms.rs`.
+
+**`charms.min` is kept.** When the rooms an attempt joins hold fewer Charm slots than `charms.min` (cut
+down to the charms there are), the attempt stops at `charms.min is N but the rooms joined hold only M
+Charm slots` and the next one draws other rooms. A pool where Charm slots are rare therefore needs more
+attempts; the pool check below refuses a pool that cannot hold the minimum at all.
 
 ## How to read a `GenError`
 
@@ -81,6 +100,7 @@ The first group is refused before any attempt, because no seed could build from 
 | `the hub ... has no exit to the start room ...` | Give the hub an exit whose target is `start_room`. |
 | `rooms.min is N but the pool can fill at most M rooms` | Fewer pieces than `rooms.min` (or `spine.min`): lower it or add Middle pieces. A Start and a Boss piece count once each. |
 | `keys.min is 2 but only 1 Key slot exists` | Fewer Key and Any slots than `keys.min` (Boss pieces' slots do not count). Add slots or lower `keys.min`. |
+| `charms.min is 2 but only 1 Charm slot exists` | Fewer Charm slots in the pool than `charms.min` (cut down to the charms given); every piece's slots count, the Boss piece's too. Add Charm slots or lower it. Not raised when there are no charm ids. |
 | `keys.min is N but a spine of at most M rooms has only ... links to lock` | Raise `spine.max` or lower `keys.min`. |
 | `no two pieces in the pool have exits that can be paired` | No Left/Right, Top/Bottom or door/door pair exists among any two pieces, even mirrored. |
 
@@ -102,6 +122,8 @@ checker's `Problem::text` follows:
 - `no room is left to hold X`: the `rooms.max` count is used up.
 - `only N rooms could be joined, and rooms.min is M`: the side branches ran out of pieces that fit.
 - `no slot is left for X`: the slots were all taken.
+- `charms.min is N but the rooms joined hold only M Charm slots`: this draw of rooms had too few
+  Charm slots. Add Charm slots to more pieces, or lower `charms.min`.
 - Anything else is the dungeon checker's text, which means the plan was built but a rule of
   `docs/dungeon-check.md` failed: read it there. This should not happen; it is a bug if it does.
 
@@ -185,6 +207,8 @@ build, from the pieces as the editor holds them.
 
 ## Known limits
 
+- Charms: one charm per slot; slots do not gate progress (a charm is never needed); the charms a player
+  starts with (`owned_at_start`) are never given; with one findable charm every run finds the same one.
 - The dungeon is a tree: no loops, no shortcuts back.
 - No one-way drops (`docs/gates.md`): every link is two-way.
 - Locks are only on the spine, never on a side branch.

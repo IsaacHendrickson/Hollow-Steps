@@ -184,8 +184,11 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - `variety.ron` `room_flip_percent` (default 50) and F4 Flip rooms next run; hub never mirrored; `src/variety/room_flip.rs`; `room_flip_tests.rs`
 - Rooms mirrored alone or with the dungeon (xor); map cell follows the dungeon; run closes the editor; `src/mirror/source.rs`; `game/flip_link/room_tests.rs`
 - `variety.ron` `generator`: enabled, rooms, spine, keys, mirror_percent, attempts; optional, validated; `src/variety/generator.rs`; `generator/tests.rs`
+- `generator.charms` (0 to 8, default 0 to 0, validated, names the field); `src/variety/generator.rs`; `generator/tests.rs`
 - Dungeon generator: `generate(pieces, hub, config, rules, seed)` makes a `DungeonPlan` the checker passes; `src/dungeon_gen.rs`; `tests/dungeon_generator.rs`
 - Generator rules 1-11 checked on every plan, `GenError` for a pool that cannot work; `tests/support/plan_rules.rs`, `pieces.rs`; `docs/dungeon-gen.md`
+- `generate_with_charms` lays distinct charms in Charm slots (not the hub), `charms.min` kept; `src/dungeon_gen/charms.rs`; `tests/dungeon_charms.rs`
+- No charm ids or `charms` 0 to 0: `generate` makes the same plan as before; `NotEnoughCharmSlots` says so; `tests/dungeon_charms.rs`
 - A run can play a generated dungeon: the hub plus a plan's rooms, built from the piece files; `src/game/generate_link.rs`; `world_load/generated.rs`
 - Generated run: hub exit lands at the start room, the Boss piece clears it, F5 and Continue behave; `src/game/generate_tests.rs`
 - A generated run that cannot start says `Could not start the run: <reason>`, stays in the hub and uses no seed; `src/game/generate_link.rs`

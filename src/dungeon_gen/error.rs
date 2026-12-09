@@ -41,6 +41,9 @@ pub enum GenError {
     },
     /// `keys.min` is more than the Key and Any slots outside Boss pieces.
     NotEnoughKeySlots { need: usize, have: usize },
+    /// `charms.min` is more than the Charm slots in the pool (a Boss piece's count too; the hub
+    /// is not a piece).
+    NotEnoughCharmSlots { need: usize, have: usize },
     /// `keys.min` locks do not fit on a spine of at most `spine_max` rooms (one lock per link).
     KeysDoNotFit { need: usize, spine_max: usize },
     /// No two pieces in the pool have exits that can be paired, mirrored or not.
@@ -105,6 +108,11 @@ impl fmt::Display for GenError {
                 f,
                 "keys.min is {need} but only {have} Key slot{} (Key and Any slots count, Boss \
                  pieces' do not)",
+                if *have == 1 { " exists" } else { "s exist" }
+            ),
+            Self::NotEnoughCharmSlots { need, have } => write!(
+                f,
+                "charms.min is {need} but only {have} Charm slot{}",
                 if *have == 1 { " exists" } else { "s exist" }
             ),
             Self::KeysDoNotFit { need, spine_max } => write!(

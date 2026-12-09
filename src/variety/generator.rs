@@ -17,6 +17,8 @@ pub const MAX_ROOMS: i32 = 40;
 pub const MIN_SPINE: i32 = 2;
 /// The most keys (and so locks) a run may have: keys are `Key 1` to `Key 8`.
 pub const MAX_KEYS: i32 = 8;
+/// The most charms a generated run may hand out (a room holds at most 8 slots).
+pub const MAX_CHARMS: i32 = 8;
 /// How many times the generator may start over before it gives up.
 pub const MIN_ATTEMPTS: i32 = 1;
 pub const MAX_ATTEMPTS: i32 = 10_000;
@@ -31,7 +33,7 @@ pub struct CountRange {
 
 impl CountRange {
     /// Both ends from `low` to `high`, and `min` not above `max`. `field` names the range in the
-    /// error (`rooms`, `spine`, `keys`).
+    /// error (`rooms`, `spine`, `keys`, `charms`).
     fn check(&self, field: &str, low: i32, high: i32) -> Result<(), String> {
         for (end, value) in [("min", self.min), ("max", self.max)] {
             if !(low..=high).contains(&value) {
@@ -73,6 +75,10 @@ pub struct GeneratorRules {
     pub spine: CountRange,
     /// Keys, and so locked links, in a run: 0 to `MAX_KEYS`.
     pub keys: CountRange,
+    /// Charms lying in Charm slots in a run: 0 to `MAX_CHARMS`. A run is also limited by the
+    /// Charm slots it has and the charms it is given (`generate_with_charms`); with no charms
+    /// given it counts as 0 to 0. Left out of a file it is 0 to 0.
+    pub charms: CountRange,
     /// Chance, in percent, that a piece is placed mirrored: a finite number from 0 to 100.
     pub mirror_percent: f32,
     /// How many tries the generator gets before it reports failure: `MIN_ATTEMPTS` to
@@ -88,6 +94,7 @@ impl Default for GeneratorRules {
             rooms: CountRange { min: 6, max: 12 },
             spine: CountRange { min: 4, max: 7 },
             keys: CountRange { min: 0, max: 2 },
+            charms: CountRange { min: 0, max: 0 },
             mirror_percent: 50.0,
             attempts: 200,
         }
@@ -107,6 +114,7 @@ impl GeneratorRules {
             ));
         }
         self.keys.check("keys", 0, MAX_KEYS)?;
+        self.charms.check("charms", 0, MAX_CHARMS)?;
         let percent = self.mirror_percent;
         if !percent.is_finite() || !(0.0..=MAX_PERCENT).contains(&percent) {
             return Err(format!(

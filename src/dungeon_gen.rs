@@ -14,6 +14,7 @@
 //! - `tree`: the rooms as they are added and the links between them.
 //! - `grow`: the spine, the locks, rooms for what needs a slot, the side branches.
 //! - `demand`: what the slots must hold, where each may go, and the matching that fills them.
+//! - `charms`: the charms that lie in Charm slots, which never gate anything.
 //! - `build`: the rooms as they play, and the hub aimed at the start room.
 //! - `attempt`: one attempt end to end, and where its random streams come from.
 use crate::editor::RoomLayout;
@@ -24,6 +25,7 @@ use crate::variety::GeneratorRules;
 
 mod attempt;
 mod build;
+mod charms;
 mod demand;
 mod error;
 mod grow;
@@ -37,9 +39,10 @@ pub use plan::{DungeonPlan, PlannedRoom};
 use attempt::{Inputs, Limits};
 use pool::{Pool, Port};
 
-/// Builds a dungeon. `pieces` is every room whose layout has a piece mark, `hub` the hub room
-/// (`config.hub_room`, with an exit to `config.start_room`), `rules` the `generator` section of
-/// `variety.ron`. `rules.enabled` is the game's switch and is not looked at here.
+/// Builds a dungeon with no charms in it: `generate_with_charms` with none to give. `pieces` is
+/// every room whose layout has a piece mark, `hub` the hub room (`config.hub_room`, with an exit
+/// to `config.start_room`), `rules` the `generator` section of `variety.ron`. `rules.enabled`
+/// is the game's switch and is not looked at here.
 pub fn generate(
     pieces: &[(RoomId, RoomLayout)],
     hub: &(RoomId, RoomLayout),
@@ -47,13 +50,33 @@ pub fn generate(
     rules: &GeneratorRules,
     seed: u64,
 ) -> Result<DungeonPlan, GenError> {
+    generate_with_charms(pieces, hub, config, rules, &[], seed)
+}
+
+/// Builds a dungeon that may also hand out charms. `charm_ids` are the charms a run can find,
+/// in any order (they are sorted and each is used once); with none, `rules.charms` counts as 0 to
+/// 0. With some, a count within `rules.charms` is drawn (no more than the Charm slots there are
+/// or charms to give) and that many different charms lie in different Charm slots of any room
+/// but the hub, as `CharmPlacement`s at the slots' positions.
+pub fn generate_with_charms(
+    pieces: &[(RoomId, RoomLayout)],
+    hub: &(RoomId, RoomLayout),
+    config: &RunConfig,
+    rules: &GeneratorRules,
+    charm_ids: &[String],
+    seed: u64,
+) -> Result<DungeonPlan, GenError> {
     rules.validate().map_err(GenError::BadRules)?;
     let pool = Pool::new(pieces)?;
-    let limits = check_pool(&pool, pieces, hub, config, rules)?;
+    let mut ids = charm_ids.to_vec();
+    ids.sort();
+    ids.dedup();
+    let limits = check_pool(&pool, pieces, hub, config, rules, ids.len())?;
     let inputs = Inputs {
         pool: &pool,
         limits: &limits,
         mirror_percent: rules.mirror_percent,
+        charm_ids: &ids,
         hub,
         config,
         seed,
@@ -73,13 +96,15 @@ pub fn generate(
 }
 
 /// Everything that can be known without drawing: a pool and rules no seed could build from are
-/// refused here with the reason. Returns the sizes an attempt works within.
+/// refused here with the reason. Returns the sizes an attempt works within. `charm_count` is how
+/// many charms there are to give.
 fn check_pool(
     pool: &Pool,
     pieces: &[(RoomId, RoomLayout)],
     hub: &(RoomId, RoomLayout),
     config: &RunConfig,
     rules: &GeneratorRules,
+    charm_count: usize,
 ) -> Result<Limits, GenError> {
     if let Some(piece) = pool.pieces.iter().find(|piece| piece.id == hub.0) {
         return Err(GenError::PieceIsTheHub { room: piece.id });
@@ -143,6 +168,23 @@ fn check_pool(
             have: key_slots,
         });
     }
+    // Charms: no charms to give means 0 to 0. A charm slot counts in any piece, a Boss piece's too.
+    let (charms_min, charms_max) = rules.charms.bounds();
+    let charm_slots: usize = pool
+        .pieces
+        .iter()
+        .map(|piece| {
+            let slots = piece.layout.slots.iter();
+            slots.filter(|slot| slot.kind.holds_charm()).count()
+        })
+        .sum();
+    let charms = (charms_min.min(charm_count), charms_max.min(charm_count));
+    if charms.0 > charm_slots {
+        return Err(GenError::NotEnoughCharmSlots {
+            need: charms_min,
+            have: charm_slots,
+        });
+    }
     let spine_top = spine_max.min(capacity);
     if keys_min + 1 > spine_top {
         return Err(GenError::KeysDoNotFit {
@@ -157,6 +199,7 @@ fn check_pool(
         spine: (spine_min.max(keys_min + 1), spine_top),
         rooms: (rooms_min, rooms_max.min(capacity)),
         keys: (keys_min, keys_max.min(key_slots)),
+        charms: (charms.0, charms.1.min(charm_slots)),
     })
 }
 

@@ -151,6 +151,14 @@ join the same pool; their exits point at the fixed rooms only so the authored wo
 | `room_119` High Ledge | Middle | 2 | Left (low), Right (high) | none | a tall room with a 216 px ledge only a Double Jump reaches; the high port is on top, the way back is a drop |
 | `room_120` Barrier Yard | Middle | 2 | Left, Right | none | a full-height barrier column with its switch set into it; a shelf at each port lets the nail strike it through the column, and coins lie behind it |
 
+## Charm slots
+
+A `Charm` slot is where the generator may lay a charm (`generate_with_charms`, `docs/dungeon-gen.md`).
+It holds neither a key nor an ability, so the pool rules and the checker never count it: no rule needs a
+charm, and a piece with only Charm slots has no slot for a lock's key. It follows every slot rule (finite,
+inside, off solids, apart, at most 8) and the mirror. In the editor: Add pickup slot, then Kind: Charm;
+the canvas ring shows a C.
+
 ## Known limits
 
 - Slots hold keys, abilities and charms only. No coins.
