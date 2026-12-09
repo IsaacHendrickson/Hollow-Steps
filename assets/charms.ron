@@ -1,6 +1,8 @@
 (
-    // Replaces data/charms.ron (F5 re-reads it): the three starting charms, plus the Ward Charm,
-    // which lies in the first room to be found (it is not owned at the start).
+    // Replaces data/charms.ron (F5 re-reads it): the three starting charms, plus the charms that
+    // are found (none of them is owned at the start): the Ward Charm, which lies in the first room,
+    // and five more (one or two for each of the newer effect kinds) for a dungeon to hand out.
+    // These numbers are placeholders to tune.
     charms: [
         (
             id: "heart",
@@ -36,6 +38,51 @@
             mana_cost: 5.0,
             effect: MaxHealth(5),
             color: (120, 120, 230, 255),
+            owned_at_start: false,
+        ),
+        (
+            id: "wisp_lantern",
+            name: "Wisp Lantern",
+            description: "A small lantern that catches a wisp of every foe you fell, so kills give more mana.",
+            mana_cost: 10.0,
+            effect: ManaPerKill(3.0),
+            color: (190, 235, 90, 255),
+            owned_at_start: false,
+        ),
+        (
+            id: "gleaning_sack",
+            name: "Gleaning Sack",
+            description: "A heavy sack that gathers what the fallen leave behind: far more mana from each kill.",
+            mana_cost: 25.0,
+            effect: ManaPerKill(7.0),
+            color: (205, 125, 60, 255),
+            owned_at_start: false,
+        ),
+        (
+            id: "mending_knot",
+            name: "Mending Knot",
+            description: "A knot of red thread. Your wounds close faster while you heal.",
+            mana_cost: 15.0,
+            effect: HealSpeedPercent(40.0),
+            color: (240, 130, 190, 255),
+            owned_at_start: false,
+        ),
+        (
+            id: "hush_veil",
+            name: "Hush Veil",
+            description: "A thin veil that settles over you after a blow, so you stay unharmed for longer.",
+            mana_cost: 20.0,
+            effect: InvincibilityPercent(35.0),
+            color: (165, 90, 205, 255),
+            owned_at_start: false,
+        ),
+        (
+            id: "still_pool",
+            name: "Still Pool",
+            description: "A bowl of dark water that holds more mana than it costs to carry.",
+            mana_cost: 10.0,
+            effect: MaxMana(30.0),
+            color: (70, 190, 235, 255),
             owned_at_start: false,
         ),
     ],

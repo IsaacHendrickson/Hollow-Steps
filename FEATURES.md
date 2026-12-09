@@ -48,6 +48,7 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Charm bars: bars keep their length and show charm capacity as an extension or a locked end beside the base; `src/hud_bars.rs`; `src/hud_bars/tests.rs`, manual
 - Inventory charm menu: owned charms with swatch, cost, effect; equip by keys or mouse; `src/charm_menu.rs`; `src/charm_menu/tests.rs`, manual
 - Charm effects: Mana per kill, Heal speed, Invincibility, Max mana join the first three; capped, in both editors; `src/charms.rs`; `src/charms/tests.rs`
+- Shipped finds and shop: five more charms (not owned at start), three more upgrade lines for the new effects; `assets/charms.ron`; `tests/shipped_content.rs`
 - Inventory max mana line counts Max mana bonuses before and after a toggle; `src/game/charm_link.rs`; `src/game/charm_menu_tests.rs`, manual
 - Grounded item pickup, persistent session inventory; `src/item.rs`; `tests/items.rs`, `tests/rooms.rs`
 - Taken items stay gone after an editor Save (per run; a moved item is new; not in test rooms); `src/game/world_items.rs`; `src/game/item_tests.rs`, manual
