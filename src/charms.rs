@@ -17,7 +17,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::assets::read_override;
 use crate::tuning::TuningConfig;
-use crate::vitals::VitalsConfig;
+use crate::tuning_fields::Field;
+use crate::vitals::{VitalsConfig, VitalsField};
 
 /// Name of the optional file in the assets folder that replaces the embedded defaults.
 pub const FILE_NAME: &str = "charms.ron";
@@ -33,6 +34,16 @@ pub const MAX_HEALTH_BONUS: u16 = 1_000;
 pub const MAX_DAMAGE_BONUS: u16 = 1_000;
 pub const MIN_SPEED_PERCENT: f32 = 1.0;
 pub const MAX_SPEED_PERCENT: f32 = 200.0;
+/// Ranges of the amounts of the other kinds: mana per kill and max mana in mana, the rest in
+/// percent. A sum of amounts is held to the maximum of the field it changes (`effective_with`).
+pub const MIN_MANA_PER_KILL: f32 = 1.0;
+pub const MAX_MANA_PER_KILL: f32 = 100.0;
+pub const MIN_HEAL_SPEED_PERCENT: f32 = 1.0;
+pub const MAX_HEAL_SPEED_PERCENT: f32 = 200.0;
+pub const MIN_INVINCIBILITY_PERCENT: f32 = 1.0;
+pub const MAX_INVINCIBILITY_PERCENT: f32 = 200.0;
+pub const MIN_MANA_BONUS: f32 = 1.0;
+pub const MAX_MANA_BONUS: f32 = 500.0;
 /// A sum of mana costs this close to the budget still fits (float noise).
 const MANA_EPSILON: f32 = 1e-4;
 
@@ -66,6 +77,27 @@ pub enum Effect {
     MoveSpeedPercent(f32),
     /// This many more points of damage per sword hit.
     SwordDamage(u16),
+    /// This much more mana from a sword kill (added to `vitals.mana_per_kill`).
+    ManaPerKill(f32),
+    /// Heal this many percent faster: more health per second while healing, from
+    /// `vitals.heal_mana_per_second` (mana is spent faster too, so a mana still heals the same).
+    HealSpeedPercent(f32),
+    /// Stay invincible this many percent longer after a hit (`player.invincibility_seconds`).
+    InvincibilityPercent(f32),
+    /// This much more maximum mana. The charm budget stays the base `vitals.max_mana`.
+    MaxMana(f32),
+}
+
+/// `value` is a number inside `min..=max`, or an error naming the kind.
+fn amount_in_range(kind: &str, value: f32, (min, max): (f32, f32)) -> Result<(), String> {
+    if value.is_finite() && (min..=max).contains(&value) {
+        return Ok(());
+    }
+    Err(format!(
+        "{kind} must be between {} and {}",
+        number_text(min),
+        number_text(max)
+    ))
 }
 
 impl Effect {
@@ -89,6 +121,22 @@ impl Effect {
             Self::MoveSpeedPercent(_) => Err(format!(
                 "MoveSpeedPercent must be between {MIN_SPEED_PERCENT} and {MAX_SPEED_PERCENT}"
             )),
+            Self::ManaPerKill(mana) => {
+                amount_in_range("ManaPerKill", mana, (MIN_MANA_PER_KILL, MAX_MANA_PER_KILL))
+            }
+            Self::HealSpeedPercent(percent) => amount_in_range(
+                "HealSpeedPercent",
+                percent,
+                (MIN_HEAL_SPEED_PERCENT, MAX_HEAL_SPEED_PERCENT),
+            ),
+            Self::InvincibilityPercent(percent) => amount_in_range(
+                "InvincibilityPercent",
+                percent,
+                (MIN_INVINCIBILITY_PERCENT, MAX_INVINCIBILITY_PERCENT),
+            ),
+            Self::MaxMana(mana) => {
+                amount_in_range("MaxMana", mana, (MIN_MANA_BONUS, MAX_MANA_BONUS))
+            }
         }
     }
 
@@ -98,6 +146,12 @@ impl Effect {
             Self::MaxHealth(points) => format!("+{points} max health"),
             Self::MoveSpeedPercent(percent) => format!("+{}% move speed", number_text(percent)),
             Self::SwordDamage(points) => format!("+{points} sword damage"),
+            Self::ManaPerKill(mana) => format!("+{} mana per kill", number_text(mana)),
+            Self::HealSpeedPercent(percent) => format!("+{}% heal speed", number_text(percent)),
+            Self::InvincibilityPercent(percent) => {
+                format!("+{}% invincibility", number_text(percent))
+            }
+            Self::MaxMana(mana) => format!("+{} max mana", number_text(mana)),
         }
     }
 }
@@ -418,9 +472,10 @@ impl CharmState {
 
 /// The player and vitals numbers with `equipped` layered on top of the base ones.
 ///
-/// Bonuses add up: max health and sword damage by points, move speed by percent of the *base*
-/// speed. The costs of the equipped charms come off `max_mana` (never below zero, and the
-/// starting mana is held to the new cap). The base values are only read.
+/// Bonuses add up: max health and sword damage by points, move speed, heal speed and
+/// invincibility by percent of the *base* number, mana per kill and max mana by mana. The costs of
+/// the equipped charms come off `max_mana` (never below zero, and the starting mana is held to the
+/// new cap). The base values are only read.
 pub fn effective(
     base: &TuningConfig,
     vitals: &VitalsConfig,
@@ -431,35 +486,113 @@ pub fn effective(
 
 /// `effective` with the permanent upgrades' effects (`upgrades::permanent_effects`) added to the
 /// equipped charms' ones. They add up the same way and meet the same caps, and cost no mana.
+///
+/// None of the effects touches a jump, dash or gravity number, and only `MoveSpeedPercent` touches
+/// the move speed. Each of the others changes one field and is held to that field's own maximum
+/// (`VitalsField`, `Field`) so the result is always a valid number; a bonus never lowers a field.
 pub fn effective_with(
     base: &TuningConfig,
     vitals: &VitalsConfig,
     equipped: &[&Charm],
     permanent: &[Effect],
 ) -> (TuningConfig, VitalsConfig) {
-    let (mut health, mut damage, mut percent, mut cost) = (0u32, 0u32, 0.0f32, 0.0f32);
-    let mut add = |effect: Effect| match effect {
-        Effect::MaxHealth(points) => health = health.saturating_add(u32::from(points)),
-        Effect::SwordDamage(points) => damage = damage.saturating_add(u32::from(points)),
-        Effect::MoveSpeedPercent(more) if more.is_finite() => percent += more,
-        Effect::MoveSpeedPercent(_) => {}
-    };
-    for charm in equipped {
-        if charm.mana_cost.is_finite() {
-            cost += charm.mana_cost;
-        }
-        add(charm.effect);
-    }
-    permanent.iter().for_each(|effect| add(*effect));
+    let sums = Sums::of(equipped, permanent);
     let cap = |base: u16, more: u32| (u32::from(base) + more).min(u32::from(u16::MAX)) as u16;
     let mut tuning = *base;
-    tuning.player.max_health = cap(base.player.max_health, health);
-    tuning.player.melee.damage = cap(base.player.melee.damage, damage);
-    tuning.player.move_speed = base.player.move_speed * (1.0 + percent / 100.0);
+    tuning.player.max_health = cap(base.player.max_health, sums.health);
+    tuning.player.melee.damage = cap(base.player.melee.damage, sums.damage);
+    tuning.player.move_speed = base.player.move_speed * (1.0 + sums.speed / 100.0);
+    tuning.player.invincibility_seconds = scaled(
+        base.player.invincibility_seconds,
+        sums.invincibility,
+        Field::InvincibilitySeconds.spec().max,
+    );
     let mut vitals = *vitals;
-    vitals.max_mana = (vitals.max_mana - cost).max(0.0);
+    vitals.mana_per_kill = added(
+        vitals.mana_per_kill,
+        sums.mana_per_kill,
+        VitalsField::ManaPerKill.spec().max,
+    );
+    vitals.heal_mana_per_second = scaled(
+        vitals.heal_mana_per_second,
+        sums.heal_speed,
+        VitalsField::HealManaPerSecond.spec().max,
+    );
+    vitals.max_mana = sums.max_mana(vitals.max_mana);
     vitals.mana_start = vitals.mana_start.min(vitals.max_mana);
     (tuning, vitals)
+}
+
+/// The maximum mana `effective_with` gives for `base_max_mana`: the base plus every `MaxMana`
+/// bonus, minus the cost of the `equipped` charms, never below zero. The inventory uses it to show
+/// the maximum before and after a toggle.
+pub fn effective_max_mana(base_max_mana: f32, equipped: &[&Charm], permanent: &[Effect]) -> f32 {
+    Sums::of(equipped, permanent).max_mana(base_max_mana)
+}
+
+/// What the equipped charms and the permanent effects add up to, by kind. A number that is not
+/// finite counts as nothing.
+#[derive(Default)]
+struct Sums {
+    health: u32,
+    damage: u32,
+    /// Percent.
+    speed: f32,
+    mana_per_kill: f32,
+    /// Percent.
+    heal_speed: f32,
+    /// Percent.
+    invincibility: f32,
+    mana: f32,
+    /// What the equipped charms cost together.
+    cost: f32,
+}
+
+impl Sums {
+    fn of(equipped: &[&Charm], permanent: &[Effect]) -> Self {
+        let mut sums = Self::default();
+        for charm in equipped {
+            if charm.mana_cost.is_finite() {
+                sums.cost += charm.mana_cost;
+            }
+            sums.add(charm.effect);
+        }
+        permanent.iter().for_each(|effect| sums.add(*effect));
+        sums
+    }
+
+    fn add(&mut self, effect: Effect) {
+        let finite = |more: f32| if more.is_finite() { more } else { 0.0 };
+        match effect {
+            Effect::MaxHealth(points) => self.health = self.health.saturating_add(points.into()),
+            Effect::SwordDamage(points) => self.damage = self.damage.saturating_add(points.into()),
+            Effect::MoveSpeedPercent(more) => self.speed += finite(more),
+            Effect::ManaPerKill(more) => self.mana_per_kill += finite(more),
+            Effect::HealSpeedPercent(more) => self.heal_speed += finite(more),
+            Effect::InvincibilityPercent(more) => self.invincibility += finite(more),
+            Effect::MaxMana(more) => self.mana += finite(more),
+        }
+    }
+
+    /// The base plus the `MaxMana` bonus (held to the field's maximum), minus the charm costs.
+    fn max_mana(&self, base: f32) -> f32 {
+        let pool = added(base, self.mana, VitalsField::MaxMana.spec().max);
+        (pool - self.cost).max(0.0)
+    }
+}
+
+/// `base` plus `more`, held to `cap`; `base` itself when `more` adds nothing, and never below it.
+fn added(base: f32, more: f32, cap: f32) -> f32 {
+    if more > 0.0 {
+        (base + more).min(cap.max(base))
+    } else {
+        base
+    }
+}
+
+/// `base` made `percent` percent larger, held to `cap`, with the same rules as `added`.
+fn scaled(base: f32, percent: f32, cap: f32) -> f32 {
+    added(base, base * percent / 100.0, cap)
 }
 
 #[cfg(test)]

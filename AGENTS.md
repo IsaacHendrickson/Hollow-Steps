@@ -73,7 +73,7 @@ Gameplay modules (pure rules, no rendering):
 - `src/enemy_attack.rs` (+ `enemy_attack/`), `boss_definition`, `boss_editor`, `boss_special`, `boss_special/body_link`: attacks, projectiles, bosses, editing
 - `src/assets.rs`, `events`, `timestep`, `camera`, `game/camera_bounds`, `search`: asset paths, `GameEvent` queue, fixed 120 Hz step, follow camera, list filter
 - `src/sound.rs`, `particles`, `feel`, `background`, `postfx`: event sound cues, particle bursts, hit-stop and shake, parallax, vignette and glow
-- `src/item.rs`, `coin`, `charms`, `room_charms`, `editor_charms`, `charm_editor`, `charm_history`: items, coins, charm rules, charms in rooms, Charms edits
+- `src/item.rs`, `coin`, `charms`, `room_charms`, `editor_charms`, `charm_editor`, `charm_history`: items, coins, 7 charm effects, charms in rooms, Charms edits
 - `src/profile.rs`, `run`, `run/screen`, `upgrades`, `upgrade_editor`, `snapshot_history`: profile.ron, run loop, upgrades; `docs/run-and-profile.md`
 - `src/difficulty.rs`: difficulty tiers: rules and data/difficulty.ron, scale(tier); `docs/run-and-profile.md`
 - `src/game/tier_link.rs`, `run/bonus`, `damage/tier`, `enemy/tier`, `boss_special/tier`: a run's tier on rooms, hits, coins; never written back

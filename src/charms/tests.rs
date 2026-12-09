@@ -436,6 +436,11 @@ fn max_mana_never_goes_below_zero_and_the_starting_mana_follows_it() {
 fn changes_no_jump_number(effect: Effect) -> bool {
     match effect {
         Effect::MaxHealth(_) | Effect::MoveSpeedPercent(_) | Effect::SwordDamage(_) => true,
+        // Mana, healing and invincibility: none of them is a movement number.
+        Effect::ManaPerKill(_)
+        | Effect::HealSpeedPercent(_)
+        | Effect::InvincibilityPercent(_)
+        | Effect::MaxMana(_) => true,
     }
 }
 
@@ -470,5 +475,298 @@ fn no_charm_or_upgrade_effect_changes_a_jump_number() {
         max_health: _,
         move_speed_percent: _,
         sword_damage: _,
+        mana_per_kill: _,
+        heal_speed_percent: _,
+        invincibility_percent: _,
+        max_mana: _,
     } = crate::upgrades::MaxTotals::default();
+}
+
+// ---- the four newer kinds (mana per kill, heal speed, invincibility, max mana) --------------
+
+/// One of each newer kind at the largest amount it may have.
+fn newer_largest() -> [Effect; 4] {
+    [
+        Effect::ManaPerKill(MAX_MANA_PER_KILL),
+        Effect::HealSpeedPercent(MAX_HEAL_SPEED_PERCENT),
+        Effect::InvincibilityPercent(MAX_INVINCIBILITY_PERCENT),
+        Effect::MaxMana(MAX_MANA_BONUS),
+    ]
+}
+
+/// The numbers with `effect` as the only equipped charm (it costs nothing).
+fn worn_alone(effect: Effect) -> (TuningConfig, VitalsConfig) {
+    let (tuning, vitals) = base();
+    effective(&tuning, &vitals, &[&charm("c", "C", 0.0, effect)])
+}
+
+#[test]
+fn the_newer_effects_read_as_text() {
+    assert_eq!(Effect::ManaPerKill(3.0).text(), "+3 mana per kill");
+    assert_eq!(Effect::ManaPerKill(2.5).text(), "+2.5 mana per kill");
+    assert_eq!(Effect::HealSpeedPercent(25.0).text(), "+25% heal speed");
+    assert_eq!(
+        Effect::InvincibilityPercent(20.0).text(),
+        "+20% invincibility"
+    );
+    assert_eq!(Effect::MaxMana(30.0).text(), "+30 max mana");
+}
+
+#[test]
+fn the_newer_amounts_stay_in_range() {
+    let ranges = [
+        (
+            Effect::ManaPerKill as fn(f32) -> Effect,
+            MIN_MANA_PER_KILL,
+            MAX_MANA_PER_KILL,
+        ),
+        (
+            Effect::HealSpeedPercent,
+            MIN_HEAL_SPEED_PERCENT,
+            MAX_HEAL_SPEED_PERCENT,
+        ),
+        (
+            Effect::InvincibilityPercent,
+            MIN_INVINCIBILITY_PERCENT,
+            MAX_INVINCIBILITY_PERCENT,
+        ),
+        (Effect::MaxMana, MIN_MANA_BONUS, MAX_MANA_BONUS),
+    ];
+    for (effect, min, max) in ranges {
+        assert!(effect(min).validate().is_ok(), "{:?}", effect(min));
+        assert!(effect(max).validate().is_ok(), "{:?}", effect(max));
+        for bad in [0.0, min - 0.5, max + 0.5, -5.0, f32::NAN, f32::INFINITY] {
+            let error = effect(bad).validate().unwrap_err();
+            // The message names the kind, as for the first three.
+            let name = format!("{:?}", effect(bad));
+            assert!(
+                error.starts_with(name.split('(').next().unwrap()),
+                "{error}"
+            );
+            assert!(charm("a", "A", 1.0, effect(bad)).validate(MANA).is_err());
+        }
+    }
+}
+
+#[test]
+fn the_newer_names_load_from_a_file_and_unknown_ones_stay_refused() {
+    for effect in [
+        "ManaPerKill(3.0)",
+        "HealSpeedPercent(25.0)",
+        "InvincibilityPercent(20.0)",
+        "MaxMana(30.0)",
+    ] {
+        let text = file_with(&GOOD.replace("MaxHealth(5)", effect));
+        let loaded = parse(&text).unwrap_or_else(|error| panic!("{effect}: {error}"));
+        assert_eq!(format!("{:?}", loaded.get("a").unwrap().effect), effect);
+    }
+    // A file that only knows the first three kinds loads as it did.
+    assert!(parse(&file_with(GOOD)).is_ok());
+    // A misspelt name, or an amount of the wrong shape (a whole number where it must have a point).
+    for bad in [
+        "ManaPerKills(3.0)",
+        "MaxMana",
+        "InvincibilityPercent(\"a\")",
+        "Mana(3.0)",
+    ] {
+        assert!(
+            parse(&file_with(&GOOD.replace("MaxHealth(5)", bad))).is_err(),
+            "{bad}"
+        );
+    }
+}
+
+#[test]
+fn mana_per_kill_adds_to_the_base_and_stacks() {
+    let (tuning, vitals) = base();
+    let (_, with) = worn_alone(Effect::ManaPerKill(4.0));
+    close(with.mana_per_kill, vitals.mana_per_kill + 4.0);
+    // Nothing else of the vitals moves.
+    assert_eq!(
+        VitalsConfig {
+            mana_per_kill: vitals.mana_per_kill,
+            ..with
+        },
+        vitals
+    );
+    // A worn charm and two upgrade levels add up (they do not compound).
+    let worn = charm("c", "C", 0.0, Effect::ManaPerKill(4.0));
+    let upgrades = [Effect::ManaPerKill(2.5), Effect::ManaPerKill(2.5)];
+    let (_, both) = effective_with(&tuning, &vitals, &[&worn], &upgrades);
+    close(both.mana_per_kill, vitals.mana_per_kill + 9.0);
+}
+
+#[test]
+fn mana_per_kill_stops_at_the_largest_the_vitals_file_allows() {
+    let (tuning, vitals) = base();
+    let cap = VitalsField::ManaPerKill.spec().max;
+    let many = vec![Effect::ManaPerKill(MAX_MANA_PER_KILL); 101];
+    let (_, with) = effective_with(&tuning, &vitals, &[], &many);
+    assert_eq!(with.mana_per_kill, cap);
+    assert!(
+        with.validate().is_ok(),
+        "the result is still a valid vitals file"
+    );
+}
+
+#[test]
+fn heal_speed_scales_the_mana_rate_and_not_the_health_per_mana() {
+    let (tuning, vitals) = base();
+    let (_, with) = worn_alone(Effect::HealSpeedPercent(25.0));
+    close(
+        with.heal_mana_per_second,
+        vitals.heal_mana_per_second * 1.25,
+    );
+    assert_eq!(with.health_per_mana, vitals.health_per_mana);
+    // So health per second is 25 % more, and one mana still heals the same.
+    close(
+        with.heal_mana_per_second * with.health_per_mana,
+        vitals.heal_mana_per_second * vitals.health_per_mana * 1.25,
+    );
+    // 10 % and 20 % add to 30 %, they do not compound to 32 %.
+    let worn = charm("c", "C", 0.0, Effect::HealSpeedPercent(10.0));
+    let (_, both) = effective_with(
+        &tuning,
+        &vitals,
+        &[&worn],
+        &[Effect::HealSpeedPercent(20.0)],
+    );
+    close(both.heal_mana_per_second, vitals.heal_mana_per_second * 1.3);
+}
+
+#[test]
+fn heal_speed_stops_at_the_largest_the_vitals_file_allows() {
+    let (tuning, vitals) = base();
+    let many = vec![Effect::HealSpeedPercent(MAX_HEAL_SPEED_PERCENT); 200];
+    let (_, with) = effective_with(&tuning, &vitals, &[], &many);
+    assert_eq!(
+        with.heal_mana_per_second,
+        VitalsField::HealManaPerSecond.spec().max
+    );
+    assert!(with.validate().is_ok());
+}
+
+#[test]
+fn invincibility_lengthens_the_time_after_a_hit_and_stacks() {
+    let (tuning, vitals) = base();
+    let seconds = tuning.player.invincibility_seconds;
+    let (with, _) = worn_alone(Effect::InvincibilityPercent(50.0));
+    close(with.player.invincibility_seconds, seconds * 1.5);
+    let worn = charm("c", "C", 0.0, Effect::InvincibilityPercent(10.0));
+    let (both, _) = effective_with(
+        &tuning,
+        &vitals,
+        &[&worn],
+        &[Effect::InvincibilityPercent(20.0)],
+    );
+    close(both.player.invincibility_seconds, seconds * 1.3);
+    // Only that number moved.
+    let mut same = with;
+    same.player.invincibility_seconds = seconds;
+    assert_eq!(same, tuning);
+}
+
+#[test]
+fn invincibility_stops_at_the_largest_the_player_file_allows() {
+    let (tuning, vitals) = base();
+    let many = vec![Effect::InvincibilityPercent(MAX_INVINCIBILITY_PERCENT); 3];
+    let (with, _) = effective_with(&tuning, &vitals, &[], &many);
+    assert_eq!(
+        with.player.invincibility_seconds,
+        Field::InvincibilitySeconds.spec().max
+    );
+}
+
+#[test]
+fn max_mana_adds_to_the_base_and_the_charm_costs_still_come_off() {
+    let (tuning, vitals) = base();
+    let (_, with) = worn_alone(Effect::MaxMana(30.0));
+    assert_eq!(with.max_mana, vitals.max_mana + 30.0);
+    // Worn with a cost of 10, and with two upgrade levels of 5 and 5 on top.
+    let worn = charm("c", "C", 10.0, Effect::MaxMana(30.0));
+    let (_, both) = effective_with(&tuning, &vitals, &[&worn], &[Effect::MaxMana(5.0); 2]);
+    assert_eq!(both.max_mana, vitals.max_mana + 30.0 + 10.0 - 10.0);
+    // The inventory's number is the same one.
+    assert_eq!(
+        effective_max_mana(vitals.max_mana, &[&worn], &[Effect::MaxMana(5.0); 2]),
+        both.max_mana
+    );
+}
+
+#[test]
+fn max_mana_holds_the_starting_mana_and_never_goes_below_zero() {
+    let (tuning, mut vitals) = base();
+    vitals.max_mana = 20.0;
+    vitals.mana_start = 20.0;
+    // A bigger pool does not raise the starting mana, it only holds it to the cap.
+    let (_, with) = effective_with(&tuning, &vitals, &[], &[Effect::MaxMana(50.0)]);
+    assert_eq!((with.max_mana, with.mana_start), (70.0, 20.0));
+    // A cost above base + bonus bottoms out at zero.
+    let dear = charm("c", "C", 90.0, Effect::MaxMana(50.0));
+    let (_, with) = effective_with(&tuning, &vitals, &[&dear], &[]);
+    assert_eq!((with.max_mana, with.mana_start), (0.0, 0.0));
+}
+
+#[test]
+fn max_mana_stops_at_the_largest_the_vitals_file_allows() {
+    let (tuning, vitals) = base();
+    let many = vec![Effect::MaxMana(MAX_MANA_BONUS); 21];
+    let (_, with) = effective_with(&tuning, &vitals, &[], &many);
+    assert_eq!(with.max_mana, VitalsField::MaxMana.spec().max);
+    assert!(with.validate().is_ok());
+}
+
+#[test]
+fn a_max_mana_charm_does_not_raise_the_budget_charms_are_equipped_against() {
+    // The budget is the base maximum mana in vitals.ron; the bonus only makes the pool bigger.
+    let catalog = catalog(vec![
+        charm("well", "Well", 60.0, Effect::MaxMana(40.0)),
+        charm("other", "Other", 50.0, Effect::MaxHealth(1)),
+    ]);
+    let mut state = CharmState::starting(&catalog);
+    state.equip(&catalog, "well", MANA).unwrap();
+    let error = state.can_equip(&catalog, "other", MANA).unwrap_err();
+    assert!(error.contains("10 more"), "{error}");
+    // The pool is the base plus the bonus minus the cost.
+    let (tuning, vitals) = base();
+    let (_, with) = effective(&tuning, &vitals, &state.equipped_charms(&catalog));
+    assert_eq!(with.max_mana, MANA + 40.0 - 60.0);
+}
+
+#[test]
+fn the_newer_effects_touch_no_movement_number() {
+    let (base, vitals) = base();
+    for effect in newer_largest() {
+        assert!(changes_no_jump_number(effect), "{effect:?}");
+        let worn = charm("c", "C", 0.0, effect);
+        let (as_charm, _) = effective(&base, &vitals, &[&worn]);
+        let (as_upgrade, _) = effective_with(&base, &vitals, &[], &[effect]);
+        for result in [as_charm, as_upgrade] {
+            let (new, old) = (result.player, base.player);
+            assert_eq!(new.jump_speed, old.jump_speed, "{effect:?}");
+            assert_eq!(new.double_jump_speed, old.double_jump_speed, "{effect:?}");
+            assert_eq!(new.move_speed, old.move_speed, "{effect:?}");
+            assert_eq!(new.dash_speed, old.dash_speed, "{effect:?}");
+            assert_eq!(new.dash_duration, old.dash_duration, "{effect:?}");
+            assert_eq!(new.dash_cooldown, old.dash_cooldown, "{effect:?}");
+            assert_eq!(new.gravity, old.gravity, "{effect:?}");
+            assert_eq!(new.max_health, old.max_health, "{effect:?}");
+            assert_eq!(new.melee, old.melee, "{effect:?}");
+        }
+    }
+}
+
+#[test]
+fn a_non_finite_amount_counts_as_nothing() {
+    let (tuning, vitals) = base();
+    let junk = [
+        Effect::ManaPerKill(f32::NAN),
+        Effect::HealSpeedPercent(f32::INFINITY),
+        Effect::InvincibilityPercent(f32::NAN),
+        Effect::MaxMana(f32::NEG_INFINITY),
+    ];
+    assert_eq!(
+        effective_with(&tuning, &vitals, &[], &junk),
+        (tuning, vitals)
+    );
 }

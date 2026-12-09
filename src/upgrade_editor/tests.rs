@@ -23,6 +23,17 @@ fn draft() -> UpgradeDraft {
     UpgradeDraft::from_catalog(&catalog())
 }
 
+/// The sample upgrades (health, speed, damage) and one more upgrade of each other kind, so upgrade
+/// `i` is of kind `EffectKind::ALL[i]`.
+fn draft_of_every_kind() -> UpgradeDraft {
+    let mut draft = draft();
+    for kind in &EffectKind::ALL[draft.edited().len()..] {
+        let index = draft.new_upgrade();
+        draft.set_effect_kind(index, *kind).unwrap();
+    }
+    draft
+}
+
 fn temp_dir() -> PathBuf {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let path = std::env::temp_dir().join(format!(
@@ -110,7 +121,7 @@ fn the_edges_of_the_price_range_are_accepted_and_prices_are_whole() {
 
 #[test]
 fn an_amount_outside_the_range_of_its_kind_is_refused_and_changes_nothing() {
-    let mut draft = draft();
+    let mut draft = draft_of_every_kind();
     let before = draft.clone();
     for (index, kind) in EffectKind::ALL.into_iter().enumerate() {
         let spec = kind.spec();
@@ -126,7 +137,7 @@ fn an_amount_outside_the_range_of_its_kind_is_refused_and_changes_nothing() {
 
 #[test]
 fn the_edges_of_every_amount_range_are_accepted_and_whole_kinds_round() {
-    let mut draft = draft();
+    let mut draft = draft_of_every_kind();
     for (index, kind) in EffectKind::ALL.into_iter().enumerate() {
         for edge in [kind.spec().min, kind.spec().max] {
             draft.set_effect_amount(index, edge).unwrap();
@@ -515,4 +526,60 @@ fn the_draft_totals_follow_the_edited_list_even_when_it_has_a_problem() {
     draft.set_name(0, "").unwrap();
     assert!(draft.validate().is_err());
     assert_eq!(draft.totals().max_health, 40);
+}
+
+// ---- the four newer kinds ---------------------------------------------------------------
+
+#[test]
+fn an_upgrade_can_be_changed_to_every_kind_and_is_valid_in_each() {
+    let mut draft = draft();
+    for kind in EffectKind::ALL {
+        draft.set_effect_kind(0, EffectKind::MaxHealth).unwrap();
+        draft.set_effect_amount(0, 900.0).unwrap();
+        draft.set_effect_kind(0, kind).unwrap();
+        let effect = draft.edited()[0].effect;
+        assert_eq!(EffectKind::of(&effect), kind);
+        assert!(amount(&effect) <= kind.spec().max, "{kind:?}");
+        assert!(draft.problems().is_empty(), "{kind:?}");
+        // The drag box is the charms' range for that kind, called "Per level".
+        let spec = amount_spec(kind);
+        assert_eq!(
+            (spec.min, spec.max, spec.label),
+            (kind.spec().min, kind.spec().max, "Per level")
+        );
+    }
+}
+
+#[test]
+fn an_upgrade_of_every_kind_survives_save_and_reload() {
+    let mut draft = draft_of_every_kind();
+    for (index, kind) in EffectKind::ALL.into_iter().enumerate() {
+        draft
+            .set_effect_amount(index, kind.spec().min + 1.5)
+            .unwrap();
+    }
+    let text = draft.to_ron().unwrap();
+    for name in [
+        "ManaPerKill",
+        "HealSpeedPercent",
+        "InvincibilityPercent",
+        "MaxMana",
+    ] {
+        assert!(text.contains(name), "{name} is written by name:\n{text}");
+    }
+    let loaded = UpgradeCatalog::from_ron(&text).unwrap();
+    assert_eq!(loaded.upgrades(), draft.edited());
+    let dir = temp_dir();
+    draft.save(&dir).unwrap();
+    assert_eq!(UpgradeCatalog::load(&dir).unwrap(), loaded);
+}
+
+#[test]
+fn the_totals_line_adds_the_newer_kinds_after_the_three_it_always_shows() {
+    // One level each, 5 per level (a new upgrade starts at +5 and keeps it inside the range).
+    assert_eq!(
+        draft_of_every_kind().totals().text(),
+        "All upgrades at maximum: +30 max health, +15% move speed, +9 sword damage, \
+         +5 mana per kill, +5% heal speed, +5% invincibility, +5 max mana"
+    );
 }

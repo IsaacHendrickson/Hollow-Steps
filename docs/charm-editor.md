@@ -9,6 +9,22 @@ which charms lie in which rooms. Opening it closes the Player panel and the othe
 - One collapsing section per charm with every field of the file: `id` (read-only), `name`,
   `description` (the only text boxes), `mana_cost` and the effect amount (drag boxes with their
   units), the effect kind (dropdown), the swatch `color` (picker) and `owned_at_start`.
+- Seven effect kinds (`charm_editor::EffectKind`, one `AMOUNTS` range each), all in the dropdown with an
+  amount drag box. Amounts add up across equipped charms and bought upgrade levels:
+
+  | Kind | Range | What it changes |
+  | --- | --- | --- |
+  | Max health | 1 to 1000 points | `player.max_health` |
+  | Move speed | 1 to 200 % | `player.move_speed`, percent of the base |
+  | Sword damage | 1 to 1000 points | `player.melee.damage` |
+  | Mana per kill | 1 to 100 mana | `vitals.mana_per_kill`, added |
+  | Heal speed | 1 to 200 % | `vitals.heal_mana_per_second`, percent of the base: more health per second while healing, and the mana runs out faster (`health_per_mana` is not touched, so one mana heals the same) |
+  | Invincibility | 1 to 200 % | `player.invincibility_seconds`, percent of the base |
+  | Max mana | 1 to 500 mana | `vitals.max_mana`, added before the charm costs come off |
+
+  Each sum is held to the maximum of its own field (`vitals.ron` / `player.ron` ranges), so the result
+  is always a valid number. None of them changes a jump, dash or gravity number (a test lists every
+  kind), and only Move speed changes the walking speed.
 - Each field has a range (`charm_editor::FIELDS`, `MANA_COST`, `AMOUNTS`). A typed number outside
   it is refused with the reason under the field and the old value stays; a drag stops at the
   ends. A change of effect kind keeps the amount if it is in the new kind's range, else clamps it.
@@ -51,6 +67,11 @@ which charms lie in which rooms. Opening it closes the Player panel and the othe
 
 ### Known limits
 
+- Max mana makes the pool bigger and does not raise the charm budget: charms are still equipped
+  against the base `max_mana` of `vitals.ron`, which is also what the max mana guard and "a charm
+  never costs more than the base max mana" mean. A Max mana charm therefore pays its cost out of the
+  budget and gives its bonus to the pool (cost 10, +25 gives +15 net). The inventory's "Max mana: X
+  now, Y after" counts the bonus (`charms::effective_max_mana`).
 - One effect per charm; owned charms are not saved to disk (a new run starts with the
   `owned_at_start` charms); charms can be equipped anywhere (no special places).
 - Deleting a placed charm *and* placing a new charm in the same Save is refused: save the room
@@ -84,3 +105,9 @@ which charms lie in which rooms. Opening it closes the Player panel and the othe
 6. Choose "Charm: Ward Charm" in the Entity list, Place it in a room, drag it, Save. Run the
    game, walk to it (it shows its prompt in reach), press Up: it is owned (inventory) and gone.
    Leave the room and come back: it stays gone.
+7. Open the **Effect** dropdown of any charm: it lists Max health, Move speed, Sword damage, Mana per
+   kill, Heal speed, Invincibility and Max mana, and each has an Amount drag box that stops at its
+   range. Pick Max mana: the amount keeps its number if it fits, else clamps.
+8. Equip a Max mana charm in the inventory: the line under the list says the maximum mana before and
+   after, and the mana bar's number matches after the press. Equip Mana per kill and kill an enemy: the
+   mana gained is the base plus the charm's amount.

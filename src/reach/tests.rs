@@ -265,6 +265,7 @@ fn the_move_speed_buff_counts_every_charm_and_every_upgrade() {
         move_speed_percent: 15.0,
         max_health: 30,
         sword_damage: 9,
+        ..MaxTotals::default()
     };
     assert_eq!(max_move_speed_percent(&charms, &upgrades), 40.0);
     let none = CharmCatalog::new(Vec::new(), 100.0).expect("empty");
@@ -296,6 +297,7 @@ fn the_buffed_player_is_the_one_the_interval_measures_and_changes_only_the_speed
         move_speed_percent: 50.0,
         max_health: 30,
         sword_damage: 9,
+        ..MaxTotals::default()
     };
     let buffed = buffed_player(&base, &vitals, &[], &upgrades);
     assert_eq!(buffed, faster(fixture(), 1.5), "only the move speed rises");

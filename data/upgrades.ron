@@ -8,6 +8,10 @@
     //   MaxHealth(points)         more maximum health
     //   MoveSpeedPercent(percent) faster walking, in percent of the base move speed
     //   SwordDamage(points)       more damage per sword hit
+    //   ManaPerKill(mana)         more mana from every sword kill
+    //   HealSpeedPercent(percent) heal faster: percent more health per second while healing
+    //   InvincibilityPercent(percent) stay invincible longer after a hit, in percent
+    //   MaxMana(mana)             more maximum mana (the charm budget stays the base max_mana)
     // `costs` lists the price of level 1, level 2, ...: 1 to 10 prices, each above 0. The number
     // of prices is the number of levels. `id` is a stable name the profile remembers levels by
     // (letters, digits, `_` and `-`, never shown); `name` is shown (1 to 32 characters, no two

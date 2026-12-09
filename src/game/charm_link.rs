@@ -11,7 +11,9 @@ use macroquad::math::Vec2;
 
 use super::GameState;
 use crate::charm_menu::{self, CharmMenu, InventoryLayout};
-use crate::charms::{effective_with, Charm, CharmCatalog, CharmState, Effect, Toggle};
+use crate::charms::{
+    effective_max_mana, effective_with, Charm, CharmCatalog, CharmState, Effect, Toggle,
+};
 use crate::hud_bars::BarValues;
 use crate::upgrades::permanent_effects;
 
@@ -88,13 +90,18 @@ impl GameState {
     }
 
     /// The maximum mana now and after toggling the selected charm (equal when the toggle would
-    /// be refused); none when no charm is owned.
+    /// be refused); none when no charm is owned. It is the maximum `apply_stats` would give, so a
+    /// charm or an upgrade that adds max mana shows in it.
     pub fn charm_mana_preview(&self) -> Option<(f32, f32)> {
         let id = &self.selected_charm()?.id;
         let base = self.base_max_mana();
-        let now = self.charm_state.max_mana(&self.charms, base);
-        let after = charm_menu::max_mana_after(&self.charms, &self.charm_state, id, base);
-        Some((now, after))
+        let permanent = self.permanent_effects();
+        let max_mana = |state: &CharmState| {
+            effective_max_mana(base, &state.equipped_charms(&self.charms), &permanent)
+        };
+        let mut after = self.charm_state.clone();
+        after.toggle(&self.charms, id, base);
+        Some((max_mana(&self.charm_state), max_mana(&after)))
     }
 
     /// Where everything in the open inventory goes on a `view`-sized screen.

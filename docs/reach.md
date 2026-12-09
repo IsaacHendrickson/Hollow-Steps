@@ -26,8 +26,8 @@ of the coyote window, jump held and moving on.
   the ability. The air jump sets the upward speed to `double_jump_speed` (`player.ron`, Player
   panel, F4), so the best second press is near the top of the first jump.
 
-`double_jump_speed` is one of the player's own numbers: charms and upgrades never change it, and a
-test lists every charm effect to keep it that way. The shipped value is a placeholder, 0.8 times the
+`double_jump_speed` is one of the player's own numbers: charms and upgrades never change it (nor any
+other jump, dash or gravity number), and a test lists every charm effect to keep it that way. The shipped value is a placeholder, 0.8 times the
 jump speed.
 
 ## Reach toggle (Room tools, View section, beside Grid and snap)

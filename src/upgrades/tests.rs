@@ -478,3 +478,81 @@ fn a_price_must_be_at_most_the_ceiling() {
     assert!(error.contains("level 2 must be at most 1000000"), "{error}");
     assert!(with(u32::MAX).is_err());
 }
+
+// ---- the four newer kinds -----------------------------------------------------------------
+
+const NEWER: &str = r#"(upgrades: [
+    (id: "kills", name: "Kills", description: "", effect: ManaPerKill(2.0), costs: [1, 2, 3]),
+    (id: "heal", name: "Heal", description: "", effect: HealSpeedPercent(10.0), costs: [1, 2]),
+    (id: "ward", name: "Ward", description: "", effect: InvincibilityPercent(15.0), costs: [1, 2]),
+    (id: "well", name: "Well", description: "", effect: MaxMana(10.0), costs: [1]),
+])"#;
+
+#[test]
+fn max_totals_count_the_newer_kinds_and_the_line_names_each_one_that_adds_something() {
+    let totals = max_totals(&UpgradeCatalog::from_ron(NEWER).unwrap());
+    close(totals.mana_per_kill, 6.0);
+    close(totals.heal_speed_percent, 20.0);
+    close(totals.invincibility_percent, 30.0);
+    close(totals.max_mana, 10.0);
+    assert_eq!(
+        totals.text(),
+        "All upgrades at maximum: +0 max health, +0% move speed, +0 sword damage, \
+         +6 mana per kill, +20% heal speed, +30% invincibility, +10 max mana"
+    );
+    // A kind that adds nothing is left off, and the first three never are.
+    let only = MaxTotals {
+        heal_speed_percent: 12.5,
+        ..MaxTotals::default()
+    };
+    assert_eq!(
+        only.text(),
+        "All upgrades at maximum: +0 max health, +0% move speed, +0 sword damage, +12.5% heal speed"
+    );
+}
+
+#[test]
+fn max_totals_ignore_a_newer_amount_that_is_not_a_number() {
+    let upgrade = |effect| Upgrade {
+        id: "x".into(),
+        name: "X".into(),
+        description: String::new(),
+        effect,
+        costs: vec![1; 3],
+    };
+    let list = [
+        upgrade(Effect::ManaPerKill(f32::NAN)),
+        upgrade(Effect::HealSpeedPercent(f32::INFINITY)),
+        upgrade(Effect::InvincibilityPercent(f32::NAN)),
+        upgrade(Effect::MaxMana(f32::NEG_INFINITY)),
+    ];
+    assert_eq!(max_totals_of(&list), MaxTotals::default());
+}
+
+#[test]
+fn buying_a_newer_upgrade_puts_its_effect_in_play_level_by_level() {
+    let catalog = UpgradeCatalog::from_ron(NEWER).unwrap();
+    let mut profile = rich(u32::MAX);
+    let (tuning, vitals) = (TuningConfig::default(), VitalsConfig::default());
+    // Two levels of each, except "well", which has one.
+    for id in ["kills", "heal", "ward", "well", "kills", "heal", "ward"] {
+        assert_eq!(buy(&mut profile, &catalog, id), Purchase::Bought, "{id}");
+    }
+    assert!(matches!(
+        buy(&mut profile, &catalog, "well"),
+        Purchase::Refused(_)
+    ));
+    assert_eq!(level(&profile, "well"), 1);
+    let effects = permanent_effects(&profile, &catalog);
+    let (with, with_vitals) = effective_with(&tuning, &vitals, &[], &effects);
+    close(with_vitals.mana_per_kill, vitals.mana_per_kill + 4.0);
+    close(
+        with_vitals.heal_mana_per_second,
+        vitals.heal_mana_per_second * 1.2,
+    );
+    close(
+        with.player.invincibility_seconds,
+        tuning.player.invincibility_seconds * 1.3,
+    );
+    close(with_vitals.max_mana, vitals.max_mana + 10.0);
+}
