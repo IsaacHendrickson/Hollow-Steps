@@ -1,7 +1,7 @@
 # Dungeon pieces
 
 A **piece** is a room that is marked as something a generator may build a dungeon from, with
-**pickup slots**: spots where the generator may put a key or an ability. This slice is the data, the
+**pickup slots**: spots where the generator may put a key, an ability or a charm. This slice is the data, the
 editor and the checks. Nothing builds a dungeon from pieces yet and nothing in play reads the mark
 or the slots, so a room that is a piece plays exactly as it did.
 
@@ -22,8 +22,9 @@ slots: [
 - **Role.** `Start` (where a run begins), `Middle` (anywhere between), `Boss` (the last room).
 - **Weight**, 1 to 10, default 1: how likely a generator is to pick this piece. Stored and
   validated here; nothing reads it yet.
-- **Pickup slot.** A point (the center an item's center would have) and a kind: `Key`, `Ability` or
-  `Any` (either). A room holds at most 8.
+- **Pickup slot.** A point (the center an item's center would have) and a kind: `Key`, `Ability`,
+  `Any` (a key or an ability, never a charm) or `Charm` (a charm, drawn with a C). A room holds at
+  most 8.
 
 A mark and slots are checked with the room (`RoomLayout::check_piece`, run by every validation):
 the weight is 1 to 10; at most 8 slots; every slot is a finite point inside the room, outside every
@@ -41,7 +42,7 @@ Room tools has a **Dungeon piece** section.
   weight is one step).
 - **Add pickup slot** puts an `Any` slot on the floor beside the spawn. Drag it like a hazard; the
   selected slot's panel has a **Kind** dropdown; Delete (or Delete selected) removes it. A slot is a
-  dashed teal ring the size of an item, with K, A or ? in it.
+  dashed teal ring the size of an item, with K, A, ? or C in it.
 - Unmarking a room keeps its slots; they do nothing until it is marked again.
 - **Test room** plays the room without any slot: a slot is never a pickup.
 - The unsaved-changes guard asks about a changed mark or slot like any other change.
@@ -152,7 +153,7 @@ join the same pool; their exits point at the fixed rooms only so the authored wo
 
 ## Known limits
 
-- Slots hold keys and abilities only. No coins and no charms.
+- Slots hold keys, abilities and charms only. No coins.
 - A piece cannot hold a lock (rule 3): the generator places keys and decides what they open.
 - One-way links are not pieces' business yet: a piece's exits are counted as plain exits.
 - The pool rules only say a pool is fit to be built from; they do not prove a dungeon can be assembled

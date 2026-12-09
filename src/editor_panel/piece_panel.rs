@@ -19,8 +19,8 @@ const ROLE_HINT: &str =
     "Start: where the run begins. Middle: anywhere between. Boss: the last room.";
 const WEIGHT_HINT: &str =
     "How likely the generator is to pick this piece, 1 (rarely) to 10 (often).";
-const KIND_HINT: &str = "What the generator may put in this slot: a key, an ability, or either. \
-     The Test room and the game never show a slot.";
+const KIND_HINT: &str = "What the generator may put in this slot: a key, an ability, either, or a \
+     charm. The Test room and the game never show a slot.";
 
 /// Reports the result of an edit: an accepted one marks the room unsaved, a refused one says why.
 fn report(editor: &mut EditorSession, result: Result<(), String>) {
@@ -98,6 +98,7 @@ pub(super) fn draw_piece_section(
             panel_label(ui, "Not a piece: its slots are kept and do nothing.");
         }
         panel_label(ui, "Teal ring: pickup slot (K key, A ability, ? either)");
+        panel_label(ui, "C: a charm slot (the generator picks which charm)");
         super::preview_window::draw_preview_button(ui, state);
     });
 }

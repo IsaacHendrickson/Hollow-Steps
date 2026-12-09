@@ -207,6 +207,7 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Add pickup slot, drag, Kind dropdown, Delete; a dashed teal ring with K, A or ? marks it; `src/editor_piece.rs`; `src/editor_visuals/slot_mark.rs`
 - Mark and slots survive Save and reload; unmarking keeps the slots; the Test room shows no slot as a pickup; the unsaved guard asks; `tests/pieces_editing.rs`
 - Check dungeon runs the six pool rules on the pieces and no piece is "unreachable"; no piece, no new problem; `src/piece/check.rs`; `tests/pieces_check.rs`
+- Charm slot kind: `SlotKind::Charm` (C) holds no key or ability; Any stays key or ability; editor offers and draws it; `src/piece.rs`; `piece/tests.rs`
 
 ## Tests and CI
 

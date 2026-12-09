@@ -344,7 +344,7 @@ fn the_mirror_of_a_room_without_slots_has_none() {
 #[test]
 fn names_and_letters_are_distinct_and_the_kinds_know_what_they_hold() {
     let letters: Vec<_> = SlotKind::ALL.iter().map(|k| k.letter()).collect();
-    assert_eq!(letters, ["K", "A", "?"]);
+    assert_eq!(letters, ["K", "A", "?", "C"]);
     assert_eq!(
         PieceRole::ALL.map(PieceRole::name),
         ["Start", "Middle", "Boss"]
@@ -352,4 +352,117 @@ fn names_and_letters_are_distinct_and_the_kinds_know_what_they_hold() {
     assert!(SlotKind::Key.holds_key() && !SlotKind::Key.holds_ability());
     assert!(SlotKind::Ability.holds_ability() && !SlotKind::Ability.holds_key());
     assert!(SlotKind::Any.holds_key() && SlotKind::Any.holds_ability());
+}
+
+// ---- the Charm kind ----
+
+/// A layout whose slots are all of `kind`, on the floor 40 px apart.
+fn with_kind(kind: SlotKind, count: usize) -> RoomLayout {
+    let mut room = layout();
+    room.slots = (0..count)
+        .map(|i| slot(on_floor(&room, 100.0 + 40.0 * i as f32), kind))
+        .collect();
+    room
+}
+
+#[test]
+fn a_charm_slot_is_the_fourth_kind_with_the_letter_c_and_holds_only_a_charm() {
+    assert_eq!(SlotKind::ALL.len(), 4);
+    assert_eq!(SlotKind::ALL[3], SlotKind::Charm);
+    assert_eq!(SlotKind::Charm.name(), "Charm");
+    assert_eq!(SlotKind::Charm.letter(), "C");
+    assert!(SlotKind::Charm.holds_charm());
+    assert!(!SlotKind::Charm.holds_key() && !SlotKind::Charm.holds_ability());
+    // Any still means a key or an ability, never a charm.
+    for kind in [SlotKind::Key, SlotKind::Ability, SlotKind::Any] {
+        assert!(!kind.holds_charm(), "{kind:?}");
+    }
+    let letters: std::collections::HashSet<_> = SlotKind::ALL.iter().map(|k| k.letter()).collect();
+    assert_eq!(letters.len(), SlotKind::ALL.len(), "every letter differs");
+}
+
+#[test]
+fn a_charm_slot_round_trips_through_ron_in_order_with_the_other_kinds() {
+    let mut mixed = layout();
+    mixed.slots = vec![
+        slot(on_floor(&mixed, 300.0), SlotKind::Charm),
+        slot(on_floor(&mixed, 400.0), SlotKind::Key),
+        slot(on_floor(&mixed, 500.0), SlotKind::Charm),
+    ];
+    let text = written(&mixed);
+    assert!(text.contains("kind: Charm"), "{text}");
+    assert_eq!(read(&text), mixed);
+    let loaded = read(&file_with(
+        ", slots: [(position: (300.0, 450.0), kind: Charm)]",
+    ));
+    assert_eq!(
+        loaded.slots,
+        vec![slot((300.0, 450.0), SlotKind::Charm)],
+        "a hand-written file reads it"
+    );
+    loaded.validate_geometry().unwrap();
+}
+
+#[test]
+fn every_slot_rule_applies_to_a_charm_slot() {
+    // The most slots, the limit itself.
+    with_kind(SlotKind::Charm, MAX_SLOTS)
+        .validate_geometry()
+        .unwrap();
+    let nine = with_kind(SlotKind::Charm, MAX_SLOTS + 1);
+    assert_eq!(refused(&nine), PieceError::TooManySlots { count: 9 });
+
+    let mut room = with_kind(SlotKind::Charm, 1);
+    room.slots[0].position = (f32::NAN, 440.0);
+    assert_eq!(refused(&room), PieceError::SlotNotFinite { slot: 1 });
+    room.slots[0].position = (-500.0, 400.0);
+    assert_eq!(refused(&room), PieceError::SlotOutsideRoom { slot: 1 });
+
+    room.terrain = vec![(600.0, 400.0, 100.0, 20.0)];
+    room.slots[0].position = (650.0, 405.0);
+    assert_eq!(refused(&room), PieceError::SlotInsideSolid { slot: 1 });
+    room.slots[0].position = (650.0, 400.0 - ITEM_SIZE.y / 2.0);
+    room.validate_geometry().unwrap();
+
+    // Too close to a slot of another kind, in either order.
+    let mut near = with_kind(SlotKind::Charm, 2);
+    near.slots[1] = slot(
+        (near.slots[0].position.0 + 1.0, near.slots[0].position.1),
+        SlotKind::Key,
+    );
+    assert_eq!(
+        refused(&near),
+        PieceError::SlotsTooClose {
+            first: 1,
+            second: 2
+        }
+    );
+    near.slots[0].kind = SlotKind::Key;
+    near.slots[1].kind = SlotKind::Charm;
+    assert_eq!(
+        refused(&near),
+        PieceError::SlotsTooClose {
+            first: 1,
+            second: 2
+        }
+    );
+
+    // An unmarked room keeps a charm slot and still checks it.
+    let mut unmarked = with_kind(SlotKind::Charm, 1);
+    unmarked.slots[0].position = (-10.0, 300.0);
+    unmarked.piece = None;
+    assert!(unmarked.validate_geometry().is_err());
+}
+
+#[test]
+fn the_mirror_flips_a_charm_slot_and_keeps_its_kind() {
+    let mut room = layout();
+    let (left, width) = (room.bounds.0, room.bounds.2);
+    room.slots = vec![slot((100.0, 300.0), SlotKind::Charm)];
+    let flipped = mirror_layout(&room);
+    assert_eq!(
+        flipped.slots,
+        vec![slot((2.0 * left + width - 100.0, 300.0), SlotKind::Charm)]
+    );
+    assert_eq!(mirror_layout(&flipped), room, "twice gives the room back");
 }
