@@ -43,6 +43,20 @@ impl Sources {
     }
 }
 
+/// The charms a generated run can hand out: those of `catalog` the player does not start with,
+/// sorted by id, so the same catalog always gives the same list. A charm owned at the start is
+/// never lying in a dungeon.
+pub(in crate::game) fn findable_charms(catalog: &CharmCatalog) -> Vec<String> {
+    let mut ids: Vec<String> = catalog
+        .charms()
+        .iter()
+        .filter(|charm| !charm.owned_at_start)
+        .map(|charm| charm.id.clone())
+        .collect();
+    ids.sort();
+    ids
+}
+
 /// Reads every room file under `assets/rooms` and sorts out the pieces and the hub. A file that
 /// cannot be read stops the run from starting with the reader's own error, like it does for the
 /// fixed dungeon. A hub whose file has no layout is taken from `live_hub`, the hub in play.

@@ -105,4 +105,12 @@ fn draw_plan(ui: &mut egui::Ui, view: &PlanView) {
     for pickup in &view.pickups {
         panel_label(ui, &pickup.line());
     }
+    ui.separator();
+    ui.strong("Charms");
+    if view.charms.is_empty() {
+        panel_label(ui, "None: this dungeon has no charm lying in it.");
+    }
+    for charm in &view.charms {
+        panel_label(ui, &charm.line());
+    }
 }

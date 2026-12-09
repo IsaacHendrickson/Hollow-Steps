@@ -3,14 +3,14 @@
 //! makes it.
 //!
 //! The plan is made once, when a run starts, from the pieces as the room files hold them (never
-//! from the rooms in play), the hub's layout, `run.ron`, the `generator` rules and the run's
-//! seed, and kept for the run's life, through its result screen: every rebuild in the run (F5)
+//! from the rooms in play), the hub's layout, `run.ron`, the `generator` rules, the charms the
+//! player does not start with (`findable_charms`) and the run's seed, and kept for the run's life, through its result screen: every rebuild in the run (F5)
 //! builds the same world from it (`world_load::generated`). The hub phase, a game with no hub, a
 //! test room and the world after the result screen's Continue never have one, so they play the
 //! authored rooms. A run whose plan cannot be made does not start.
-use super::world_load::generated::read_sources;
+use super::world_load::generated::{findable_charms, read_sources};
 use super::GameState;
-use crate::dungeon_gen::{generate, DungeonPlan};
+use crate::dungeon_gen::{generate_with_charms, DungeonPlan};
 use crate::variety::{decide_generation, GenerateChoice};
 
 /// F4's choice for the next run and the plan of the run in progress.
@@ -93,11 +93,12 @@ impl GameState {
         if !decide_generation(choice, &rules, sources.has_ends()) {
             return Ok(None);
         }
-        generate(
+        generate_with_charms(
             &sources.pieces,
             &sources.hub,
             &self.run.config,
             &rules,
+            &findable_charms(&self.charms),
             seed,
         )
         .map(Some)

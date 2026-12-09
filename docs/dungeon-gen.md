@@ -149,8 +149,18 @@ unable to build.
 **The plan** is made from the room files, never from the live rooms: `world_load::generated::read_sources`
 reads every room file (`mirror::room_ids`), keeps the layouts that carry a piece mark, and takes the
 hub's layout from its file (falling back to the live hub when there is none). It then calls
-`generate(pieces, hub, run.ron, rules, run seed)`. The editor's unsaved drafts are not read: only
-Save changes what a run is built from.
+`generate_with_charms(pieces, hub, run.ron, rules, charms, run seed)` (`GameState::plan_run`, in
+`generate_link.rs`), where `charms` is `findable_charms(catalog)`: the ids in `charms.ron` that are
+not `owned_at_start`, sorted. The editor's unsaved drafts are not read: only Save changes what a run
+is built from.
+
+**Charms in a run.** The shipped `assets/variety.ron` asks for `charms: (min: 1, max: 2)`. Each charm
+the plan lays is in its room's `layout.charms`, so `RoomDraft::build` makes it a charm lying in the
+room like one the author placed there: `validate_room_charms` runs on the world, the pickup key takes
+it (`docs/charm-editor.md`), picking it up makes it owned and takes it out of every room, and the
+run's end gives back the charms owned at the start only. The next run starts from the run seed again,
+so the same fixed seed puts the same charm in the same room and the next dungeon has one to find
+again. The Preview lists each charm and its room.
 
 **The world** (`world_load::load_world` with `Some(plan)`, built by `world_load/generated.rs`) is the
 rewired hub plus the plan's rooms and **nothing else**: every other authored room is absent for the
@@ -196,7 +206,8 @@ build, from the pieces as the editor holds them.
 4. F4, Run (debug), Seed: tick **Fixed seed** and type the seed from a result screen: the same route
    again. Without the box ticked the next run is different again.
 5. Editor, Room tools, Dungeon piece, **Preview generated dungeon**: type the same seed: the same
-   map as the run, with the same keys and abilities listed. **Roll next** steps to another seed.
+   map as the run, with the same keys and abilities listed, and under **Charms** each charm lying and
+   its room. **Roll next** steps to another seed.
 6. During the run press F2: refused, saying to abandon the run or set Generate next run to Never.
 7. Abandon from the pause menu, Continue, press F2: the editor opens.
 8. Press F5 in the middle of a run: the dungeon stays the same.
@@ -204,6 +215,14 @@ build, from the pieces as the editor holds them.
 10. Generate next run: **Always** with the pieces' Boss deleted (or the pool removed): the run does
     not start, the player is back at the hub spawn with the reason in a box on screen, and the next
     seed is unchanged.
+
+Charms (after the steps above):
+
+11. Editor, a piece, Add pickup slot, Kind: **Charm**: the dropdown has Charm and the canvas ring shows
+    a C. Save.
+12. Preview generated dungeon: **Charms** lists a charm and its room. Play that seed (F4, Seed, Fixed
+    seed), walk to that room: the charm lies on the floor. Pick it up, open the inventory: it is owned.
+13. Die and start again: the charm is gone from the inventory and the next dungeon has another to find.
 
 ## Known limits
 

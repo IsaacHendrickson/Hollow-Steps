@@ -190,6 +190,7 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - `generate_with_charms` lays distinct charms in Charm slots (not the hub), `charms.min` kept; `src/dungeon_gen/charms.rs`; `tests/dungeon_charms.rs`
 - No charm ids or `charms` 0 to 0: `generate` makes the same plan as before; `NotEnoughCharmSlots` says so; `tests/dungeon_charms.rs`
 - A run can play a generated dungeon: the hub plus a plan's rooms, built from the piece files; `src/game/generate_link.rs`; `world_load/generated.rs`
+- A generated run lays the charms not owned at the start; found once, owned, gone with the run; `world_load/generated.rs`; `generate_tests/charm_tests.rs`
 - Generated run: hub exit lands at the start room, the Boss piece clears it, F5 and Continue behave; `src/game/generate_tests.rs`
 - A generated run that cannot start says `Could not start the run: <reason>`, stays in the hub and uses no seed; `src/game/generate_link.rs`
 - The hub shows why a run did not start (box at top center) until the next start or F4 choice; `src/hud_run.rs`; `src/game/generate_tests/more_tests.rs`
@@ -197,6 +198,7 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - F2 and Open room refuse during a generated run, saying how out; hub, Never runs and the test room are unaffected; `src/game/generate_link.rs`
 - Pause menu shows `Seed <hex>` in the corner during a run, the text the F4 and preview seed boxes read back; `src/pause_menu/seed.rs`
 - Editor Preview generated dungeon: seed box, Roll next, map by piece names with `Key N` on locks, key and ability list; `src/dungeon_preview.rs`
+- The preview lists each charm laid and its room, from the same ids a run uses; `src/dungeon_preview.rs`; `tests/dungeon_preview_charms.rs`
 - The preview is read-only, plans from unsaved drafts and shows the `GenError` text when there is none; `editor_panel/preview_window.rs`
 - Dungeon map window and preview tag a locked exit with its key number; `src/editor_panel/map_window.rs`; `editor_panel/panel_tests/preview.rs`
 - Shipped variety rules load; the shipped pool (Start, Boss, rooms.min pieces) builds clean plans for seeds 0-99, `enabled` or not; `tests/shipped_content.rs`
