@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 
 use hollow_steps::game::GameState;
 
+#[path = "shipped_content/gates_at_max_buffs.rs"]
+mod gates_at_max_buffs;
 #[path = "shipped_content/pieces_barrier_yard.rs"]
 mod pieces_barrier_yard;
 #[path = "shipped_content/pieces_corridors.rs"]

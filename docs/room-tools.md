@@ -192,9 +192,16 @@ and the ruler: when the gap is not under the reach the script is meant to use (7
 no-ability and the ability numbers for a gate), change the gap, the ledge or the platform, then write the script
 once more. Do not keep tuning ticks until a number fits.
 
+### The sweep
+
+`path/sweep.rs` and `path/gate.rs`: `sweep_reaches(room, arrival, target, loadout, config)` tries a family of jump scripts (run, jump,
+an optional dash or air jump) and returns the first that gets there; `check_gate_holds_at_max_buffs` and
+`assert_gate_holds_at_max_buffs` use it to prove a gate still holds with every move speed buff at its maximum, and
+say *not covered* when the family finds no way at all. What it covers and does not: `docs/gates.md`.
+
 ### Limits
 
-- Scripts are written by hand; nothing searches for inputs. A script that passes proves a path exists; one that fails
+- Scripts are written by hand; nothing searches for inputs, except the sweep below. A script that passes proves a path exists; one that fails
   proves nothing alone, which is why `assert_blocked_without` needs the script to pass first.
 - Enemies, projectiles, the nail, a door's Up press, switches and breakable walls are not played (walls and barriers are
   solid as the room starts). A hazard ends the replay at the touch; knockback and the second of immunity are not played.

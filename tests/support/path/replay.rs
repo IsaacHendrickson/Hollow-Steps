@@ -182,7 +182,7 @@ impl Replay {
 }
 
 /// The game's rule for walking into an exit (`Room::exit_at`, `Room::door_at`), with the lock.
-fn exit_touched(
+pub(super) fn exit_touched(
     room: &RoomLayout,
     exit: &ExitPlacement,
     body: Rect,
@@ -205,6 +205,17 @@ fn item_of(ability: Ability) -> Item {
 
 /// Plays `script` from `arrival` and records every tick.
 pub fn replay(room: &RoomLayout, arrival: Arrival, script: &PathScript) -> Replay {
+    replay_until(room, arrival, script, |_| false)
+}
+
+/// `replay` that also ends after the first sample `stop` answers true for (the arrival's included),
+/// so a caller that has its answer does not play the rest of the script. A hazard still ends it.
+pub fn replay_until(
+    room: &RoomLayout,
+    arrival: Arrival,
+    script: &PathScript,
+    mut stop: impl FnMut(&Sample) -> bool,
+) -> Replay {
     let puzzles = RoomPuzzles::from_layout(room);
     let terrain = Terrain::from_tuples(&room.terrain);
     let solid: Cow<Terrain> = puzzles.collision(&terrain);
@@ -247,7 +258,10 @@ pub fn replay(room: &RoomLayout, arrival: Arrival, script: &PathScript) -> Repla
     let mut samples = vec![sample(&player, 0)];
     let ticks = script.ticks();
     for (index, tick) in ticks.iter().enumerate() {
-        if samples.last().is_some_and(|last| last.hazard.is_some()) {
+        if samples
+            .last()
+            .is_some_and(|last| last.hazard.is_some() || stop(last))
+        {
             break;
         }
         step(&mut player, *tick);
