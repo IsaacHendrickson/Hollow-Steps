@@ -115,6 +115,11 @@ abilities is not. A replay stops when its answer is settled (target reached, haz
 body standing still after its last key). An exit target counts at the first touch, an area when the
 body stands in it at any tick.
 
+`tests/shipped_content/gates_at_max_buffs.rs` runs the check on every gate the shipped pieces mark, at
+the buffs built from the shipped charms and upgrades, and fails when one is *not held*; *not covered*
+gates are printed (`cargo test gates_at_max_buffs -- --nocapture`), with a control sweep that holds
+everything at maximum buffs to show the family can solve the crossing at that speed.
+
 What it does not cover: a family is evidence, not proof (another input might cross); the full
 input-searching bot is still a later task. One jump, one second key: a second hop, a pogo, a climb out
 of a pit and a route through another room are not tried, nor enemies, projectiles, switches or

@@ -166,9 +166,9 @@ fn run_step(heading: Heading, ticks: usize) -> Step {
     }
 }
 
-/// How many ticks of running from `arrival` the room allows toward `heading`: until the body has
-/// left the ground (plus the coyote window, in which a jump still works) or stands still against a
-/// wall, a hazard or the end of the cap.
+/// How many ticks of running from `arrival` the room allows toward `heading`: until the body that
+/// has landed leaves the ground again (plus the coyote window, in which a jump still works) or
+/// stands still against a wall or a hazard, or the cap. An arrival in the air is let fall first.
 fn run_limit(
     room: &RoomLayout,
     arrival: Arrival,
@@ -178,14 +178,15 @@ fn run_limit(
 ) -> usize {
     let coyote = (config.coyote_seconds.max(0.0) / FIXED_STEP_SECONDS).ceil() as usize;
     let script = PathScript::new([run_step(heading, cap)]).with_config(*config);
-    let mut before: Option<Vec2> = None;
+    let (mut before, mut landed): (Option<Vec2>, bool) = (None, false);
     let played = replay_until(room, arrival, &script, |sample| {
+        landed |= sample.grounded;
         let still = before.is_some_and(|p| (p - sample.position).length() < STILL);
         before = Some(sample.position);
-        sample.tick > 0 && (!sample.grounded || still)
+        sample.tick > 0 && landed && (!sample.grounded || still)
     });
     let last = played.last();
-    if !last.grounded {
+    if landed && !last.grounded {
         last.tick.saturating_sub(1) + coyote
     } else {
         last.tick.min(cap)

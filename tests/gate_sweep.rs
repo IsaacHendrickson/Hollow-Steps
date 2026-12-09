@@ -318,3 +318,20 @@ fn a_key_lack_keeps_the_abilities_and_an_ability_lack_takes_them_all() {
     let without_key = sweep(&room, Arrival::Spawn, Target::Exit(0), &no_key, &base());
     assert!(without_key.found.is_none());
 }
+
+#[test]
+fn an_arrival_in_the_air_is_let_fall_and_the_run_counts_from_the_landing() {
+    // A door's arrival point is often above the floor. The run limit must not end at the first
+    // tick in the air, or no jump from the far end of the platform would ever be tried.
+    let room = gap_room(Reach::of(&buffed()).jump_distance * 0.75);
+    let high = Arrival::At(macroquad::math::Vec2::new(START_X, STAND_Y - 150.0));
+    let found = sweep(&room, high, Target::Exit(0), &Loadout::default(), &base());
+    assert!(
+        found.found.is_some(),
+        "tried {} of {}",
+        found.tried,
+        found.family
+    );
+    // The run covers the platform, not only the coyote window: far more scripts than that.
+    assert!(found.natural > 5_000, "{} scripts", found.natural);
+}
