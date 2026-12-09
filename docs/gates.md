@@ -82,9 +82,51 @@ on other rooms); see above.
 - `src/gates/session.rs`: the entrances of the room being edited, orphans, setting a gate.
 - `src/editor_panel/gate_panel.rs`: "Reaching this exit" and the orphan list.
 
+## What the sweep covers (a gate at maximum buffs)
+
+A gate mark is a claim. A piece's script proves it at base stats with one hand-made path, but move
+speed charms and upgrades lengthen every jump. `tests/support/path/sweep.rs` plays a *family* of
+scripts instead of one, so a gate can be checked with every move speed buff at its maximum
+(`reach::buffed_player`: the same layering `src/reach.rs` uses for its no-ability scenario).
+`check_gate_holds_at_max_buffs(room, arrival, target, lack, buffed)` (`path/gate.rs`) answers one of
+three things:
+
+- **held**: with everything held at base stats (`PlayerConfig::default()`) the family finds a way,
+  and with no ability at `buffed` (maximum buffs) it finds none;
+- **not covered**: the family finds no way even with everything held, so it is too narrow for this
+  crossing and says nothing about the gate. Reported, never a failure;
+- **not held**: with no ability at maximum buffs a script gets there. The result names the script,
+  how it crosses (a plain jump, a dash, an air jump) and the longest jump the sweep managed, to
+  set beside `Reach::of(buffed)`.
+
+The family, for each heading (right and left): run `a` ticks, press jump and hold it `h` ticks, keep
+running to the script's time limit (the room's width at that move speed plus 240 ticks). `a` is 0 to
+the longest run the room allows from the arrival (until the body leaves the ground, plus the coyote
+window, or stands still), in steps of 1. `h` is 1 to the full jump hold (the ticks a standing jump
+still rises: 82 at the shipped numbers), in steps of 2. With Dash held, the variant that dashes `d`
+ticks after the jump; with Double Jump held, the variant that presses jump again `d` ticks after the
+first (held the full hold). `d` is 0 to 40 or to the full jump hold when that is longer, in steps of
+2: the best second key comes near the top of the jump, which a dash 40 ticks in does not reach.
+
+At most 30,000 scripts per call (`MAX_SCRIPTS`). A larger family is *widened*: the steps of `a`, `h`
+and `d` are all multiplied by one number (`Sweep::widen`, 1 when the family is whole), never cut
+short. The jump-only family is played whole in a room of the shipped size; the family with both
+abilities is not. A replay stops when its answer is settled (target reached, hazard touched, the
+body standing still after its last key). An exit target counts at the first touch, an area when the
+body stands in it at any tick.
+
+What it does not cover: a family is evidence, not proof (another input might cross); the full
+input-searching bot is still a later task. One jump, one second key: a second hop, a pogo, a climb out
+of a pit and a route through another room are not tried, nor enemies, projectiles, switches or
+walls that break. Only maximum move speed is tried, because no other buff changes a jump. The sweep
+without `lack` holds no ability at all, since the claim is about the jump with no ability
+(`docs/reach.md`); a gate that *another* ability crosses is a different claim, and the intervals
+overlap (at the shipped numbers the Double Jump reaches as far as the Dash).
+
 ## Known limits
 
-- Nothing proves a marked crossing: no bot yet. Use Test room, with and without the ability.
+- Nothing proves a marked crossing: no bot yet. Use Test room, with and without the ability. The sweep
+  above is evidence at maximum buffs, not proof.
 - A gate names abilities, not lengths: nothing compares the crossing to the reach numbers. The reach
   preview shows them beside the room, and Check dungeon trusts the marks.
 - A crossing that needs two abilities used together (a dash after an air jump) is a gate that names

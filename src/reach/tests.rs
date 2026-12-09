@@ -287,6 +287,25 @@ fn the_buffed_scenario_is_the_game_layering_of_the_speed() {
     assert_eq!(interval.with, Reach::of(&fixture()));
 }
 
+#[test]
+fn the_buffed_player_is_the_one_the_interval_measures_and_changes_only_the_speed() {
+    let base = tuning_of(fixture());
+    let vitals = VitalsConfig::from_ron(include_str!("../../tests/fixtures/vitals.ron"))
+        .expect("fixture vitals");
+    let upgrades = MaxTotals {
+        move_speed_percent: 50.0,
+        max_health: 30,
+        sword_damage: 9,
+    };
+    let buffed = buffed_player(&base, &vitals, &[], &upgrades);
+    assert_eq!(buffed, faster(fixture(), 1.5), "only the move speed rises");
+    let interval = Interval::of_charms(&base, &vitals, &[], &upgrades);
+    assert_eq!(interval.without, Reach::of(&buffed));
+    // No buff at all gives the base player back.
+    let none = buffed_player(&base, &vitals, &[], &MaxTotals::default());
+    assert_eq!(none, base.player);
+}
+
 fn tuning_of(player: PlayerConfig) -> TuningConfig {
     TuningConfig {
         player,

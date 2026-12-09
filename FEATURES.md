@@ -218,3 +218,4 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Gate piece `room_118` Wide Gap: a Dash-only gap marked both ways; `tests/shipped_content/pieces_gates.rs`
 - Gate piece `room_119` High Ledge: a ledge only a Double Jump reaches, one gate up, a free drop back; `tests/shipped_content/pieces_gates.rs`
 - Puzzle piece `room_120` Barrier Yard: a switch in a barrier column, struck from a shelf on each side; `tests/shipped_content/pieces_barrier_yard.rs`
+- Gate sweep: a family of jump scripts proves a gate holds at max move speed buffs, or is not covered; `tests/support/path/sweep.rs`; `tests/gate_sweep.rs`

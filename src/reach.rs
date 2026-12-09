@@ -122,10 +122,7 @@ impl Interval {
         charms: &[Charm],
         upgrades: &MaxTotals,
     ) -> Self {
-        let percent = max_move_speed_percent_of(charms, upgrades);
-        // The game's own layering, so the buff cannot drift from what a player really gets.
-        let (buffed, _) = effective_with(base, vitals, &[], &[Effect::MoveSpeedPercent(percent)]);
-        Self::from_configs(&base.player, &buffed.player)
+        Self::from_configs(&base.player, &buffed_player(base, vitals, charms, upgrades))
     }
 
     /// The scenarios for a base config and a config with the buffs applied.
@@ -162,6 +159,21 @@ impl Interval {
     pub fn needs_dash(&self, gap: f32) -> bool {
         self.gap(Ability::Dash).contains(gap)
     }
+}
+
+/// The player numbers of `base` with every move speed buff at its maximum: the percent of
+/// [`max_move_speed_percent_of`] layered on by the game's own `effective_with`, so the buff cannot
+/// drift from what a player really gets. This is the player of `Interval::without`, and the config
+/// the path sweep (`tests/support/path/sweep.rs`) plays at to check a gate at maximum buffs.
+pub fn buffed_player(
+    base: &TuningConfig,
+    vitals: &VitalsConfig,
+    charms: &[Charm],
+    upgrades: &MaxTotals,
+) -> PlayerConfig {
+    let percent = max_move_speed_percent_of(charms, upgrades);
+    let (buffed, _) = effective_with(base, vitals, &[], &[Effect::MoveSpeedPercent(percent)]);
+    buffed.player
 }
 
 /// The most move speed percent a player can have: every charm in the catalog (as if all were

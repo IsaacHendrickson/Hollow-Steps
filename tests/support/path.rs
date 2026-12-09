@@ -8,17 +8,27 @@
 //!   everything it holds, and does not get there without `lack` (an `Ability` or `Lack::Key`).
 //!   Both halves are required: a script that never gets there proves nothing about the gate.
 //!
+//! - `sweep_reaches(room, arrival, target, loadout, config)` and `check_gate_holds_at_max_buffs(..)`
+//!   (`path/sweep.rs`): a family of jump scripts instead of one, to check a gate at maximum buffs.
+//!
 //! Each has a `check_` form that returns the failure text instead of panicking. A failure prints
 //! what was tried and a trace: a row every tenth tick (position, velocity, grounded, the nearest
 //! terrain edge, any hazard touched) and the last tick.
 #![allow(unused_imports)] // each test crate that includes `support` uses a part of this
 
+mod gate;
 mod replay;
 mod script;
+mod sweep;
 mod trace;
 
-pub use replay::{replay, Arrival, Target, Verdict};
-pub use script::{dash, jump, run_left, run_right, wait, Lack, PathScript};
+pub use gate::{
+    assert_gate_holds_at_max_buffs, check_gate_holds_at_max_buffs, everything_held, without,
+    GateCheck,
+};
+pub use replay::{replay, replay_until, Arrival, Target, Verdict};
+pub use script::{dash, jump, run_left, run_right, wait, Heading, Lack, Loadout, PathScript};
+pub use sweep::{sweep, sweep_reaches, Found, Member, Sweep, Variant, MAX_SCRIPTS};
 
 use hollow_steps::editor::RoomLayout;
 
