@@ -254,3 +254,46 @@ fn a_reload_that_shortens_the_list_leaves_the_cursor_on_a_charm() {
     assert_eq!(game.charm_press(), Some(Toggle::Equipped));
     assert_eq!(game.charm_state().equipped(), ["swift"]);
 }
+
+/// Four charms, one of each newer kind (`Effect::ManaPerKill` and the others), all owned.
+const NEWER_CHARMS: &str = r#"(charms: [
+    (id: "kills", name: "Kills", description: "", mana_cost: 5.0, effect: ManaPerKill(4.0),
+     color: (1, 2, 3, 255), owned_at_start: true),
+    (id: "heal", name: "Heal", description: "", mana_cost: 5.0, effect: HealSpeedPercent(50.0),
+     color: (2, 2, 3, 255), owned_at_start: true),
+    (id: "ward", name: "Ward", description: "", mana_cost: 5.0, effect: InvincibilityPercent(50.0),
+     color: (3, 2, 3, 255), owned_at_start: true),
+    (id: "well", name: "Well", description: "", mana_cost: 10.0, effect: MaxMana(40.0),
+     color: (4, 2, 3, 255), owned_at_start: true),
+])"#;
+
+#[test]
+fn the_newer_charms_take_effect_at_once_and_the_preview_follows_them() {
+    let scratch = Scratch::new();
+    scratch.write("charms.ron", NEWER_CHARMS);
+    let mut game = GameState::try_new(&scratch.0).unwrap();
+    game.toggle_inventory();
+    let base = (
+        game.vitals().config().mana_per_kill,
+        game.vitals().config().heal_mana_per_second,
+        game.player().config().invincibility_seconds,
+    );
+    // Equip all four in order; after each the preview said what the vitals then show.
+    for step in 0..4 {
+        game.charm_hover(step);
+        let (now, after) = game.charm_mana_preview().unwrap();
+        assert_eq!(now, game.vitals().max_mana(), "now, charm {step}");
+        assert_eq!(game.charm_press(), Some(Toggle::Equipped));
+        assert_eq!(after, game.vitals().max_mana(), "after, charm {step}");
+    }
+    // 100 base + 40 from the well - (5 + 5 + 5 + 10) of cost; the budget itself stayed 100.
+    assert_eq!(game.vitals().max_mana(), 115.0);
+    assert_eq!(game.base_max_mana(), 100.0);
+    assert_eq!(game.vitals().config().mana_per_kill, base.0 + 4.0);
+    assert_eq!(game.vitals().config().heal_mana_per_second, base.1 * 1.5);
+    assert_eq!(game.player().config().invincibility_seconds, base.2 * 1.5);
+    // Taking the well off shrinks the pool by its bonus and gives its cost back.
+    game.charm_hover(3);
+    assert_eq!(game.charm_press(), Some(Toggle::Unequipped));
+    assert_eq!(game.vitals().max_mana(), 85.0);
+}

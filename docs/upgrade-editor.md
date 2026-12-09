@@ -10,8 +10,9 @@ shop and the profile are in `docs/run-and-profile.md`.
 - One collapsing section per upgrade with every field of the file: `id` (read-only), `name` and
   `description` (the only text boxes), the effect (a kind dropdown and one amount drag box with its
   unit, **per level**) and `costs` (one price drag box per level, "Level 1" and so on, in coins).
-- Each number has a range (`upgrade_editor::amount_spec`, `COSTS`): max health 1 to 1000, move
-  speed 1 to 200 percent, sword damage 1 to 1000, a price 1 to 1,000,000 coins. A typed number
+- Each number has a range (`upgrade_editor::amount_spec`, `COSTS`): the charms' range for the kind
+  (the table in `docs/charm-editor.md`: max health, move speed, sword damage, mana per kill, heal
+  speed, invincibility, max mana), and a price 1 to 1,000,000 coins. A typed number
   outside it is refused with the reason under the field and the old value stays; a drag stops at
   the ends. A change of effect kind keeps the amount if it is in the new kind's range, else
   clamps it.
@@ -25,7 +26,8 @@ shop and the profile are in `docs/run-and-profile.md`.
   effect. **Reset upgrade** puts one upgrade back as saved (a never-saved upgrade is removed);
   **Reset all** puts the list back.
 - A line under the heading shows what every level of every upgrade adds together: "All upgrades at
-  maximum: +30 max health, +15% move speed, +9 sword damage" (`upgrades::max_totals`).
+  maximum: +30 max health, +15% move speed, +9 sword damage" (`upgrades::max_totals`). The other
+  kinds follow it when they add something: "..., +6 mana per kill, +20% heal speed".
 - **Save upgrades** writes `assets/upgrades.ron` through the staged writer. An invalid list writes
   nothing. The running game follows the edited list while you edit and uses the saved list after
   Save, without resetting the player (`GameState::sync_upgrades_from_editor`, `save_upgrades`).
@@ -51,8 +53,8 @@ upgrade's amount or prices changes what bought levels give at once; nothing is r
 
 ### Known limits
 
-- No new effect kinds (max health, move speed and sword damage only), no editing of the shop's
-  position (it is `shop` in `run.ron`), and one effect amount per level (the amount does not change
+- The seven effect kinds of the charms and no others (nothing that changes a jump or a dash), no
+  editing of the shop's position (it is `shop` in `run.ron`), and one effect amount per level (the amount does not change
   from level to level).
 - Upgrades only count in a game with a hub (`run.ron` naming a `hub_room`); in the shipped game
   without one the panel still edits and saves the list, and no upgrade is in effect.
@@ -74,3 +76,10 @@ upgrade's amount or prices changes what bought levels give at once; nothing is r
    undone in one step; Ctrl+Y redoes it. Press the canvas and Ctrl+Z undoes the room.
 6. Delete an upgrade you own and Save: the stats lose its effect, the shop no longer lists it, and
    `profile.ron` still has its level.
+7. Open the **Effect** dropdown of an upgrade: the seven kinds are listed, each with a "Per level"
+   drag box. Pick Mana per kill, **Save upgrades**, buy a level in the hub shop, kill an enemy: the
+   mana gained is the base plus the amount for each level bought.
+8. In the hub shop buy each of Wisp Harvest, Steady Hands and Afterglow (the three newer shipped
+   upgrades): the price is taken, then in a run a kill gives more mana, holding the heal button fills
+   health faster, and the flash after a hit lasts longer.
+

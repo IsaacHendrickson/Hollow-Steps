@@ -240,18 +240,37 @@ pub struct MaxTotals {
     pub max_health: u32,
     pub move_speed_percent: f32,
     pub sword_damage: u32,
+    pub mana_per_kill: f32,
+    pub heal_speed_percent: f32,
+    pub invincibility_percent: f32,
+    pub max_mana: f32,
 }
 
 impl MaxTotals {
     /// The line the editor shows, for example
-    /// `All upgrades at maximum: +30 max health, +15% move speed, +9 sword damage`.
+    /// `All upgrades at maximum: +30 max health, +15% move speed, +9 sword damage`. A kind that
+    /// adds nothing is left off, except the first three, which are always there.
     pub fn text(&self) -> String {
-        format!(
+        let mut line = format!(
             "All upgrades at maximum: +{} max health, +{}% move speed, +{} sword damage",
             self.max_health,
             number_text(self.move_speed_percent),
             self.sword_damage
-        )
+        );
+        // The effect's own text, so the wording is written once (`Effect::text`).
+        let extra =
+            |total: f32, effect: fn(f32) -> Effect| (total > 0.0).then(|| effect(total).text());
+        let others = [
+            extra(self.mana_per_kill, Effect::ManaPerKill),
+            extra(self.heal_speed_percent, Effect::HealSpeedPercent),
+            extra(self.invincibility_percent, Effect::InvincibilityPercent),
+            extra(self.max_mana, Effect::MaxMana),
+        ];
+        for text in others.into_iter().flatten() {
+            line.push_str(", ");
+            line.push_str(&text);
+        }
+        line
     }
 }
 
@@ -279,9 +298,26 @@ pub fn max_totals_of(upgrades: &[Upgrade]) -> MaxTotals {
                 totals.move_speed_percent += percent * levels as f32;
             }
             Effect::MoveSpeedPercent(_) => {}
+            Effect::ManaPerKill(mana) => totals.mana_per_kill += total(mana, levels),
+            Effect::HealSpeedPercent(percent) => {
+                totals.heal_speed_percent += total(percent, levels)
+            }
+            Effect::InvincibilityPercent(percent) => {
+                totals.invincibility_percent += total(percent, levels);
+            }
+            Effect::MaxMana(mana) => totals.max_mana += total(mana, levels),
         }
     }
     totals
+}
+
+/// `amount` for each of `levels` levels; nothing for an amount that is not a number.
+fn total(amount: f32, levels: u32) -> f32 {
+    if amount.is_finite() {
+        amount * levels as f32
+    } else {
+        0.0
+    }
 }
 
 #[cfg(test)]

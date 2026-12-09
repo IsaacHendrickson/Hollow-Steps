@@ -26,8 +26,10 @@ use serde::Serialize;
 
 use crate::charms::{
     number_text, Charm, CharmCatalog, Effect, Rgba, FILE_NAME, MAX_DAMAGE_BONUS,
-    MAX_DESCRIPTION_CHARS, MAX_HEALTH_BONUS, MAX_ID_CHARS, MAX_NAME_CHARS, MAX_SPEED_PERCENT,
-    MIN_SPEED_PERCENT,
+    MAX_DESCRIPTION_CHARS, MAX_HEALTH_BONUS, MAX_HEAL_SPEED_PERCENT, MAX_ID_CHARS,
+    MAX_INVINCIBILITY_PERCENT, MAX_MANA_BONUS, MAX_MANA_PER_KILL, MAX_NAME_CHARS,
+    MAX_SPEED_PERCENT, MIN_HEAL_SPEED_PERCENT, MIN_INVINCIBILITY_PERCENT, MIN_MANA_BONUS,
+    MIN_MANA_PER_KILL, MIN_SPEED_PERCENT,
 };
 use crate::tuning::{write_staged, FieldSpec};
 
@@ -37,16 +39,32 @@ pub enum EffectKind {
     MaxHealth,
     MoveSpeedPercent,
     SwordDamage,
+    ManaPerKill,
+    HealSpeedPercent,
+    InvincibilityPercent,
+    MaxMana,
 }
 
 impl EffectKind {
-    pub const ALL: [Self; 3] = [Self::MaxHealth, Self::MoveSpeedPercent, Self::SwordDamage];
+    pub const ALL: [Self; 7] = [
+        Self::MaxHealth,
+        Self::MoveSpeedPercent,
+        Self::SwordDamage,
+        Self::ManaPerKill,
+        Self::HealSpeedPercent,
+        Self::InvincibilityPercent,
+        Self::MaxMana,
+    ];
 
     pub fn of(effect: &Effect) -> Self {
         match effect {
             Effect::MaxHealth(_) => Self::MaxHealth,
             Effect::MoveSpeedPercent(_) => Self::MoveSpeedPercent,
             Effect::SwordDamage(_) => Self::SwordDamage,
+            Effect::ManaPerKill(_) => Self::ManaPerKill,
+            Effect::HealSpeedPercent(_) => Self::HealSpeedPercent,
+            Effect::InvincibilityPercent(_) => Self::InvincibilityPercent,
+            Effect::MaxMana(_) => Self::MaxMana,
         }
     }
 
@@ -56,6 +74,10 @@ impl EffectKind {
             Self::MaxHealth => "Max health",
             Self::MoveSpeedPercent => "Move speed",
             Self::SwordDamage => "Sword damage",
+            Self::ManaPerKill => "Mana per kill",
+            Self::HealSpeedPercent => "Heal speed",
+            Self::InvincibilityPercent => "Invincibility",
+            Self::MaxMana => "Max mana",
         }
     }
 
@@ -71,6 +93,10 @@ impl EffectKind {
             Self::MaxHealth => Effect::MaxHealth(amount.round() as u16),
             Self::MoveSpeedPercent => Effect::MoveSpeedPercent(amount),
             Self::SwordDamage => Effect::SwordDamage(amount.round() as u16),
+            Self::ManaPerKill => Effect::ManaPerKill(amount),
+            Self::HealSpeedPercent => Effect::HealSpeedPercent(amount),
+            Self::InvincibilityPercent => Effect::InvincibilityPercent(amount),
+            Self::MaxMana => Effect::MaxMana(amount),
         }
     }
 }
@@ -79,7 +105,10 @@ impl EffectKind {
 pub fn amount(effect: &Effect) -> f32 {
     match *effect {
         Effect::MaxHealth(points) | Effect::SwordDamage(points) => f32::from(points),
-        Effect::MoveSpeedPercent(percent) => percent,
+        Effect::MoveSpeedPercent(percent)
+        | Effect::HealSpeedPercent(percent)
+        | Effect::InvincibilityPercent(percent) => percent,
+        Effect::ManaPerKill(mana) | Effect::MaxMana(mana) => mana,
     }
 }
 
@@ -118,7 +147,7 @@ pub const MANA_COST: FieldSpec = number(
 );
 
 /// The range of the effect amount for each `EffectKind`, in `EffectKind::ALL` order.
-pub const AMOUNTS: [FieldSpec; 3] = [
+pub const AMOUNTS: [FieldSpec; 7] = [
     number(
         "effect.MaxHealth",
         "Amount",
@@ -139,6 +168,34 @@ pub const AMOUNTS: [FieldSpec; 3] = [
         "points",
         (1.0, MAX_DAMAGE_BONUS as f32, 1.0),
         true,
+    ),
+    number(
+        "effect.ManaPerKill",
+        "Amount",
+        "mana",
+        (MIN_MANA_PER_KILL, MAX_MANA_PER_KILL, 0.5),
+        false,
+    ),
+    number(
+        "effect.HealSpeedPercent",
+        "Amount",
+        "%",
+        (MIN_HEAL_SPEED_PERCENT, MAX_HEAL_SPEED_PERCENT, 0.5),
+        false,
+    ),
+    number(
+        "effect.InvincibilityPercent",
+        "Amount",
+        "%",
+        (MIN_INVINCIBILITY_PERCENT, MAX_INVINCIBILITY_PERCENT, 0.5),
+        false,
+    ),
+    number(
+        "effect.MaxMana",
+        "Amount",
+        "mana",
+        (MIN_MANA_BONUS, MAX_MANA_BONUS, 0.5),
+        false,
     ),
 ];
 

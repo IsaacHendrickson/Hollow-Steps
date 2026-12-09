@@ -80,8 +80,27 @@ fn shipped_charms_load_and_validate() {
     // The cost of every charm has to fit the shipped max mana.
     let vitals = hollow_steps::vitals::VitalsConfig::load(&assets)
         .expect("shipped vitals must load and validate");
-    hollow_steps::charms::CharmCatalog::load(&assets, vitals.max_mana)
+    let charms = hollow_steps::charms::CharmCatalog::load(&assets, vitals.max_mana)
         .expect("shipped charms must load and validate");
+    // The max mana guard: no charm costs more than the base max mana, so each one fits alone.
+    for charm in charms.charms() {
+        assert!(
+            charm.mana_cost <= vitals.max_mana,
+            "{} costs too much",
+            charm.id
+        );
+        let mut state = hollow_steps::charms::CharmState::default();
+        state.grant(&charm.id);
+        state
+            .can_equip(&charms, &charm.id, vitals.max_mana)
+            .unwrap_or_else(|error| panic!("{} cannot be worn alone: {error}", charm.id));
+    }
+    // Every charm has a swatch of its own (the inventory and the rooms tell them apart by it).
+    let mut colors: Vec<_> = charms.charms().iter().map(|charm| charm.color).collect();
+    let total = colors.len();
+    colors.sort_unstable();
+    colors.dedup();
+    assert_eq!(colors.len(), total, "two charms share a color");
 }
 
 #[test]

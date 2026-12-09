@@ -9,6 +9,17 @@ fn draft() -> CharmDraft {
     CharmDraft::from_catalog(&CharmCatalog::default())
 }
 
+/// The shipped charms (health, speed, damage) and one more charm of each other kind, so charm `i`
+/// is of kind `EffectKind::ALL[i]`.
+fn draft_of_every_kind() -> CharmDraft {
+    let mut draft = draft();
+    for kind in &EffectKind::ALL[draft.edited().len()..] {
+        let index = draft.new_charm();
+        draft.set_effect_kind(index, *kind).unwrap();
+    }
+    draft
+}
+
 fn temp_dir() -> PathBuf {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let path = std::env::temp_dir().join(format!(
@@ -46,12 +57,12 @@ fn a_fresh_draft_is_clean_and_an_edit_makes_it_dirty() {
 
 #[test]
 fn numbers_outside_their_range_are_refused_and_change_nothing() {
-    let mut draft = draft();
+    let mut draft = draft_of_every_kind();
     let before = draft.clone();
     for bad in [-0.1, MAX_MANA_COST + 0.5, f32::NAN, f32::INFINITY] {
         assert!(draft.set_mana_cost(0, bad).is_err(), "{bad}");
     }
-    // The three shipped charms are one of each kind: health, speed, damage.
+    // One charm of each kind: the shipped health, speed and damage ones, then the new kinds.
     for (index, kind) in EffectKind::ALL.into_iter().enumerate() {
         let spec = kind.spec();
         assert_eq!(EffectKind::of(&draft.edited()[index].effect), kind);
@@ -66,7 +77,7 @@ fn numbers_outside_their_range_are_refused_and_change_nothing() {
 
 #[test]
 fn the_edges_of_every_range_are_accepted() {
-    let mut draft = draft();
+    let mut draft = draft_of_every_kind();
     draft.set_mana_cost(0, 0.0).unwrap();
     draft.set_mana_cost(0, MAX_MANA_COST).unwrap();
     for (index, kind) in EffectKind::ALL.into_iter().enumerate() {
@@ -350,4 +361,60 @@ fn the_amount_table_matches_the_rules_of_charms_rs() {
         assert!(kind.effect(spec.max + 1.0).validate().is_err(), "{kind:?}");
         assert!(kind.effect(spec.min - 1.0).validate().is_err(), "{kind:?}");
     }
+}
+
+// ---- the four newer kinds ---------------------------------------------------------------
+
+#[test]
+fn the_dropdown_lists_every_kind_once_with_its_own_label() {
+    assert_eq!(EffectKind::ALL.len(), AMOUNTS.len());
+    let labels: Vec<_> = EffectKind::ALL.iter().map(|kind| kind.label()).collect();
+    for new in ["Mana per kill", "Heal speed", "Invincibility", "Max mana"] {
+        assert!(labels.contains(&new), "{labels:?}");
+    }
+    let mut unique = labels.clone();
+    unique.sort_unstable();
+    unique.dedup();
+    assert_eq!(unique.len(), labels.len(), "{labels:?}");
+}
+
+#[test]
+fn every_kind_can_be_chosen_and_keeps_the_amount_inside_its_range() {
+    let mut draft = draft();
+    for kind in EffectKind::ALL {
+        // 900 is in the range of health and damage only: the others clamp it, none refuses it.
+        draft.set_effect_kind(0, EffectKind::MaxHealth).unwrap();
+        draft.set_effect_amount(0, 900.0).unwrap();
+        draft.set_effect_kind(0, kind).unwrap();
+        let effect = draft.edited()[0].effect;
+        assert_eq!(EffectKind::of(&effect), kind);
+        assert!(amount(&effect) <= kind.spec().max, "{kind:?}");
+        assert!(effect.validate().is_ok(), "{kind:?}");
+        assert!(draft.problems(BASE).is_empty(), "{kind:?}");
+    }
+}
+
+#[test]
+fn a_charm_of_every_kind_survives_save_and_reload() {
+    let mut draft = draft_of_every_kind();
+    for (index, kind) in EffectKind::ALL.into_iter().enumerate() {
+        // An amount that is neither end of the range, with a fraction for the decimal kinds.
+        let middle = (kind.spec().min + kind.spec().max) / 4.0;
+        draft.set_effect_amount(index, middle).unwrap();
+    }
+    let text = draft.to_ron(BASE).unwrap();
+    for name in [
+        "ManaPerKill",
+        "HealSpeedPercent",
+        "InvincibilityPercent",
+        "MaxMana",
+    ] {
+        assert!(text.contains(name), "{name} is written by name:\n{text}");
+    }
+    let loaded = CharmCatalog::from_ron(&text, BASE).unwrap();
+    assert_eq!(loaded.charms(), draft.edited());
+    // And through the file on disk, the way Save writes it.
+    let dir = temp_dir();
+    draft.save(&dir, BASE).unwrap();
+    assert_eq!(CharmCatalog::load(&dir, BASE).unwrap(), loaded);
 }

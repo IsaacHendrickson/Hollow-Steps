@@ -9,6 +9,10 @@
     //   MaxHealth(points)         more maximum health
     //   MoveSpeedPercent(percent) faster walking, in percent of the base move speed
     //   SwordDamage(points)       more damage per sword hit
+    //   ManaPerKill(mana)         more mana from every sword kill
+    //   HealSpeedPercent(percent) heal faster: percent more health per second while healing
+    //   InvincibilityPercent(percent) stay invincible longer after a hit, in percent
+    //   MaxMana(mana)             more maximum mana (the charm budget stays the base max_mana)
     // `id` is a stable name used to remember which charms you own and have equipped (never
     // shown, letters, digits, `_` and `-`); `name` is shown (1 to 32 characters, no two alike
     // ignoring case); `color` is the swatch, red, green, blue, alpha (0 to 255);

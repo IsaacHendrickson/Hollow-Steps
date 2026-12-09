@@ -23,5 +23,26 @@
             effect: SwordDamage(3),
             costs: [50, 100, 180],
         ),
+        (
+            id: "wisp_harvest",
+            name: "Wisp Harvest",
+            description: "Every kill gives more mana with each level.",
+            effect: ManaPerKill(2.0),
+            costs: [120, 260, 380],
+        ),
+        (
+            id: "steady_hands",
+            name: "Steady Hands",
+            description: "You heal faster with each level: more health every second while healing.",
+            effect: HealSpeedPercent(10.0),
+            costs: [110, 240, 360],
+        ),
+        (
+            id: "afterglow",
+            name: "Afterglow",
+            description: "A blow leaves you unharmed for longer with each level.",
+            effect: InvincibilityPercent(10.0),
+            costs: [130, 270, 350],
+        ),
     ],
 )
