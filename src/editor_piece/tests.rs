@@ -226,3 +226,21 @@ fn slots_and_the_mark_are_in_the_room_a_draft_builds() {
     assert_eq!(RoomLayout::from_room(&room), draft.layout);
     assert!(room.items.is_empty(), "a slot is not an item");
 }
+
+#[test]
+fn a_slot_can_be_made_a_charm_slot_and_back_and_it_is_neither_an_item_nor_a_charm() {
+    let mut draft = draft();
+    draft.add_slot().unwrap();
+    let at = positions(&draft)[0];
+    draft.set_slot_kind(0, SlotKind::Charm).unwrap();
+    assert_eq!(draft.slot(0).unwrap().kind, SlotKind::Charm);
+    assert_eq!(positions(&draft), vec![at], "only the kind changed");
+    draft.layout.validate_geometry().unwrap();
+    let room = draft
+        .build(crate::room::RoomId::First, &no_definitions())
+        .unwrap();
+    assert!(room.items.is_empty() && room.charms.is_empty());
+    assert_eq!(RoomLayout::from_room(&room), draft.layout);
+    draft.set_slot_kind(0, SlotKind::Any).unwrap();
+    assert_eq!(draft.slot(0).unwrap().kind, SlotKind::Any);
+}

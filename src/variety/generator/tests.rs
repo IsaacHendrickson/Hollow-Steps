@@ -200,3 +200,61 @@ fn the_default_choice_is_auto_and_the_default_rules_leave_it_on_the_fixed_dungeo
     let rules = GeneratorRules::default();
     assert!(!decide_generation(GenerateChoice::default(), &rules, true));
 }
+
+// ---- charms ----
+
+#[test]
+fn charms_default_to_zero_to_zero_and_a_file_without_them_loads_as_before() {
+    assert_eq!(
+        GeneratorRules::default().charms,
+        CountRange { min: 0, max: 0 }
+    );
+    // The embedded file, a file from before the field and a section that leaves it out.
+    assert_eq!(
+        VarietyRules::default().generator.charms,
+        GeneratorRules::default().charms
+    );
+    let old = parse("enabled: true, keys: (min: 1, max: 2)")
+        .unwrap()
+        .generator;
+    assert_eq!(old.charms, CountRange { min: 0, max: 0 });
+    assert_eq!(old.charms.bounds(), (0, 0));
+}
+
+#[test]
+fn charms_load_with_both_ends_of_zero_to_eight_allowed() {
+    let rules = parse("charms: (min: 1, max: 2)").unwrap().generator;
+    assert_eq!(rules.charms, CountRange { min: 1, max: 2 });
+    for section in ["charms: (min: 0, max: 0)", "charms: (min: 8, max: 8)"] {
+        parse(section).unwrap_or_else(|error| panic!("{section}: {error}"));
+    }
+    assert_eq!(
+        parse("charms: (min: 8, max: 8)")
+            .unwrap()
+            .generator
+            .charms
+            .bounds(),
+        (8, 8)
+    );
+}
+
+#[test]
+fn a_bad_charms_range_is_refused_and_the_error_names_the_field() {
+    for (section, field) in [
+        ("charms: (min: -1, max: 2)", "generator.charms.min"),
+        ("charms: (min: 0, max: 9)", "generator.charms.max"),
+        ("charms: (min: 9, max: 9)", "generator.charms.min"),
+        ("charms: (min: 3, max: 2)", "generator.charms.min"),
+        ("charms: (min: 0, max: -1)", "generator.charms.max"),
+    ] {
+        let error = parse(section).unwrap_err();
+        assert!(error.contains(field), "{section}: {error}");
+    }
+    for bad in [
+        "charms: (min: 0)",
+        "charms: (min: 1, max: 2, step: 1)",
+        "charms: 3",
+    ] {
+        assert!(parse(bad).unwrap_err().starts_with("variety:"), "{bad}");
+    }
+}

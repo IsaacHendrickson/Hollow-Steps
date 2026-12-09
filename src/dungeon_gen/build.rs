@@ -1,6 +1,7 @@
 //! Turning a grown tree into rooms: instance ids, exits paired and aimed at their neighbours,
 //! gates carried, locks, keys and abilities lying in the slots, and the hub rewired.
 use super::attempt::Ctx;
+use super::charms;
 use super::grow::Grown;
 use super::plan::PlannedRoom;
 use super::pool::Entry;
@@ -8,6 +9,7 @@ use crate::editor::{ItemPlacement, RoomLayout};
 use crate::exit_arrival::{arrival_error, arrival_next_to};
 use crate::gates::{Entrance, ExitRef, Gate};
 use crate::room::RoomId;
+use crate::room_charms::CharmPlacement;
 use crate::room_name::room_title;
 use crate::run::RunConfig;
 
@@ -130,7 +132,16 @@ pub(super) fn build(
         });
     }
 
-    // 5. The hub: each exit to the start room arrives at the start room's spawn.
+    // 5. Charms where their slots were, in any room but the hub (which is not in the tree).
+    for lying in charms::place(ctx, tree)? {
+        let slot = oriented(lying.node).layout.slots[lying.slot];
+        layouts[lying.node].charms.push(CharmPlacement {
+            charm: lying.charm,
+            position: slot.position,
+        });
+    }
+
+    // 6. The hub: each exit to the start room arrives at the start room's spawn.
     let start = &layouts[0];
     if let Some(why) = arrival_error(start, start.spawn.into()) {
         return Err(vec![format!(

@@ -24,6 +24,9 @@ pub(super) struct Limits {
     pub rooms: (usize, usize),
     /// Locks, and so keys; the top is capped by the Key and Any slots there are.
     pub keys: (usize, usize),
+    /// Charms lying in Charm slots; both ends are capped by the charms there are to give, the
+    /// top by the Charm slots of the pool. `(0, 0)` when there are none to give.
+    pub charms: (usize, usize),
 }
 
 /// Everything an attempt reads.
@@ -31,6 +34,8 @@ pub(super) struct Inputs<'a> {
     pub pool: &'a Pool,
     pub limits: &'a Limits,
     pub mirror_percent: f32,
+    /// The ids of the charms that may lie in a run: sorted, each once.
+    pub charm_ids: &'a [String],
     pub hub: &'a (RoomId, RoomLayout),
     pub config: &'a RunConfig,
     pub seed: u64,
@@ -41,6 +46,7 @@ pub(super) struct Ctx<'a> {
     pub pool: &'a Pool,
     pub oriented: Vec<Oriented>,
     pub limits: &'a Limits,
+    pub charm_ids: &'a [String],
     pub seed: u64,
     pub attempt: u32,
 }
@@ -74,6 +80,7 @@ pub(super) fn run(inputs: &Inputs, number: u32) -> Result<DungeonPlan, Vec<Strin
         pool: inputs.pool,
         oriented,
         limits: inputs.limits,
+        charm_ids: inputs.charm_ids,
         seed: inputs.seed,
         attempt: number,
     };

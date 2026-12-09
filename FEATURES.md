@@ -184,9 +184,15 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - `variety.ron` `room_flip_percent` (default 50) and F4 Flip rooms next run; hub never mirrored; `src/variety/room_flip.rs`; `room_flip_tests.rs`
 - Rooms mirrored alone or with the dungeon (xor); map cell follows the dungeon; run closes the editor; `src/mirror/source.rs`; `game/flip_link/room_tests.rs`
 - `variety.ron` `generator`: enabled, rooms, spine, keys, mirror_percent, attempts; optional, validated; `src/variety/generator.rs`; `generator/tests.rs`
+- `generator.charms` (0 to 8, default 0 to 0, validated, names the field); `src/variety/generator.rs`; `generator/tests.rs`
 - Dungeon generator: `generate(pieces, hub, config, rules, seed)` makes a `DungeonPlan` the checker passes; `src/dungeon_gen.rs`; `tests/dungeon_generator.rs`
 - Generator rules 1-11 checked on every plan, `GenError` for a pool that cannot work; `tests/support/plan_rules.rs`, `pieces.rs`; `docs/dungeon-gen.md`
+- `generate_with_charms` lays distinct charms in Charm slots (not the hub), `charms.min` kept; `src/dungeon_gen/charms.rs`; `tests/dungeon_charms.rs`
+- No charm ids or `charms` 0 to 0: `generate` makes the same plan as before; `NotEnoughCharmSlots` says so; `tests/dungeon_charms.rs`
 - A run can play a generated dungeon: the hub plus a plan's rooms, built from the piece files; `src/game/generate_link.rs`; `world_load/generated.rs`
+- A generated run lays the charms not owned at the start; found once, owned, gone with the run; `world_load/generated.rs`; `generate_tests/charm_tests.rs`
+- Shipped Charm slots on `room_102`, `room_106`, `room_107`; reach proven from every port; `tests/shipped_content/pieces_charm_slots.rs`
+- The shipped pool lays charms in seeds 0 to 99 with Check dungeon clean; `tests/shipped_content.rs`
 - Generated run: hub exit lands at the start room, the Boss piece clears it, F5 and Continue behave; `src/game/generate_tests.rs`
 - A generated run that cannot start says `Could not start the run: <reason>`, stays in the hub and uses no seed; `src/game/generate_link.rs`
 - The hub shows why a run did not start (box at top center) until the next start or F4 choice; `src/hud_run.rs`; `src/game/generate_tests/more_tests.rs`
@@ -194,6 +200,7 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - F2 and Open room refuse during a generated run, saying how out; hub, Never runs and the test room are unaffected; `src/game/generate_link.rs`
 - Pause menu shows `Seed <hex>` in the corner during a run, the text the F4 and preview seed boxes read back; `src/pause_menu/seed.rs`
 - Editor Preview generated dungeon: seed box, Roll next, map by piece names with `Key N` on locks, key and ability list; `src/dungeon_preview.rs`
+- The preview lists each charm laid and its room, from the same ids a run uses; `src/dungeon_preview.rs`; `tests/dungeon_preview_charms.rs`
 - The preview is read-only, plans from unsaved drafts and shows the `GenError` text when there is none; `editor_panel/preview_window.rs`
 - Dungeon map window and preview tag a locked exit with its key number; `src/editor_panel/map_window.rs`; `editor_panel/panel_tests/preview.rs`
 - Shipped variety rules load; the shipped pool (Start, Boss, rooms.min pieces) builds clean plans for seeds 0-99, `enabled` or not; `tests/shipped_content.rs`
@@ -207,6 +214,7 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Add pickup slot, drag, Kind dropdown, Delete; a dashed teal ring with K, A or ? marks it; `src/editor_piece.rs`; `src/editor_visuals/slot_mark.rs`
 - Mark and slots survive Save and reload; unmarking keeps the slots; the Test room shows no slot as a pickup; the unsaved guard asks; `tests/pieces_editing.rs`
 - Check dungeon runs the six pool rules on the pieces and no piece is "unreachable"; no piece, no new problem; `src/piece/check.rs`; `tests/pieces_check.rs`
+- Charm slot kind: `SlotKind::Charm` (C) holds no key or ability; Any stays key or ability; editor offers and draws it; `src/piece.rs`; `piece/tests.rs`
 
 ## Tests and CI
 

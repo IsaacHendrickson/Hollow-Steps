@@ -10,7 +10,8 @@
 //!
 //! The map is `MapLayout::build` of the plan's rooms, the hub first, so a run with the same
 //! seed and the same rooms shows the same map. Rooms are named by their piece.
-use crate::dungeon_gen::{generate, DungeonPlan};
+use crate::charms::Charm;
+use crate::dungeon_gen::{generate_with_charms, DungeonPlan};
 use crate::dungeon_map::{EditorMap, MapLayout, MapRoomInput};
 use crate::editor::RoomLayout;
 use crate::editor_session::EditorSession;
@@ -30,9 +31,25 @@ pub struct PreviewInputs {
     pub hub: Result<(RoomId, RoomLayout), String>,
     pub config: RunConfig,
     pub rules: GeneratorRules,
+    /// The charms a run can find, as `(id, name)` sorted by id: the charms the player does not
+    /// start with. Empty for a preview with no charms (`of` starts so; `with_charms` fills it).
+    pub charms: Vec<(String, String)>,
 }
 
 impl PreviewInputs {
+    /// The same inputs with the findable charms of `list`, the way a run reads them: those that
+    /// are not owned at the start, sorted by id.
+    pub fn with_charms(mut self, list: &[Charm]) -> Self {
+        let mut found: Vec<_> = list
+            .iter()
+            .filter(|charm| !charm.owned_at_start)
+            .map(|charm| (charm.id.clone(), charm.name.clone()))
+            .collect();
+        found.sort();
+        self.charms = found;
+        self
+    }
+
     /// The pieces and the hub out of `catalog` (every room as the editor has it).
     pub fn of(
         catalog: Vec<(RoomId, RoomLayout)>,
@@ -59,15 +76,17 @@ impl PreviewInputs {
             hub,
             config,
             rules,
+            charms: Vec::new(),
         }
     }
 }
 
 impl EditorSession {
     /// What the preview generates from: the pieces as the session holds them (unsaved drafts in
-    /// place of their files), the hub, and the rules the game gave the session.
+    /// place of their files), the hub, the rules the game gave the session and the charms a run
+    /// can find (the saved ones, as a run reads them).
     pub fn preview_inputs(&self) -> PreviewInputs {
-        PreviewInputs::of(self.catalog(), self.run, self.generator)
+        PreviewInputs::of(self.catalog(), self.run, self.generator).with_charms(self.charms.saved())
     }
 }
 
@@ -98,6 +117,8 @@ pub struct PlanView {
     pub map: EditorMap,
     /// Every key and ability in the dungeon's rooms, start room first.
     pub pickups: Vec<Pickup>,
+    /// Every charm lying in the dungeon's rooms, start room first: the charm's name and the room.
+    pub charms: Vec<Pickup>,
 }
 
 impl PlanView {
@@ -111,9 +132,14 @@ impl PlanView {
         )
     }
 
-    fn of(plan: &DungeonPlan, pieces: &[(RoomId, RoomLayout)]) -> Self {
+    fn of(
+        plan: &DungeonPlan,
+        pieces: &[(RoomId, RoomLayout)],
+        charm_names: &[(String, String)],
+    ) -> Self {
         let mut inputs = vec![MapRoomInput::from_layout(plan.hub_room, &plan.hub)];
         let mut pickups = Vec::new();
+        let mut charms = Vec::new();
         for room in &plan.rooms {
             let own = pieces.iter().find(|(id, _)| *id == room.piece);
             let name = room_title(
@@ -131,6 +157,13 @@ impl PlanView {
                     });
                 }
             }
+            for lying in &room.layout.charms {
+                let named = charm_names.iter().find(|(id, _)| *id == lying.charm);
+                charms.push(Pickup {
+                    what: named.map_or_else(|| lying.charm.clone(), |(_, name)| name.clone()),
+                    room: name.clone(),
+                });
+            }
         }
         let mut map = EditorMap::plain(&MapLayout::build(&inputs));
         // Nothing leads back to the hub: a run starts there. It is not a room with no way in.
@@ -143,6 +176,7 @@ impl PlanView {
             attempts: plan.attempts,
             map,
             pickups,
+            charms,
         }
     }
 }
@@ -163,8 +197,17 @@ pub fn outcome_for(seed: u64, inputs: &PreviewInputs) -> Outcome {
         Ok(hub) => hub,
         Err(text) => return Outcome::Failed(text.clone()),
     };
-    match generate(&inputs.pieces, hub, &inputs.config, &inputs.rules, seed) {
-        Ok(plan) => Outcome::Plan(PlanView::of(&plan, &inputs.pieces)),
+    let ids: Vec<String> = inputs.charms.iter().map(|(id, _)| id.clone()).collect();
+    let made = generate_with_charms(
+        &inputs.pieces,
+        hub,
+        &inputs.config,
+        &inputs.rules,
+        &ids,
+        seed,
+    );
+    match made {
+        Ok(plan) => Outcome::Plan(PlanView::of(&plan, &inputs.pieces, &inputs.charms)),
         Err(error) => Outcome::Failed(error.to_string()),
     }
 }

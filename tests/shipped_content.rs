@@ -10,6 +10,8 @@ use hollow_steps::game::GameState;
 mod gates_at_max_buffs;
 #[path = "shipped_content/pieces_barrier_yard.rs"]
 mod pieces_barrier_yard;
+#[path = "shipped_content/pieces_charm_slots.rs"]
+mod pieces_charm_slots;
 #[path = "shipped_content/pieces_corridors.rs"]
 mod pieces_corridors;
 #[path = "shipped_content/pieces_gates.rs"]
@@ -248,6 +250,78 @@ fn shipped_variety_rules_load_and_any_shipped_pieces_generate_clean_dungeons() {
             text.join("\n")
         );
     }
+}
+
+#[test]
+fn shipped_pieces_and_rules_lay_the_charms_a_run_can_find_in_every_generated_dungeon() {
+    // The same sweep with the charms a run hands out: those of charms.ron the player does not
+    // start with. Each of seeds 0 to 99 gives a plan that Check dungeon passes, with as many
+    // charms laid as generator.charms asks for (cut to the charms there are), each a different
+    // one. It asserts no names, ids, numbers or layouts: only what the rules and files say.
+    let assets = assets();
+    let rules = hollow_steps::variety::VarietyRules::load(&assets)
+        .expect("shipped variety.ron must load")
+        .generator;
+    let vitals = hollow_steps::vitals::VitalsConfig::load(&assets).expect("shipped vitals load");
+    let catalog = hollow_steps::charms::CharmCatalog::load(&assets, vitals.max_mana)
+        .expect("shipped charms load");
+    let mut ids: Vec<String> = catalog
+        .charms()
+        .iter()
+        .filter(|charm| !charm.owned_at_start)
+        .map(|charm| charm.id.clone())
+        .collect();
+    ids.sort();
+    let mut game = GameState::try_new(&assets).expect("shipped rooms must load");
+    game.toggle_editor().expect("the editor must open");
+    let inputs = game.editor().expect("editor is open").preview_inputs();
+    let hub = inputs.hub.as_ref().expect("the hub room must exist");
+    let (min, max) = rules.charms.bounds();
+    let (min, max) = (min.min(ids.len()), max.min(ids.len()));
+    let mut most = 0;
+    for seed in 0..100 {
+        let plan = hollow_steps::dungeon_gen::generate_with_charms(
+            &inputs.pieces,
+            hub,
+            &inputs.config,
+            &rules,
+            &ids,
+            seed,
+        )
+        .unwrap_or_else(|error| panic!("seed {seed}: {error}"));
+        let problems = hollow_steps::dungeon_check::check(&plan.catalog(), &inputs.config);
+        let text: Vec<_> = problems.iter().map(|problem| problem.text()).collect();
+        assert!(
+            problems.is_empty(),
+            "seed {seed}: Check dungeon found:\n{}",
+            text.join("\n")
+        );
+        // The charms a piece holds of its own do not count: only the ones the generator laid.
+        let mut laid = Vec::new();
+        for room in &plan.rooms {
+            let own = inputs
+                .pieces
+                .iter()
+                .find(|(id, _)| *id == room.piece)
+                .map_or(0, |(_, layout)| layout.charms.len());
+            laid.extend(room.layout.charms.iter().skip(own).map(|c| c.charm.clone()));
+        }
+        assert!(
+            (min..=max).contains(&laid.len()),
+            "seed {seed}: {} charms laid, {min} to {max} asked for",
+            laid.len()
+        );
+        let mut distinct = laid.clone();
+        distinct.sort();
+        distinct.dedup();
+        assert_eq!(distinct.len(), laid.len(), "seed {seed}: a charm twice");
+        assert!(laid.iter().all(|id| ids.contains(id)), "seed {seed}");
+        most = most.max(laid.len());
+    }
+    assert!(
+        max == 0 || most > 0,
+        "{max} charms asked for and no seed laid one"
+    );
 }
 
 #[test]

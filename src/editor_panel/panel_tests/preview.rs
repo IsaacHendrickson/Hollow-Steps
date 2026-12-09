@@ -62,6 +62,7 @@ fn rules(keys: i32) -> GeneratorRules {
             min: keys,
             max: keys,
         },
+        charms: CountRange { min: 0, max: 0 },
         mirror_percent: 0.0,
         attempts: 100,
     }
@@ -184,6 +185,73 @@ fn a_dungeon_with_no_key_says_so() {
         "{shown}"
     );
     assert!(!shown.contains("Key 1 in"), "{shown}");
+}
+
+/// The pool with a Charm slot in the Start piece, one charm to find (`ward`) and one the player
+/// starts with (`heart`), and a generator that asks for one charm.
+fn with_a_charm(editor: &mut EditorSession) {
+    with_pool(editor, 0);
+    let slot = "(position: (300.0, 440.0), kind: Charm)";
+    let start = editor
+        .rooms
+        .iter_mut()
+        .find(|(id, _)| *id == START)
+        .unwrap();
+    start.1.slots = ron::from_str(&format!("[{slot}]")).unwrap();
+    let charm = |id: &str, name: &str, owned: bool| {
+        format!(
+            "(id: \"{id}\", name: \"{name}\", description: \"x\", mana_cost: 5.0, \
+             effect: MaxHealth(5), color: (1, 2, 3, 255), owned_at_start: {owned})"
+        )
+    };
+    let file = format!(
+        "(charms: [{}, {}])",
+        charm("heart", "Heart Charm", true),
+        charm("ward", "Ward Charm", false)
+    );
+    let catalog = hollow_steps::charms::CharmCatalog::from_ron(&file, 100.0).unwrap();
+    editor.charms = hollow_steps::charm_editor::CharmDraft::from_catalog(&catalog);
+    editor.generator.charms = CountRange { min: 1, max: 1 };
+}
+
+#[test]
+fn it_lists_each_charm_the_plan_lays_and_the_room_it_lies_in() {
+    let mut game = editor();
+    let editor = game.editor_mut().unwrap();
+    with_a_charm(editor);
+    let mut state = EditorUi::default();
+    let ctx = laid_out(editor, &mut state);
+    open(&ctx, editor, &mut state);
+    let shown = text(&ctx, editor, &mut state);
+    assert!(
+        matches!(state.checks.preview.outcome(), Some(Outcome::Plan(_))),
+        "{:?}",
+        state.checks.preview.outcome()
+    );
+    assert!(shown.contains("Charms"), "{shown}");
+    assert!(shown.contains("Ward Charm in Gate Hall"), "{shown}");
+    assert!(
+        !shown.contains("Heart Charm"),
+        "owned at the start: {shown}"
+    );
+    assert!(!shown.contains("no charm lying"), "{shown}");
+}
+
+#[test]
+fn a_dungeon_with_no_charm_says_so() {
+    let mut game = editor();
+    let editor = game.editor_mut().unwrap();
+    with_a_charm(editor);
+    editor.generator.charms = CountRange { min: 0, max: 0 };
+    let mut state = EditorUi::default();
+    let ctx = laid_out(editor, &mut state);
+    open(&ctx, editor, &mut state);
+    let shown = text(&ctx, editor, &mut state);
+    assert!(
+        shown.contains("None: this dungeon has no charm lying in it."),
+        "{shown}"
+    );
+    assert!(!shown.contains("Ward Charm"), "{shown}");
 }
 
 #[test]

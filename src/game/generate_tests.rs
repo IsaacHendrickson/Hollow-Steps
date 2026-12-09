@@ -10,6 +10,7 @@ use crate::dungeon_gen::DungeonPlan;
 use crate::editor::RoomLayout;
 use crate::run::{RunOutcome, RunPhase};
 
+mod charm_tests;
 mod fixture;
 mod more_tests;
 

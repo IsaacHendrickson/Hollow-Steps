@@ -88,6 +88,11 @@ impl PieceBuilder {
         self
     }
 
+    /// A Charm slot on the floor: a place a generator may lay a charm.
+    pub fn charm_slot(self) -> Self {
+        self.slot(SlotKind::Charm)
+    }
+
     /// Crossing from the arrival at `from` to the exit at `to` needs Dash.
     pub fn dash_gate(mut self, from: Side, to: Side) -> Self {
         self.gate = Some((from, to));
@@ -164,6 +169,10 @@ pub const FORKS: [RoomId; 4] = middle_ids(7);
 pub const KEY_ENDS: [RoomId; 3] = [RoomId::Custom(11), RoomId::Custom(12), RoomId::Custom(13)];
 pub const ABILITY_ENDS: [RoomId; 2] = [RoomId::Custom(14), RoomId::Custom(15)];
 pub const DASH_CROSSINGS: [RoomId; 2] = [RoomId::Custom(16), RoomId::Custom(17)];
+
+/// The three rooms `charm_pool` adds to the fixture pool: a dead end with one Charm slot, a
+/// corridor with one and a corridor with two: ids `Custom(18)` to `Custom(20)`.
+pub const CHARM_ROOMS: [RoomId; 3] = [RoomId::Custom(18), RoomId::Custom(19), RoomId::Custom(20)];
 
 const fn middle_ids(first: usize) -> [RoomId; 4] {
     [
@@ -244,6 +253,38 @@ pub fn pool() -> Vec<(RoomId, RoomLayout)> {
     ]
 }
 
+/// The fixture pool and three more Middle pieces that have Charm slots (four slots in all):
+/// 2 Start, 2 Boss and 18 Middle pieces. `pool()` is left as it was, so no other test changes.
+pub fn charm_pool() -> Vec<(RoomId, RoomLayout)> {
+    use Side::{Left, Right};
+    let mut rooms = pool();
+    rooms.extend([
+        middle(CHARM_ROOMS[0], "Reliquary", 2, &[Left])
+            .charm_slot()
+            .build(),
+        middle(CHARM_ROOMS[1], "Votive Hall", 2, &[Left, Right])
+            .charm_slot()
+            .build(),
+        middle(CHARM_ROOMS[2], "Twin Niches", 2, &[Left, Right])
+            .charm_slot()
+            .charm_slot()
+            .build(),
+    ]);
+    rooms
+}
+
+/// `count` charm ids, sorted, the way the game passes them (`ember`, `gale`, ...).
+pub fn charm_ids(count: usize) -> Vec<String> {
+    const NAMES: [&str; 8] = [
+        "ember", "gale", "moss", "tide", "wisp", "dusk", "flint", "thorn",
+    ];
+    NAMES
+        .iter()
+        .take(count)
+        .map(|id| (*id).to_owned())
+        .collect()
+}
+
 /// The hub: a room that is not a piece, with one exit to `START_A`'s id, the start room.
 pub fn hub() -> (RoomId, RoomLayout) {
     room(HUB, 99, "Hub").exits(&[Side::Right]).build_hub()
@@ -265,13 +306,14 @@ pub fn config() -> RunConfig {
 }
 
 /// Rules that suit the fixture pool: up to seven rooms on the spine, up to thirteen in all, up
-/// to three keys, half the pieces mirrored.
+/// to three keys, no charms (`charms` 0 to 0), half the pieces mirrored.
 pub fn rules() -> GeneratorRules {
     GeneratorRules {
         enabled: true,
         rooms: CountRange { min: 7, max: 13 },
         spine: CountRange { min: 4, max: 7 },
         keys: CountRange { min: 0, max: 3 },
+        charms: CountRange { min: 0, max: 0 },
         mirror_percent: 50.0,
         attempts: 100,
     }

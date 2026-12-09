@@ -1,7 +1,7 @@
 //! Dungeon pieces (`docs/pieces.md`): a room marked as one piece of a dungeon that a generator
-//! can build, and the pickup slots where that generator may put a key or an ability. This is the
-//! data and the checks on one room; `check` holds the rules for a whole pool of pieces. Nothing
-//! here changes how a room plays: the game never reads a mark or a slot.
+//! can build, and the pickup slots where that generator may put a key, an ability or a charm.
+//! This is the data and the checks on one room; `check` holds the rules for a whole pool of
+//! pieces. Nothing here changes how a room plays: the game never reads a mark or a slot.
 use std::fmt;
 
 use macroquad::math::Vec2;
@@ -72,18 +72,21 @@ impl PieceInfo {
 pub enum SlotKind {
     Key,
     Ability,
-    /// Either a key or an ability.
+    /// Either a key or an ability (never a charm).
     Any,
+    /// A charm: neither a key nor an ability, and nothing is ever locked behind one.
+    Charm,
 }
 
 impl SlotKind {
-    pub const ALL: [Self; 3] = [Self::Key, Self::Ability, Self::Any];
+    pub const ALL: [Self; 4] = [Self::Key, Self::Ability, Self::Any, Self::Charm];
 
     pub fn name(self) -> &'static str {
         match self {
             Self::Key => "Key",
             Self::Ability => "Ability",
             Self::Any => "Any",
+            Self::Charm => "Charm",
         }
     }
 
@@ -93,6 +96,7 @@ impl SlotKind {
             Self::Key => "K",
             Self::Ability => "A",
             Self::Any => "?",
+            Self::Charm => "C",
         }
     }
 
@@ -103,10 +107,14 @@ impl SlotKind {
     pub fn holds_ability(self) -> bool {
         matches!(self, Self::Ability | Self::Any)
     }
+
+    pub fn holds_charm(self) -> bool {
+        matches!(self, Self::Charm)
+    }
 }
 
-/// A spot where the generator may put a key or an ability. It is not an item: the game and the
-/// Test room never show it.
+/// A spot where the generator may put a key, an ability or a charm. It is not an item: the game
+/// and the Test room never show it.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PickupSlot {

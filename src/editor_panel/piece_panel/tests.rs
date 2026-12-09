@@ -95,6 +95,7 @@ fn the_panel_offers_the_piece_section_and_shows_role_and_weight_only_for_a_piece
         "Add pickup slot",
         "0 of 8 pickup slots",
         "Teal ring: pickup slot (K key, A ability, ? either)",
+        "C: a charm slot",
     ] {
         assert!(text.contains(expected), "missing {expected:?} in {text}");
     }
@@ -323,6 +324,37 @@ fn choosing_a_kind_is_one_undo_step_and_changes_only_that_slot() {
 }
 
 #[test]
+fn the_kind_dropdown_offers_charm_and_choosing_it_is_one_undo_step() {
+    let mut game = editor();
+    let editor = game.editor_mut().unwrap();
+    let mut state = EditorUi::default();
+    editor.draft.add_slot().unwrap();
+    state.selected = Some(Selection::Slot(0));
+    let before = editor.draft.clone();
+    let (ctx, _) = ready(editor, &mut state);
+    editor.dirty = false;
+
+    click_id(
+        &ctx,
+        egui::Id::new(("piece pick", "Kind")),
+        editor,
+        &mut state,
+    );
+    let text = pass(&ctx, vec![], editor, &mut state);
+    for kind in SlotKind::ALL {
+        assert!(text.contains(kind.name()), "no {} in {text}", kind.name());
+    }
+    click_id(&ctx, egui::Id::new(("choice", "Charm")), editor, &mut state);
+    assert_eq!(editor.draft.slot(0).unwrap().kind, SlotKind::Charm);
+    assert!(editor.dirty);
+    let text = pass(&ctx, vec![], editor, &mut state);
+    assert!(text.contains("Charm"), "{text}");
+    undo(editor, &mut state);
+    assert_eq!(editor.draft, before);
+    assert!(!state.history.can_undo());
+}
+
+#[test]
 fn delete_selected_removes_the_selected_slot_in_one_undo_step() {
     let mut game = editor();
     let editor = game.editor_mut().unwrap();
@@ -367,6 +399,26 @@ fn dragging_a_slot_on_the_canvas_moves_it_as_one_undo_step() {
 }
 
 // ---- the canvas marker ----
+
+#[test]
+fn a_charm_slot_has_a_marker_like_any_slot_and_the_letter_the_canvas_draws_is_c() {
+    let mut game = editor();
+    let editor = game.editor_mut().unwrap();
+    editor
+        .draft
+        .layout
+        .slots
+        .push(PickupSlot::new((300.0, 450.0), SlotKind::Charm));
+    let markers = crate::editor_ui::editor_markers(editor, None, None);
+    let found = markers
+        .iter()
+        .filter(|(selection, _, _)| matches!(selection, Selection::Slot(_)))
+        .count();
+    assert_eq!(found, 1, "the charm slot is marked on the canvas");
+    // The canvas writes `SlotKind::letter` in the ring, so it follows the kind.
+    let slot = editor.draft.slot(0).unwrap();
+    assert_eq!(slot.kind.letter(), "C");
+}
 
 #[test]
 fn a_slot_has_a_teal_marker_the_size_of_an_item_that_a_press_selects() {

@@ -33,6 +33,7 @@ impl Side {
 use Side::{Bottom, Left, Right, Top};
 
 /// One piece file: its number (`room_<id>.ron`), what it is and where its exits are.
+#[derive(Clone, Copy)]
 struct Spec {
     id: usize,
     name: &'static str,
@@ -41,6 +42,8 @@ struct Spec {
     sides: &'static [Side],
     /// A Key slot on the floor.
     key: bool,
+    /// A Charm slot on the floor, a little way from the Key slot's place.
+    charm: bool,
     /// A boss placement (a Boss piece), or one enemy (any other).
     boss: bool,
     enemy: bool,
@@ -55,6 +58,7 @@ const fn spec(id: usize, name: &'static str, role: &'static str, sides: &'static
         weight: 2,
         sides,
         key: false,
+        charm: false,
         boss: false,
         enemy: false,
         spawn_x: 480.0,
@@ -138,11 +142,14 @@ impl Spec {
         } else {
             "(0.0, 460.0, 960.0, 80.0)"
         };
-        let slots = if self.key {
-            "(position: (180.0, 440.0), kind: Key)"
-        } else {
-            ""
-        };
+        let mut slots = Vec::new();
+        if self.key {
+            slots.push("(position: (180.0, 440.0), kind: Key)");
+        }
+        if self.charm {
+            slots.push("(position: (300.0, 440.0), kind: Charm)");
+        }
+        let slots = slots.join(", ");
         let enemy = if self.enemy {
             r#"(definition: "chase", patrol_left: 560.0, patrol_right: 800.0)"#
         } else {
@@ -167,25 +174,39 @@ impl Spec {
     }
 }
 
-/// The generator's rules for the test world: seven to ten rooms with a spine of four to six, and
-/// `keys` locked links (`(min, max)`).
-fn variety_file(keys: (u8, u8)) -> String {
+/// The generator's rules for the test world: seven to ten rooms with a spine of four to six,
+/// `keys` locked links and `charms` charms lying (each `(min, max)`).
+fn variety_file(keys: (u8, u8), charms: (u8, u8)) -> String {
     format!(
         "(flip_percent: 0.0, room_flip_percent: 0.0, generator: (enabled: true, \
          rooms: (min: 7, max: 10), spine: (min: 4, max: 6), keys: (min: {}, max: {}), \
-         mirror_percent: 50.0, attempts: 200))",
-        keys.0, keys.1
+         charms: (min: {}, max: {}), mirror_percent: 50.0, attempts: 200))",
+        keys.0, keys.1, charms.0, charms.1
     )
 }
 
 /// A scratch world with the hub, the authored rooms, the fourteen pieces and a generator that is
-/// on, asking for between `keys.0` and `keys.1` keys.
+/// on, asking for between `keys.0` and `keys.1` keys and no charm.
 pub(super) fn generated_world(keys: (u8, u8)) -> Scratch {
+    generated_charm_world(keys, (0, 0), &[])
+}
+
+/// The same world with a Charm slot on the floor of each piece in `charm_pieces` (by number) and
+/// a generator asking for between `charms.0` and `charms.1` charms.
+pub(super) fn generated_charm_world(
+    keys: (u8, u8),
+    charms: (u8, u8),
+    charm_pieces: &[usize],
+) -> Scratch {
     let scratch = world(100.0);
     let rooms = scratch.0.join("rooms");
     for piece in &POOL {
+        let piece = Spec {
+            charm: charm_pieces.contains(&piece.id),
+            ..*piece
+        };
         std::fs::write(rooms.join(format!("room_{}.ron", piece.id)), piece.file()).unwrap();
     }
-    scratch.write("variety.ron", &variety_file(keys));
+    scratch.write("variety.ron", &variety_file(keys, charms));
     scratch
 }

@@ -367,7 +367,8 @@ included, with the rules of `run.ron` and `variety.ron` that the game gave the s
   Dungeon map window's drawing (`map_window::draw_map_canvas`): the hub and the plan's rooms in
   their cells, **named by their piece**, with a locked exit tagged `Key N` between its two rooms. No
   room is marked as the one being edited. Then **Keys and abilities**: one line per key and ability
-  lying in the dungeon, `Key 2 in Locksmith`, the start room first.
+  lying in the dungeon, `Key 2 in Locksmith`, the start room first. Then **Charms**: one line per charm lying,
+  `Ward Charm in Long Corridor`, or "None: this dungeon has no charm lying in it."
 - **No dungeon.** The text of the `GenError` (for example `the pool has no Boss piece`), or why the
   hub is missing, in red. A note says when `generator.enabled` is off: the preview still builds,
   but Auto runs play the fixed dungeon.
