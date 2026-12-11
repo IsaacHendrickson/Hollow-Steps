@@ -121,6 +121,7 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Abilities and keys as run state; Keys 1-8 open locked exits; editor Locked by; `src/exit_lock.rs`, `src/ability.rs`; `src/game/world_locks/tests.rs`, manual
 - Linked exits: pick or create room B, connect an exit one-way or two-way, nothing written until Save; `src/exit_link.rs`; `tests/exit_link.rs`, manual
 - Arrival editing in place: other rooms' arrivals into this room drawn and draggable; `src/editor_inbound.rs`; `tests/exit_arrival_editing.rs`, manual
+- A Bottom exit's arrival rests beside or over it, never hanging above it (it bounced the player back); `src/exit_arrival.rs`; `tests/vertical_arrival.rs`
 - Unsaved-changes guard: closing the editor, Open room, New room ask Save / Discard / Cancel when dirty; `src/editor_guard.rs`; `tests/editor_guard.rs`, manual
 - Room look in the editor: Room look section edits `layout.terrain_style` with a preview; `src/editor_look.rs`; `tests/editor_look.rs`, manual
 - Room undo/redo: buttons and Ctrl+Z / Ctrl+Y over room edits, a drag is one step, 100 steps; `src/editor_history.rs`; `tests/editor_history.rs`, manual
