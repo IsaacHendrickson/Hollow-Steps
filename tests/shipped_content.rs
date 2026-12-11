@@ -12,6 +12,8 @@ mod gates_at_max_buffs;
 mod pieces_barrier_yard;
 #[path = "shipped_content/pieces_charm_slots.rs"]
 mod pieces_charm_slots;
+#[path = "shipped_content/pieces_cinder_den.rs"]
+mod pieces_cinder_den;
 #[path = "shipped_content/pieces_corridors.rs"]
 mod pieces_corridors;
 #[path = "shipped_content/pieces_gates.rs"]

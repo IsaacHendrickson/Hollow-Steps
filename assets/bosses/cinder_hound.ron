@@ -28,7 +28,7 @@
                 ),
                 glide_to_player(
                     speed: 900.0,
-                    above_floor: 150.0,
+                    above_floor: 210.0,
                 ),
                 pose(
                     pose_name: Some("leap"),
