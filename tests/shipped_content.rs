@@ -352,6 +352,41 @@ fn shipped_pieces_and_rules_lay_the_charms_a_run_can_find_in_every_generated_dun
 }
 
 #[test]
+fn a_shipped_piece_that_is_not_the_boss_piece_holds_a_boss_only_from_tier_1() {
+    // Structure only: a boss in a piece other than a Boss piece is a mini-boss. It locks the
+    // room's exits while it lives, so it must be out of play at tier 0, where a run starts
+    // (`min_tier` 1 or more). No names, ids or layouts, and the sweep must have something to
+    // check: the pool holds at least one such piece.
+    use hollow_steps::piece::PieceRole;
+    let rooms = assets().join("rooms");
+    let mut mini_bosses = 0;
+    for entry in std::fs::read_dir(&rooms).expect("assets/rooms must be readable") {
+        let path = entry.expect("a directory entry").path();
+        if path.extension().is_none_or(|extension| extension != "ron") {
+            continue;
+        }
+        let document = hollow_steps::editor_files::read_document(&path)
+            .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        let Some(piece) = document.layout.as_ref().and_then(|layout| layout.piece) else {
+            continue;
+        };
+        let Some(boss) = document.boss else { continue };
+        if piece.role == PieceRole::Boss {
+            continue;
+        }
+        mini_bosses += 1;
+        assert!(
+            boss.min_tier >= 1,
+            "{}: a boss in a {:?} piece has min_tier {}, it must be 1 or more",
+            path.display(),
+            piece.role,
+            boss.min_tier
+        );
+    }
+    assert!(mini_bosses > 0, "the pool holds a piece with a mini-boss");
+}
+
+#[test]
 fn shipped_files_make_auto_generate_a_run_and_never_play_the_fixed_dungeon() {
     // A run in the shipped game is generated: with the shipped variety.ron and the shipped pieces,
     // F4's Auto says generate, and Never says the fixed dungeon whatever the file says. It asserts

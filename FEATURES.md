@@ -232,5 +232,6 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Gate piece `room_119` High Ledge: a ledge only a Double Jump reaches, one gate up, a free drop back; `tests/shipped_content/pieces_gates.rs`
 - Puzzle piece `room_120` Barrier Yard: a switch in a barrier column, struck from a shelf on each side; `tests/shipped_content/pieces_barrier_yard.rs`
 - Mini-boss piece `room_121` Cinder Den: the Cinder Hound from tier 1 holds both exits, a Charm slot on the dais; `tests/shipped_content/pieces_cinder_den.rs`
+- A boss in a non-Boss piece (a mini-boss) is out of play at tier 0; checked in `tests/shipped_content.rs`; see `docs/boss-architecture.md`
 - Gate sweep: a family of jump scripts proves a gate holds at max move speed buffs, or is not covered; `tests/support/path/sweep.rs`; `tests/gate_sweep.rs`
 - Gates at max buffs: every gate of the shipped pieces checked by the sweep at maximum move speed; `tests/shipped_content/gates_at_max_buffs.rs`

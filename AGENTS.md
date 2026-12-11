@@ -70,7 +70,7 @@ Gameplay modules (pure rules, no rendering):
 - `src/tuning.rs`, `tuning_fields`, `player_editor`, `player_history`, `player_look_editor`, `player_body`: player.ron, vitals.ron values, drafts, undo, look
 - `src/enemy.rs` (+ `enemy/`), `pose`, `body` (+ `body/`), `body_debug`, `visual_box`: enemies, poses, RON body templates, overlays, drawn box vs hitbox
 - `src/behavior.rs` (+ `behavior/`), `action_runtime` (+ `action_runtime/`), `preset`, `action_parameters`, `behavior_values`: data-driven actions, presets
-- `src/enemy_attack.rs` (+ `enemy_attack/`), `boss_definition`, `boss_editor`, `boss_special`, `boss_special/body_link`: attacks, projectiles, bosses, editing
+- `src/enemy_attack.rs` (+ `enemy_attack/`), `boss_definition`, `boss_editor`, `boss_special`, `boss_special/body_link`: attacks, bosses, mini-bosses, editing
 - `src/assets.rs`, `events`, `timestep`, `camera`, `game/camera_bounds`, `search`: asset paths, `GameEvent` queue, fixed 120 Hz step, follow camera, list filter
 - `src/sound.rs`, `particles`, `feel`, `background`, `postfx`: event sound cues, particle bursts, hit-stop and shake, parallax, vignette and glow
 - `src/item.rs`, `coin`, `charms`, `room_charms`, `editor_charms`, `charm_editor`, `charm_history`: items, coins, 7 charm effects, charms in rooms, Charms edits
