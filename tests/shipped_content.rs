@@ -64,6 +64,31 @@ fn shipped_boss_body_loads_and_validates() {
 }
 
 #[test]
+fn every_shipped_boss_file_passes_from_ron_and_spawns() {
+    // Each file in assets/bosses goes through `BossDefinition::from_ron` (the validation every
+    // definition has to pass) and the catalog can spawn the boss it names. No names, numbers or
+    // attacks are asserted: the owner edits those in the editor.
+    let assets = assets();
+    let catalog = hollow_steps::boss_definition::BossDefinitions::load(&assets)
+        .expect("shipped bosses must load and validate");
+    let mut files = 0;
+    for entry in std::fs::read_dir(assets.join("bosses")).expect("the bosses folder") {
+        let path = entry.expect("a directory entry").path();
+        if path.extension().and_then(|extension| extension.to_str()) != Some("ron") {
+            continue;
+        }
+        let source = std::fs::read_to_string(&path).expect("a readable boss file");
+        let definition = hollow_steps::boss_definition::BossDefinition::from_ron(&source)
+            .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        catalog
+            .spawn(&definition.name, macroquad::math::Vec2::new(480.0, 300.0))
+            .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        files += 1;
+    }
+    assert!(files >= 1, "the shipped assets hold at least one boss");
+}
+
+#[test]
 fn shipped_body_templates_and_poses_load_and_fit_the_enemies() {
     let assets = assets();
     // Loading validates every template and every pose; loading the enemies checks each one's

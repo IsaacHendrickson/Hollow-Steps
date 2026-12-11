@@ -85,6 +85,7 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - RON boss definitions and placements, cycle/seeded random selection, ordered actions; `src/boss_definition.rs`, `src/boss_special.rs`; `tests/boss_data.rs`
 - Boss editor: placement, drag, delete, ordered attacks/actions, staged saves with renames; `src/boss_editor.rs`; `tests/boss_editor.rs`
 - Boss body: optional `body` in the boss RON, hurt flash, warning tint, death fade, poses; `src/boss_special/body_link.rs`; `tests/boss_body.rs`, manual
+- Second boss, the Cinder Hound (80 health, three telegraphed attacks, animal body): `assets/bosses/cinder_hound.ron`; `tests/shipped_content.rs`
 
 ## Bodies and poses
 

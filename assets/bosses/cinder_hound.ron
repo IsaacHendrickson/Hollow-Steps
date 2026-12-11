@@ -1,0 +1,113 @@
+// The Cinder Hound: a low, quick, four-legged guardian, a mini-boss for a single room (a boss in a
+// Middle piece, docs/boss-architecture.md "Mini-bosses"). Where the Ash Warden is tall and slow, the
+// hound is wide and close to the floor, so the player reads it as a different fight at a glance.
+// It tells the player what it is about to do and then does exactly that, three ways:
+//   Pounce: it crouches, leaps over the spot where the player stood, a red strip marks the landing
+//     and the body flashes; leave the strip (height does not help: the check is sideways only).
+//   Lunge:  it winds back and the body flashes, then it runs along the floor to where the player
+//     stood and rests there; step aside or jump over it, then hit it while it rests.
+//   Quake:  it rears up under a wide red strip and the body flashes, then stamps; stay out of the
+//     strip (height does not help here either), then hit it.
+// Original design, no Hollow Knight boss. The body is the shipped "animal" template with its own
+// colors; every pose is one the catalog already has.
+(
+    name: "Cinder Hound",
+    health: 80,
+    size: (40.0, 32.0),
+    visual_size: Some((56.0, 40.0)),
+    contact_damage: 10,
+    selection: cycle,
+    pause_seconds: 2.4,
+    attacks: [
+        (
+            name: "Pounce",
+            actions: [
+                pose(
+                    pose_name: Some("crouch"),
+                    blend_secs: 0.15,
+                ),
+                glide_to_player(
+                    speed: 900.0,
+                    above_floor: 150.0,
+                ),
+                pose(
+                    pose_name: Some("leap"),
+                    blend_secs: 0.1,
+                ),
+                telegraph(
+                    seconds: 0.8,
+                ),
+                pose(
+                    pose_name: Some("stomp"),
+                    blend_secs: 0.05,
+                ),
+                glide_to_floor(
+                    speed: 900.0,
+                ),
+                damage_target(
+                    radius: 44.0,
+                    damage: 10,
+                ),
+            ],
+        ),
+        (
+            name: "Lunge",
+            actions: [
+                pose(
+                    pose_name: Some("windup"),
+                    blend_secs: 0.15,
+                ),
+                telegraph(
+                    seconds: 0.6,
+                ),
+                pose(
+                    pose_name: Some("strike"),
+                    blend_secs: 0.05,
+                ),
+                glide_to_player(
+                    speed: 900.0,
+                    above_floor: 0.0,
+                ),
+                wait(
+                    seconds: 1.0,
+                ),
+            ],
+        ),
+        (
+            name: "Quake",
+            actions: [
+                pose(
+                    pose_name: Some("flare"),
+                    blend_secs: 0.2,
+                ),
+                telegraph(
+                    seconds: 0.9,
+                ),
+                pose(
+                    pose_name: Some("stomp"),
+                    blend_secs: 0.05,
+                ),
+                spawn_shockwave(
+                    radius: 96.0,
+                    damage: 10,
+                ),
+            ],
+        ),
+    ],
+    body: Some((
+        hurt: (
+            pose: Some("hurt"),
+            duration_secs: 0.15,
+            blend_secs: 0.03,
+            flash_secs: 0.08,
+            tint: (1.0, 1.0, 1.0),
+            tint_strength: 1.0,
+        ),
+        template: "animal",
+        primary: (0.30, 0.20, 0.16, 1.0),
+        secondary: (0.14, 0.09, 0.08, 1.0),
+        accent: (1.0, 0.78, 0.30, 1.0),
+        eye: (1.0, 1.0, 0.85, 1.0),
+        scale: 1.0,
+    )),
+)
