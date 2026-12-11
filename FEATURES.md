@@ -85,6 +85,7 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - RON boss definitions and placements, cycle/seeded random selection, ordered actions; `src/boss_definition.rs`, `src/boss_special.rs`; `tests/boss_data.rs`
 - Boss editor: placement, drag, delete, ordered attacks/actions, staged saves with renames; `src/boss_editor.rs`; `tests/boss_editor.rs`
 - Boss body: optional `body` in the boss RON, hurt flash, warning tint, death fade, poses; `src/boss_special/body_link.rs`; `tests/boss_body.rs`, manual
+- Second boss, the Cinder Hound (80 health, three telegraphed attacks, animal body): `assets/bosses/cinder_hound.ron`; `tests/shipped_content.rs`
 
 ## Bodies and poses
 
@@ -160,6 +161,7 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Tier damage: `DamageResolver::gather_scaled` scales enemy and boss hits (contact, actions, attacks, blasts); `src/damage/tier.rs`; `src/damage/tier/tests.rs`
 - Tier coins: a run's coins scaled before banking, result line "Tier N bonus: +X%"; `src/run/bonus.rs`; `src/run/bonus/tests.rs`, `src/game/tier_tests.rs`
 - Min tier on enemy/boss placements: out of play below it, kept by editor and Save; `src/game/tier_link.rs`; `tests/min_tier.rs`, `src/game/min_tier_tests.rs`
+- A boss in a non-final room locks its exits until it falls and never clears the run; min_tier 1 hides it at tier 0; `src/game/mini_boss_tests.rs`
 - Editor Min tier field (0-99), one undo step; `src/editor_min_tier.rs`, `src/editor_panel/min_tier_field.rs`; `editor_panel/min_tier_field/tests.rs`
 - F4 Difficulty section: six numbers, read-out, Save writes difficulty.ron; `src/tuning_panel/difficulty.rs`; `difficulty/tests.rs`, `difficulty/draw_tests.rs`
 - Rules set in F4 apply at the next run only, saved staged; HUD "Tier N"; `src/game/tier_link.rs`, `src/run/screen.rs`; `src/game/difficulty_tests.rs`
@@ -229,5 +231,7 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Gate piece `room_118` Wide Gap: a Dash-only gap marked both ways; `tests/shipped_content/pieces_gates.rs`
 - Gate piece `room_119` High Ledge: a ledge only a Double Jump reaches, one gate up, a free drop back; `tests/shipped_content/pieces_gates.rs`
 - Puzzle piece `room_120` Barrier Yard: a switch in a barrier column, struck from a shelf on each side; `tests/shipped_content/pieces_barrier_yard.rs`
+- Mini-boss piece `room_121` Cinder Den: the Cinder Hound from tier 1 holds both exits, a Charm slot on the dais; `tests/shipped_content/pieces_cinder_den.rs`
+- A boss in a non-Boss piece (a mini-boss) is out of play at tier 0; checked in `tests/shipped_content.rs`; see `docs/boss-architecture.md`
 - Gate sweep: a family of jump scripts proves a gate holds at max move speed buffs, or is not covered; `tests/support/path/sweep.rs`; `tests/gate_sweep.rs`
 - Gates at max buffs: every gate of the shipped pieces checked by the sweep at maximum move speed; `tests/shipped_content/gates_at_max_buffs.rs`

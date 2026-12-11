@@ -150,6 +150,7 @@ join the same pool; their exits point at the fixed rooms only so the authored wo
 | `room_118` Wide Gap | Middle | 2 | Left, Right | none | a 448 px pit only a Dash crosses (marked both ways, a coin lip each side); a miss lands on a climbable floor, so the gate is a claim, not a wall |
 | `room_119` High Ledge | Middle | 2 | Left (low), Right (high) | none | a tall room with a 216 px ledge only a Double Jump reaches; the high port is on top, the way back is a drop |
 | `room_120` Barrier Yard | Middle | 2 | Left, Right | none | a full-height barrier column with its switch set into it; a shelf at each port lets the nail strike it through the column, and coins lie behind it |
+| `room_121` Cinder Den | Middle | 2 | Left, Right | Charm | a boss arena: the Cinder Hound (from tier 1) holds both exits shut until it falls; the slot is on the central dais |
 
 ## Charm slots
 

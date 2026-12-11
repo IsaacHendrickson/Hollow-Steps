@@ -12,6 +12,8 @@ mod gates_at_max_buffs;
 mod pieces_barrier_yard;
 #[path = "shipped_content/pieces_charm_slots.rs"]
 mod pieces_charm_slots;
+#[path = "shipped_content/pieces_cinder_den.rs"]
+mod pieces_cinder_den;
 #[path = "shipped_content/pieces_corridors.rs"]
 mod pieces_corridors;
 #[path = "shipped_content/pieces_gates.rs"]
@@ -61,6 +63,31 @@ fn shipped_boss_body_loads_and_validates() {
     // together.
     hollow_steps::boss_definition::BossDefinitions::load(&assets())
         .expect("shipped bosses must load and validate");
+}
+
+#[test]
+fn every_shipped_boss_file_passes_from_ron_and_spawns() {
+    // Each file in assets/bosses goes through `BossDefinition::from_ron` (the validation every
+    // definition has to pass) and the catalog can spawn the boss it names. No names, numbers or
+    // attacks are asserted: the owner edits those in the editor.
+    let assets = assets();
+    let catalog = hollow_steps::boss_definition::BossDefinitions::load(&assets)
+        .expect("shipped bosses must load and validate");
+    let mut files = 0;
+    for entry in std::fs::read_dir(assets.join("bosses")).expect("the bosses folder") {
+        let path = entry.expect("a directory entry").path();
+        if path.extension().and_then(|extension| extension.to_str()) != Some("ron") {
+            continue;
+        }
+        let source = std::fs::read_to_string(&path).expect("a readable boss file");
+        let definition = hollow_steps::boss_definition::BossDefinition::from_ron(&source)
+            .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        catalog
+            .spawn(&definition.name, macroquad::math::Vec2::new(480.0, 300.0))
+            .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        files += 1;
+    }
+    assert!(files >= 1, "the shipped assets hold at least one boss");
 }
 
 #[test]
@@ -322,6 +349,41 @@ fn shipped_pieces_and_rules_lay_the_charms_a_run_can_find_in_every_generated_dun
         max == 0 || most > 0,
         "{max} charms asked for and no seed laid one"
     );
+}
+
+#[test]
+fn a_shipped_piece_that_is_not_the_boss_piece_holds_a_boss_only_from_tier_1() {
+    // Structure only: a boss in a piece other than a Boss piece is a mini-boss. It locks the
+    // room's exits while it lives, so it must be out of play at tier 0, where a run starts
+    // (`min_tier` 1 or more). No names, ids or layouts, and the sweep must have something to
+    // check: the pool holds at least one such piece.
+    use hollow_steps::piece::PieceRole;
+    let rooms = assets().join("rooms");
+    let mut mini_bosses = 0;
+    for entry in std::fs::read_dir(&rooms).expect("assets/rooms must be readable") {
+        let path = entry.expect("a directory entry").path();
+        if path.extension().is_none_or(|extension| extension != "ron") {
+            continue;
+        }
+        let document = hollow_steps::editor_files::read_document(&path)
+            .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        let Some(piece) = document.layout.as_ref().and_then(|layout| layout.piece) else {
+            continue;
+        };
+        let Some(boss) = document.boss else { continue };
+        if piece.role == PieceRole::Boss {
+            continue;
+        }
+        mini_bosses += 1;
+        assert!(
+            boss.min_tier >= 1,
+            "{}: a boss in a {:?} piece has min_tier {}, it must be 1 or more",
+            path.display(),
+            piece.role,
+            boss.min_tier
+        );
+    }
+    assert!(mini_bosses > 0, "the pool holds a piece with a mini-boss");
 }
 
 #[test]
