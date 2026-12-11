@@ -70,6 +70,8 @@ mod map_screen_tests;
 mod map_tests;
 #[cfg(test)]
 mod min_tier_tests;
+#[cfg(test)]
+mod mini_boss_tests;
 mod pause_link;
 #[cfg(test)]
 mod pause_tests;
