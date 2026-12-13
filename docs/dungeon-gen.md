@@ -84,6 +84,38 @@ down to the charms there are), the attempt stops at `charms.min is N but the roo
 Charm slots` and the next one draws other rooms. A pool where Charm slots are rare therefore needs more
 attempts; the pool check below refuses a pool that cannot hold the minimum at all.
 
+## Locks on side branches
+
+`generator.side_lock_percent` moves some of the drawn locks off the spine, so a branch can be
+shut behind a key. It never adds a lock: `keys` still says how many there are.
+
+- **Side link and branch.** A side link is any link that is not on the spine. Its branch is every
+  room behind it, seen from the start. The lock is on the exit that leads into the branch, so the
+  way back is open.
+- **Numbering.** One sequence, 1 to `k`, in the order a player walking out from the start meets
+  the doors: by the spine room they hang from; at one spine room its side-branch locks first (a
+  room nearer the spine before one behind it), then the spine link onward. A lock behind another
+  always has the higher number. With no side lock this is the old spine order.
+- **Where key `i` lies.** A Key or Any slot of a room reached without crossing lock `i` or any
+  later one, side locks included. So a side door's key is never past the next spine door. A spine
+  key may lie behind a side door that comes before its own door: that side door then has to be
+  opened.
+- **Which branches may be locked.** Only one that holds something of its own: a slot that is
+  filled (a key or a charm) behind the lock and not behind a deeper locked door. Abilities never
+  lie behind a lock, and items a piece's author placed do not count.
+- **How a lock gets there.** The dungeon is first built as before, every lock on the spine. Then
+  each lock, in spine order, is with `side_lock_percent` chance moved: the side links are tried in
+  a shuffled order (stream `side-lock`), and the first that leaves every key and ability a slot
+  and every side lock something to guard is taken. With none, the lock stays on the spine. So the
+  percentage changes only where locks and keys are: the rooms, their order, their mirroring and
+  the charms are the same, and a seed needs no more attempts for it.
+- **Rule 8** becomes: `k` locks, `k` within `keys`, on spine or side links, each on the exit
+  leading away from the start, numbered as above. **Rule 9** keeps its wording; "later" now counts
+  side locks.
+- **The checker does not change.** It walks `(room, entrance)` pairs holding a set of key numbers,
+  and a lock is a property of an exit wherever that exit is. Each number still has one lock and one
+  key, so no door can use up another's, and the way back out of a branch is never locked.
+
 ## How to read a `GenError`
 
 The first group is refused before any attempt, because no seed could build from the pool or rules.
