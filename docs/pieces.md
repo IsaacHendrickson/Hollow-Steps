@@ -175,6 +175,21 @@ through a port. The replay does not play enemies, so the patrol and the chaser o
 those proofs. A piece's own tests that name its slots (`slots.is_empty()`, an exact list) are why the
 designed pieces `room_112` to `room_120` were left alone.
 
+## Top and Bottom ports
+
+A vertical link is two-way: a Top port pairs with a Bottom port. What each does for the player:
+
+- **Top exit.** Triggers when the player's head reaches the room's top edge, so a jump from a ledge under it
+  goes through (no-ability jump height, `docs/reach.md`). Arriving at a Top port, the player hangs just under
+  the exit and falls into the room.
+- **Bottom exit.** Triggers in the bottom 32 px of the room, and the player never goes below `floor_y`, so
+  `floor_y` must be within 32 px of the room's bottom edge (shipped rooms use the edge itself). The way in is a
+  drop onto the exit. Arriving at a Bottom port, the player rests on the floor or a solid beside the exit
+  (one step clear, on the side toward the middle of the room; a centered exit takes the left) or on a ledge over
+  it, never hanging above it, which fell back through the exit at once. So a piece with a Bottom port needs a
+  floor or a solid at least 32 px wide within about 32 px of the end of its span, or a ledge over it up to 128 px
+  above; linking says "no free spot" otherwise.
+
 ## Known limits
 
 - Slots hold keys, abilities and charms only. No coins.
@@ -185,3 +200,4 @@ designed pieces `room_112` to `room_120` were left alone.
   places items in slots and carries gates, and says in a `GenError` when it cannot. Nothing in the
   game calls it yet.
 - A piece in a fixed dungeon is checked like any room, and the pool rules apply to it as well.
+- A vertical link is two-way: there are no one-way drops yet.

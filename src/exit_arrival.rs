@@ -3,7 +3,9 @@
 //!
 //! An arrival point is a player center that is inside its room above the floor, not inside
 //! a solid and not inside any exit rectangle (otherwise the player would walk straight back
-//! out). "Next to" an exit is the free point nearest to the exit's inner face.
+//! out). "Next to" an exit is the free point nearest to the exit's inner face; at a Bottom exit
+//! that point rests on a solid or the floor beside (or over) the exit, as a hanging body would
+//! fall into the exit.
 use macroquad::math::Vec2;
 
 use crate::editor::RoomLayout;
@@ -67,11 +69,25 @@ pub fn arrival_next_to(layout: &RoomLayout, exit: usize) -> Result<Vec2, String>
     let sideways = (0..)
         .map(|k: i32| ((k + 1) / 2) as f32 * STEP * if k % 2 == 0 { 1.0 } else { -1.0 })
         .take_while(|offset| offset.abs() <= span / 2.0 + 4.0 * STEP);
+    // At a bottom exit the side toward the middle of the room comes first, so flipping the room
+    // flips the arrival with it (a centered exit takes the left side).
+    let toward_middle = if placement.edge == RoomEdge::Bottom && layout.rect().center().x > center.x
+    {
+        -1.0
+    } else {
+        1.0
+    };
     for ring in 0..DEPTHS {
         let depth = reach + GAP + ring as f32 * STEP;
         for lateral in sideways.clone() {
-            let point = center + inward * depth + along * lateral;
-            let mut candidates = vec![point];
+            let point = center + inward * depth + along * lateral * toward_middle;
+            // A body hanging above a bottom exit falls into it and is sent straight back, so
+            // the arrival there is where the body rests: beside the exit, or on a ledge over it.
+            let mut candidates = vec![if placement.edge == RoomEdge::Bottom {
+                rest_below(layout, point)
+            } else {
+                point
+            }];
             if matches!(placement.edge, RoomEdge::Left | RoomEdge::Right) {
                 // Standing on the floor is as good as hanging in the doorway.
                 candidates.push(Vec2::new(point.x, layout.floor_y - half.y));
@@ -85,6 +101,20 @@ pub fn arrival_next_to(layout: &RoomLayout, exit: usize) -> Result<Vec2, String>
         }
     }
     Err("there is no free spot for the player next to that exit".into())
+}
+
+/// Where a body hanging at `point` rests if it drops straight down: on the highest solid that
+/// is as wide as the body (so it stands, not teeters), else on the floor.
+fn rest_below(layout: &RoomLayout, point: Vec2) -> Vec2 {
+    let half = PLAYER_SIZE / 2.0;
+    let (left, right, feet) = (point.x - half.x, point.x + half.x, point.y + half.y);
+    let rest = layout
+        .terrain
+        .iter()
+        .filter(|&&(x, y, w, _)| x <= left && x + w >= right && y >= feet)
+        .map(|&(_, y, _, _)| y)
+        .fold(layout.floor_y, f32::min);
+    Vec2::new(point.x, rest - half.y)
 }
 
 /// The free arrival point in front of a door: standing on the door's bottom edge, centered on
@@ -193,9 +223,13 @@ mod tests {
                 "Left" => body(at).x - zone.right(),
                 "Right" => zone.x - body(at).right(),
                 "Top" => body(at).y - zone.bottom(),
-                _ => zone.y - body(at).bottom(),
+                // A body hanging over a bottom exit would fall into it: it rests beside it.
+                _ => (zone.x - body(at).right()).max(body(at).x - zone.right()),
             };
             assert!((0.0..=GAP + STEP).contains(&gap), "{edge}: gap {gap}");
+            if edge == "Bottom" {
+                assert_eq!(body(at).bottom(), layout.floor_y, "rests on the floor");
+            }
         }
     }
 
@@ -236,6 +270,44 @@ mod tests {
         let low = layout(&exit("Left", 364.0, 96.0), "");
         let at = arrival_next_to(&low, 0).unwrap();
         assert!(body(at).bottom() <= 460.0, "{at:?}");
+    }
+
+    #[test]
+    fn a_bottom_exit_arrival_rests_on_the_slab_beside_the_gap() {
+        // Two raised floors with a 160 px gap between them, which is the exit.
+        let layout = layout(
+            &exit("Bottom", 400.0, 160.0),
+            "(0.0, 400.0, 400.0, 60.0), (560.0, 400.0, 400.0, 60.0)",
+        );
+        let at = arrival_next_to(&layout, 0).unwrap();
+        assert_eq!(arrival_error(&layout, at), None, "{at:?}");
+        // Whole body on a slab (not half over the gap), standing on its top.
+        assert_eq!(at, Vec2::new(384.0, 376.0));
+        assert!(!zones(&layout)[0].overlaps(&body(at)));
+    }
+
+    #[test]
+    fn a_bottom_exit_arrival_may_stand_on_a_ledge_over_the_exit() {
+        // The exit is the whole bottom edge: the only place to stand is a ledge over it.
+        let wide = |terrain: &str| layout(&exit("Bottom", 0.0, 960.0), terrain);
+        let at = arrival_next_to(&wide("(440.0, 340.0, 80.0, 16.0)"), 0).unwrap();
+        assert_eq!(at, Vec2::new(480.0, 316.0));
+        // A ledge narrower than the body would only teeter: no spot, rather than a bad one.
+        let error = arrival_next_to(&wide("(472.0, 340.0, 16.0, 16.0)"), 0).unwrap_err();
+        assert!(error.contains("no free spot"), "{error}");
+        assert!(
+            arrival_next_to(&wide(""), 0).is_err(),
+            "nothing to stand on"
+        );
+    }
+
+    #[test]
+    fn a_bottom_exit_arrival_takes_the_side_toward_the_middle_of_the_room() {
+        // So flipping the room flips the arrival: left of the middle lands right, and back.
+        let left = layout(&exit("Bottom", 100.0, 96.0), "");
+        assert_eq!(arrival_next_to(&left, 0).unwrap(), Vec2::new(220.0, 436.0));
+        let right = layout(&exit("Bottom", 764.0, 96.0), "");
+        assert_eq!(arrival_next_to(&right, 0).unwrap(), Vec2::new(740.0, 436.0));
     }
 
     #[test]

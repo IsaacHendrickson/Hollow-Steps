@@ -66,7 +66,8 @@ room A you are editing and a room B it should lead to (`src/exit_link.rs`, `src/
    the player does not fit). **Connect** finishes.
 3. A's exit leads to B and arrives at the marker (next to the chosen exit unless it was
    dragged). With Two-way, B's exit leads to A and arrives next to A's exit. The arrival is searched from the exit's inner face and is never
-   inside a solid, outside the room or inside any exit. If B's exit led somewhere else, the
+   inside a solid, outside the room or inside any exit; at a Bottom exit it rests on the floor or a solid beside or over
+   the exit, as a body hanging there would fall back through it (`docs/pieces.md`, Top and Bottom ports). If B's exit led somewhere else, the
    message names the old target. The editor returns to A with the same selection and view and
    "Linked A <-> B".
 
