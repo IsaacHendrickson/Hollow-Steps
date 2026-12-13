@@ -7,6 +7,7 @@
 use super::attempt::Ctx;
 use super::demand::{assign, demands, Placed};
 use super::pool::Port;
+use super::side_locks;
 use super::tree::Tree;
 use crate::particles::Rng;
 use crate::piece::PieceRole;
@@ -15,8 +16,8 @@ use crate::room_name::room_title;
 /// A finished tree with its locks and where each key and ability lies.
 pub(super) struct Grown {
     pub tree: Tree,
-    /// The spine links that are locked, in order: lock `i + 1` is on link `locks[i]`, between
-    /// spine rooms `locks[i]` and `locks[i] + 1`.
+    /// The rooms behind the locked links, in number order: lock `i + 1` is on the link into
+    /// `locks[i]` from its parent.
     pub locks: Vec<usize>,
     pub placed: Vec<Placed>,
 }
@@ -218,8 +219,9 @@ pub(super) fn grow(ctx: &Ctx) -> Result<Grown, Vec<String>> {
     for place in (1..links.len()).rev() {
         links.swap(place, below(&mut rng, place + 1));
     }
-    let mut locks: Vec<usize> = links.into_iter().take(lock_count).collect();
-    locks.sort_unstable();
+    links.truncate(lock_count);
+    links.sort_unstable();
+    let locks: Vec<usize> = links.into_iter().map(|link| tree.spine[link + 1]).collect();
 
     // Rooms for what has no slot yet: a room with a fitting slot, joined where it can be reached.
     let mut added = 0;
@@ -306,6 +308,9 @@ pub(super) fn grow(ctx: &Ctx) -> Result<Grown, Vec<String>> {
             limits.rooms.0
         )]);
     }
+
+    // Only now that every room is there: some locks may move off the spine.
+    let locks = side_locks::place(ctx, &tree, locks);
 
     let wanted = demands(ctx, &tree, &locks);
     let placed = assign(ctx, &tree, &wanted, &mut ctx.rng("place", 0)).map_err(|missing| {

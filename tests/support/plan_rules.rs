@@ -1,5 +1,6 @@
 //! `assert_plan_valid`: checks a generated dungeon plan against the generator's rules 1 to 11
-//! (`docs/dungeon-gen.md`) from the plan and the pool alone, without the generator's own code.
+//! (`docs/dungeon-gen.md`, locks on side branches included) from the plan and the pool alone,
+//! without the generator's own code.
 use hollow_steps::ability::Ability;
 use hollow_steps::dungeon_check::check;
 use hollow_steps::dungeon_gen::DungeonPlan;
@@ -20,6 +21,8 @@ pub struct PlanFacts {
     pub spine: Vec<RoomId>,
     /// How many exits are locked.
     pub locks: usize,
+    /// The room behind each lock that is off the spine, in number order.
+    pub side_doors: Vec<RoomId>,
 }
 
 type Rooms = [(RoomId, RoomLayout)];
@@ -323,23 +326,37 @@ pub fn assert_plan_valid(
         plan.rooms.len()
     );
 
-    // 8. Locks: on spine links, leading away from the start, numbered in spine order.
+    // 8. Locks: leading away from the start, numbered in the order they are met walking out:
+    // by the spine room they hang from, there the side links first, and a lock behind another
+    // later. Off the spine only with side_lock_percent, and each of those guards something.
+    let parents = parents_of(plan, config);
     let mut locks = Vec::new();
     for room in &plan.rooms {
         for exit in &room.layout.exits {
             if let Some(number) = exit.locked_by {
-                let at = spine.iter().position(|id| *id == room.instance);
-                let away = at.and_then(|at| spine.get(at + 1)) == Some(&exit.target_room);
+                let into = exit.target_room;
                 assert!(
-                    away,
-                    "seed {seed}: a lock off the spine or toward the start"
+                    parent_in(&parents, into) == Some(room.instance),
+                    "seed {seed}: a lock toward the start"
                 );
-                locks.push((at.unwrap(), number));
+                let onward = spine.contains(&into);
+                if !onward {
+                    assert!(
+                        rules.side_lock_percent > 0.0,
+                        "seed {seed}: a lock off the spine"
+                    );
+                }
+                let mut hang = room.instance;
+                while !spine.contains(&hang) {
+                    hang = parent_in(&parents, hang).expect("a way back to the spine");
+                }
+                let hang = spine.iter().position(|id| *id == hang).unwrap();
+                locks.push(((hang, onward), number, into));
             }
         }
     }
-    locks.sort_unstable();
-    let numbers: Vec<u8> = locks.iter().map(|(_, number)| *number).collect();
+    locks.sort_by_key(|(place, number, _)| (*place, *number));
+    let numbers: Vec<u8> = locks.iter().map(|(_, number, _)| *number).collect();
     let expected: Vec<u8> = (1..=locks.len() as u8).collect();
     assert_eq!(numbers, expected, "seed {seed}: lock numbers");
     let (low, high) = (rules.keys.min as usize, rules.keys.max as usize);
@@ -348,6 +365,46 @@ pub fn assert_plan_valid(
         "seed {seed}: {} locks",
         locks.len()
     );
+    let number_into = |room: RoomId| {
+        let found = locks.iter().find(|(_, _, into)| *into == room);
+        found.map(|(_, number, _)| *number)
+    };
+    let mut side_doors = Vec::new();
+    for &((_, onward), number, into) in &locks {
+        let mut up = parent_in(&parents, into);
+        while let Some(room) = up {
+            assert!(
+                number_into(room).is_none_or(|outer| outer < number),
+                "seed {seed}: lock {number} is behind a higher one"
+            );
+            up = parent_in(&parents, room);
+        }
+        if onward {
+            continue;
+        }
+        side_doors.push(into);
+        // Its own stretch: the branch, up to the next locked door.
+        let mut stretch = vec![into];
+        let mut next = 0;
+        while next < stretch.len() {
+            let layout = &plan.room(stretch[next]).unwrap().layout;
+            for exit in &layout.exits {
+                if exit.locked_by.is_none()
+                    && parent_in(&parents, exit.target_room) == Some(stretch[next])
+                {
+                    stretch.push(exit.target_room);
+                }
+            }
+            next += 1;
+        }
+        let filled = stretch.iter().any(|id| {
+            let room = plan.room(*id).unwrap();
+            let own = oriented(pieces, room.piece, room.mirrored).charms.len();
+            let keys = extras.get(id).into_iter().flatten();
+            room.layout.charms.len() > own || keys.into_iter().any(|i| matches!(i, Item::Key(_)))
+        });
+        assert!(filled, "seed {seed}: side lock {number} guards nothing");
+    }
 
     // 9. Key i lies once, in a room the player reaches without crossing lock i or later.
     for number in 1..=locks.len() as u8 {
@@ -421,7 +478,29 @@ pub fn assert_plan_valid(
     PlanFacts {
         spine,
         locks: locks.len(),
+        side_doors,
     }
+}
+
+/// Each room but the start, with the room it is entered from.
+fn parents_of(plan: &DungeonPlan, config: &RunConfig) -> Vec<(RoomId, RoomId)> {
+    let mut found: Vec<(RoomId, RoomId)> = Vec::new();
+    let mut pending = vec![config.start_room];
+    while let Some(id) = pending.pop() {
+        let up = parent_in(&found, id);
+        for exit in &plan.room(id).expect("a room of the plan").layout.exits {
+            if Some(exit.target_room) != up {
+                found.push((exit.target_room, id));
+                pending.push(exit.target_room);
+            }
+        }
+    }
+    found
+}
+
+fn parent_in(parents: &[(RoomId, RoomId)], room: RoomId) -> Option<RoomId> {
+    let found = parents.iter().find(|(child, _)| *child == room);
+    found.map(|(_, parent)| *parent)
 }
 
 /// The rooms on the way from the start room to the boss room.

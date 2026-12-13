@@ -64,6 +64,7 @@ fn rules(keys: i32) -> GeneratorRules {
         },
         charms: CountRange { min: 0, max: 0 },
         mirror_percent: 0.0,
+        side_lock_percent: 0.0,
         attempts: 100,
     }
 }

@@ -110,11 +110,13 @@ pub(super) fn build(
     }
 
     // 3. The locks, on the way away from the start.
-    for (number, link) in grown.locks.iter().enumerate() {
-        let (from, to) = (tree.spine[*link], tree.spine[*link + 1]);
-        let exit = tree
-            .exit_toward(from, to)
-            .and_then(|old| moved[from][old])
+    for (number, &behind) in grown.locks.iter().enumerate() {
+        let (from, exit) = tree.nodes[behind]
+            .parent
+            .and_then(|from| {
+                let exit = moved[from][tree.exit_toward(from, behind)?]?;
+                Some((from, exit))
+            })
             .ok_or_else(|| vec!["a locked link has no exit".to_owned()])?;
         layouts[from].exits[exit].locked_by = u8::try_from(number + 1).ok();
     }

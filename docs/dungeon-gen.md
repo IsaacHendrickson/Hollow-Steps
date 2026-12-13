@@ -17,9 +17,9 @@ generate_with_charms(pieces, hub, config, rules, charm_ids, seed) -> Result<Dung
 - `pieces`: every room that has a piece mark, as `(RoomId, RoomLayout)`, in any order.
 - `hub`: the hub room, `(config.hub_room, layout)`, with an exit to `config.start_room`.
 - `rules`: the `generator` section (`GeneratorRules`): `rooms`, `spine`, `keys`, `charms` (each
-  `(min: .., max: ..)`), `mirror_percent`, `attempts`. Every number is validated first and a bad one is
-  refused naming the field (`generator.rooms.min must be ...`). `charms` is 0 to 8 and left out of a
-  file it is 0 to 0.
+  `(min: .., max: ..)`), `mirror_percent`, `side_lock_percent`, `attempts`. Every number is validated
+  first and a bad one is refused naming the field (`generator.rooms.min must be ...`). `charms` is 0 to
+  8 and left out of a file it is 0 to 0; `side_lock_percent` is 0 to 100 and left out it is 0.
 - `charm_ids` (`generate_with_charms` only): the ids of the charms a run can find. Order and repeats do
   not matter (they are sorted, each once). An empty list means `charms` counts as 0 to 0.
 - `DungeonPlan`: `seed`, `rooms` (`PlannedRoom { instance, piece, mirrored, layout }`, the start room
@@ -38,8 +38,9 @@ attempt number mixed into the key, so attempt 2 is a fresh draw (`docs/variety.m
    it that get a lock, rooms that make room for each key and ability, then side branches of one
    to three rooms until the count is within `rooms`. Pieces are picked by weight; a piece is used at
    most once.
-3. The keys and abilities that are needed are matched to slots (a bipartite matching, so one slot
-   never serves two items).
+3. With `side_lock_percent`, some locks may move off the spine into side branches (below). The keys
+   and abilities that are needed are matched to slots (a bipartite matching, so one slot never serves
+   two items).
 4. The rooms are built (rules below) and `dungeon_check::check(&plan.catalog(), config)` judges the
    result. Empty means done; anything else starts the next attempt, up to `attempts`.
 
@@ -59,8 +60,10 @@ attempt number mixed into the key, so attempt 2 is a fresh draw (`docs/variety.m
    keeps its exit and needs, and now arrives from the neighbour's exit that leads here).
 6. **The hub's** exits to the start room keep their target and get the start room's spawn.
 7. **The plan is a tree.** The spine is within `spine`, the room count within `rooms`.
-8. **Locks.** `k` links of the spine, with `k` within `keys`, are locked on the exit that leads away
-   from the start, numbered 1 to `k` in spine order.
+8. **Locks.** `k` links, with `k` within `keys`, are locked on the exit that leads away from the
+   start. They are on the spine unless `side_lock_percent` moves some to side links, and are numbered
+   1 to `k` in the order met walking out: spine order, a spine room's side locks before the link
+   onward. Each side lock guards a filled slot (see "Locks on side branches").
 9. **Keys.** Key `i` lies in a Key or Any slot of a room the player reaches without crossing lock
    `i` or any later one.
 10. **Abilities.** Each ability a gate needs is placed once, in an Ability or Any slot reachable before
@@ -76,8 +79,9 @@ attempt number mixed into the key, so attempt 2 is a fresh draw (`docs/variety.m
     then the slots, so nothing else about a plan changes when charms are asked for.
 
 A plan is valid when the checker finds nothing. `tests/support/plan_rules.rs` checks rules 1 to
-11 on every plan from the plan and the pool alone, in `tests/dungeon_generator.rs`; rule 12 is checked
-on the fixture pool with Charm slots in `tests/dungeon_charms.rs`.
+11 on every plan from the plan and the pool alone, in `tests/dungeon_generator.rs` and
+`tests/dungeon_side_locks.rs`; rule 12 is checked on the fixture pool with Charm slots in
+`tests/dungeon_charms.rs`.
 
 **`charms.min` is kept.** When the rooms an attempt joins hold fewer Charm slots than `charms.min` (cut
 down to the charms there are), the attempt stops at `charms.min is N but the rooms joined hold only M
@@ -115,6 +119,11 @@ shut behind a key. It never adds a lock: `keys` still says how many there are.
 - **The checker does not change.** It walks `(room, entrance)` pairs holding a set of key numbers,
   and a lock is a property of an exit wherever that exit is. Each number still has one lock and one
   key, so no door can use up another's, and the way back out of a branch is never locked.
+
+On the test pools, seeds 0 to 1999 at 100 put a side lock in 477 plans without charms and 660 with
+one or two, and at 40 in 334 with charms; mean attempts stay 2.5 and 3.9, the same as at 0. The
+shipped pool is poorer in slots: of seeds 0 to 999, 63 get a side lock at 40 and 165 at 100. More
+Charm slots in dead ends raise that.
 
 ## How to read a `GenError`
 
@@ -266,7 +275,10 @@ Charms (after the steps above):
   of four); `charms.min: 1` makes a dungeon with none be drawn again (at worst 31 attempts in 300 seeds).
 - The dungeon is a tree: no loops, no shortcuts back.
 - No one-way drops (`docs/gates.md`): every link is two-way.
-- Locks are only on the spine, never on a side branch.
+- A side branch is locked only when a charm or a key lies in it, so how often one is locked depends
+  on how many Charm and Key slots the pool has.
+- A side door with a later key behind it has to be opened; only one that hides charms (or keys of
+  such doors) is a free choice.
 - A piece cannot carry a lock or a key (pieces with authored locks and keys are refused by
   `pool_check`): the generator decides what opens what.
 - Unused ports become walls: an exit with no neighbour is removed, and so is any gate that names it.
