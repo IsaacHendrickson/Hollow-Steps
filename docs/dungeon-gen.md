@@ -112,7 +112,8 @@ shut behind a key. It never adds a lock: `keys` still says how many there are.
   a shuffled order (stream `side-lock`), and the first that leaves every key and ability a slot
   and every side lock something to guard is taken. With none, the lock stays on the spine. So the
   percentage changes only where locks and keys are: the rooms, their order, their mirroring and
-  the charms are the same, and a seed needs no more attempts for it.
+  the charms are the same, and a seed needs no more attempts for it. (The checker still judges the
+  result; if it refused a moved lock the next attempt would draw again, which no tested seed does.)
 - **Rule 8** becomes: `k` locks, `k` within `keys`, on spine or side links, each on the exit
   leading away from the start, numbered as above. **Rule 9** keeps its wording; "later" now counts
   side locks.
@@ -264,6 +265,16 @@ Charms (after the steps above):
 12. Preview generated dungeon: **Charms** lists a charm and its room. Play that seed (F4, Seed, Fixed
     seed), walk to that room: the charm lies on the floor. Pick it up, open the inventory: it is owned.
 13. Die and start again: the charm is gone from the inventory and the next dungeon has another to find.
+
+Side doors (the seeds below have one with the shipped pool; a change to the pieces moves them):
+
+14. Preview generated dungeon with seeds `7C`, `1A` and `30`: a `Key N` tag sits on a link into a side
+    branch, and the list puts that key in another room. **Roll next** finds others, less often.
+15. Play seed `7C` (F4, Seed, Fixed seed). Walk into the locked exit of Cavern Split without the key:
+    it stays shut and says `Locked: needs Key 1`. Take Key 1 in Long Drop, come back: the door opens,
+    and the Mending Knot lies in Shard Cache behind it. The map (M) numbers the door until it is open.
+16. Set `side_lock_percent: 0.0` in `assets/variety.ron`, restart, preview the same seeds: the same
+    rooms, and every `Key N` is back on the way to the boss.
 
 ## Known limits
 

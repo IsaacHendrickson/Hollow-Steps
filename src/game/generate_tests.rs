@@ -13,6 +13,7 @@ use crate::run::{RunOutcome, RunPhase};
 mod charm_tests;
 mod fixture;
 mod more_tests;
+mod side_lock_tests;
 
 use fixture::{boss_pieces, generated_world, piece_ids, start_pieces};
 
