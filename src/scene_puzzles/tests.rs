@@ -145,3 +145,79 @@ fn a_switch_number_outside_the_range_still_draws_something() {
         assert!(!barrier_shapes(at, id).is_empty());
     }
 }
+
+fn counting(left: f32) -> CrumblePhase {
+    CrumblePhase::Counting { left }
+}
+
+fn crack_widths(shapes: &[Shape]) -> Vec<f32> {
+    shapes
+        .iter()
+        .filter_map(|shape| match shape {
+            Shape::Line { thickness, .. } => Some(*thickness),
+            _ => None,
+        })
+        .collect()
+}
+
+fn left_edge(shapes: &[Shape]) -> f32 {
+    shapes[0].bounds().0 .0
+}
+
+#[test]
+fn a_crumbling_platform_is_drawn_inside_its_rectangle_at_any_size_before_it_shakes() {
+    for (width, height) in SIZES {
+        let at = rect(width, height);
+        for phase in [CrumblePhase::Ready, counting(0.5)] {
+            let shapes = crumble_shapes(at, 1.0, phase);
+            assert!(lines(&shapes) >= 4, "cracked from the start");
+            assert_inside(&shapes, at, "crumble");
+        }
+    }
+}
+
+#[test]
+fn its_cracks_widen_as_the_countdown_runs() {
+    let at = rect(64.0, 16.0);
+    let widths: Vec<f32> = [1.0, 0.75, 0.5, 0.25, 0.0]
+        .into_iter()
+        .map(|left| crack_widths(&crumble_shapes(at, 1.0, counting(left)))[0])
+        .collect();
+    assert_eq!(widths[0], HAIRLINE);
+    assert_eq!(widths[4], WIDEST_CRACK);
+    assert!(
+        widths.windows(2).all(|pair| pair[0] < pair[1]),
+        "{widths:?}"
+    );
+    assert_eq!(
+        crack_widths(&crumble_shapes(at, 1.0, CrumblePhase::Ready))[0],
+        HAIRLINE
+    );
+}
+
+#[test]
+fn it_shakes_only_in_the_last_quarter_and_only_a_little() {
+    let at = rect(64.0, 16.0);
+    for left in [1.0, 0.6, 0.3] {
+        let shapes = crumble_shapes(at, 1.0, counting(left));
+        assert_eq!(left_edge(&shapes), at.x, "{left} s left");
+    }
+    let edges: Vec<f32> = [0.2, 0.175, 0.15, 0.125, 0.1]
+        .into_iter()
+        .map(|left| left_edge(&crumble_shapes(at, 1.0, counting(left))) - at.x)
+        .collect();
+    assert!(
+        edges.iter().all(|e| e.abs() > 0.0 && e.abs() <= SHAKE_MAX),
+        "{edges:?}"
+    );
+    assert!(
+        edges.iter().any(|e| *e > 0.0) && edges.iter().any(|e| *e < 0.0),
+        "both ways: {edges:?}"
+    );
+}
+
+#[test]
+fn a_gone_platform_is_a_gap() {
+    let gone = CrumblePhase::Gone { left: 1.0 };
+    assert_eq!(crumble_shapes(rect(64.0, 16.0), 1.0, gone), []);
+}

@@ -256,6 +256,14 @@ impl Scene {
             let detail = format!("opens with switch {}", piece.switch);
             things.push(Thing::new('~', "barrier", rect, detail, Footprint::Touch));
         }
+        for piece in &layout.crumbles {
+            let rect = tuple_rect(piece.rect);
+            let detail = format!(
+                "gone {} s after a stand, back {} s later",
+                piece.delay_seconds, piece.respawn_seconds
+            );
+            things.push(Thing::new(':', "crumble", rect, detail, Footprint::Touch));
+        }
         for item in &layout.items {
             let rect = centered(item.position.into(), ITEM_SIZE);
             let detail = item.item.name().to_owned();
