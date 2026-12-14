@@ -14,6 +14,8 @@ pub enum Item {
     Dash,
     /// Grants `Ability::DoubleJump`. In a room file it is written `DoubleJump`.
     DoubleJump,
+    /// Grants `Ability::WallJump`. In a room file it is written `WallJump`.
+    WallJump,
     /// A key, `Key(1)` to `Key(8)` (`crate::exit_lock`): opens one exit locked by that number and
     /// is used up doing it. In a room file it is written `Key(3)`.
     Key(u8),
@@ -44,6 +46,7 @@ impl Item {
             Self::AmberShard => "Amber Shard",
             Self::Dash => "Dash",
             Self::DoubleJump => "Double Jump",
+            Self::WallJump => "Wall Jump",
             // An id outside 1 to 8 is refused when a room is checked (`check`); it still gets a
             // name so that the error message can show it.
             Self::Key(id) => usize::from(id)
@@ -58,7 +61,7 @@ impl Item {
     pub fn check(self) -> Result<(), String> {
         match self {
             Self::Key(id) => crate::exit_lock::check_key_id(id),
-            Self::AmberShard | Self::Dash | Self::DoubleJump => Ok(()),
+            Self::AmberShard | Self::Dash | Self::DoubleJump | Self::WallJump => Ok(()),
         }
     }
 
@@ -68,6 +71,7 @@ impl Item {
         match self {
             Self::Dash => Some(Ability::Dash),
             Self::DoubleJump => Some(Ability::DoubleJump),
+            Self::WallJump => Some(Ability::WallJump),
             Self::AmberShard | Self::Key(_) => None,
         }
     }

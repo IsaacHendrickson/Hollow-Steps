@@ -15,6 +15,8 @@ pub enum Ability {
     Dash,
     /// One extra jump in the air, refilled on landing (`Player`'s `air_jump`).
     DoubleJump,
+    /// Slide down a wall and kick off it (`Player`'s `wall_jump`).
+    WallJump,
 }
 
 impl Ability {
@@ -25,6 +27,7 @@ impl Ability {
         match self {
             Self::Dash => "Dash",
             Self::DoubleJump => "Double Jump",
+            Self::WallJump => "Wall Jump",
         }
     }
 }

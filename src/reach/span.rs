@@ -32,6 +32,8 @@ fn adds(ability: Ability) -> (bool, bool) {
     match ability {
         Ability::Dash => (true, false),
         Ability::DoubleJump => (true, true),
+        // Not measured yet, so nothing is claimed for it.
+        Ability::WallJump => (false, false),
     }
 }
 
@@ -40,6 +42,7 @@ fn lever(ability: Ability) -> &'static str {
     match ability {
         Ability::Dash => "dash",
         Ability::DoubleJump => "double jump speed",
+        Ability::WallJump => "wall kick speed",
     }
 }
 
@@ -49,6 +52,7 @@ impl Interval {
         let high = match ability {
             Ability::Dash => self.with.dash_jump_distance,
             Ability::DoubleJump => self.with.double_jump_distance,
+            Ability::WallJump => self.with.jump_distance,
         };
         Span {
             low: self.without.jump_distance,
@@ -62,6 +66,7 @@ impl Interval {
         let high = match ability {
             Ability::Dash => self.with.jump_height,
             Ability::DoubleJump => self.with.double_jump_height,
+            Ability::WallJump => self.with.jump_height,
         };
         Span {
             low: self.without.jump_height,

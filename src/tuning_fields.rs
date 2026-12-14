@@ -55,6 +55,10 @@ pub enum Field {
     HeldJumpGravityMultiplier,
     CoyoteSeconds,
     JumpBufferSeconds,
+    WallSlideSpeed,
+    WallJumpSpeedX,
+    WallJumpSpeedY,
+    WallJumpLockSeconds,
     Width,
     Height,
     MaxHealth,
@@ -101,7 +105,7 @@ const fn spec(
     }
 }
 
-const SPECS: [FieldSpec; 28] = [
+const SPECS: [FieldSpec; 32] = [
     spec(
         "player.move_speed",
         "Move speed",
@@ -176,6 +180,46 @@ const SPECS: [FieldSpec; 28] = [
         "player.jump_buffer_seconds",
         "Jump buffer",
         "Jump",
+        "s",
+        0.0,
+        0.5,
+        0.005,
+        3,
+    ),
+    spec(
+        "player.wall_slide_speed",
+        "Wall slide speed",
+        "Wall jump",
+        "px/s",
+        0.0,
+        4000.0,
+        5.0,
+        0,
+    ),
+    spec(
+        "player.wall_jump_speed_x",
+        "Kick speed across",
+        "Wall jump",
+        "px/s",
+        1.0,
+        1500.0,
+        1.0,
+        0,
+    ),
+    spec(
+        "player.wall_jump_speed_y",
+        "Kick speed up",
+        "Wall jump",
+        "px/s",
+        1.0,
+        2000.0,
+        1.0,
+        0,
+    ),
+    spec(
+        "player.wall_jump_lock_seconds",
+        "Kick input lock",
+        "Wall jump",
         "s",
         0.0,
         0.5,
@@ -376,7 +420,7 @@ const SPECS: [FieldSpec; 28] = [
 ];
 
 impl Field {
-    pub const ALL: [Field; 28] = [
+    pub const ALL: [Field; 32] = [
         Field::MoveSpeed,
         Field::JumpSpeed,
         Field::DoubleJumpSpeed,
@@ -385,6 +429,10 @@ impl Field {
         Field::HeldJumpGravityMultiplier,
         Field::CoyoteSeconds,
         Field::JumpBufferSeconds,
+        Field::WallSlideSpeed,
+        Field::WallJumpSpeedX,
+        Field::WallJumpSpeedY,
+        Field::WallJumpLockSeconds,
         Field::Width,
         Field::Height,
         Field::MaxHealth,
@@ -422,6 +470,10 @@ impl Field {
             Field::HeldJumpGravityMultiplier => player.held_jump_gravity_multiplier,
             Field::CoyoteSeconds => player.coyote_seconds,
             Field::JumpBufferSeconds => player.jump_buffer_seconds,
+            Field::WallSlideSpeed => player.wall_slide_speed,
+            Field::WallJumpSpeedX => player.wall_jump_speed_x,
+            Field::WallJumpSpeedY => player.wall_jump_speed_y,
+            Field::WallJumpLockSeconds => player.wall_jump_lock_seconds,
             Field::Width => player.size.x,
             Field::Height => player.size.y,
             Field::MaxHealth => f32::from(player.max_health),
@@ -457,6 +509,10 @@ impl Field {
             Field::HeldJumpGravityMultiplier => player.held_jump_gravity_multiplier = value,
             Field::CoyoteSeconds => player.coyote_seconds = value,
             Field::JumpBufferSeconds => player.jump_buffer_seconds = value,
+            Field::WallSlideSpeed => player.wall_slide_speed = value,
+            Field::WallJumpSpeedX => player.wall_jump_speed_x = value,
+            Field::WallJumpSpeedY => player.wall_jump_speed_y = value,
+            Field::WallJumpLockSeconds => player.wall_jump_lock_seconds = value,
             Field::Width => player.size.x = value,
             Field::Height => player.size.y = value,
             Field::MaxHealth => player.max_health = value as u16,

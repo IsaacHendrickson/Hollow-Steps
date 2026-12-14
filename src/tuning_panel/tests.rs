@@ -62,7 +62,7 @@ fn drawn_text(output: &egui::FullOutput) -> String {
 /// The game window's height; the field list has to scroll in it.
 const GAME_HEIGHT: f32 = 540.0;
 /// Tall enough that every row is drawn and clickable without scrolling.
-const TALL: f32 = 1_400.0;
+const TALL: f32 = 1_500.0;
 /// Frames egui needs to size the scrolling list before every row is drawn; a longer list
 /// needs more (three were enough for 15 fields, 22 need five, the 33 with the vitals nine, the
 /// 38 with the health and attack numbers need about twelve).

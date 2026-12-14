@@ -7,7 +7,7 @@ use hollow_steps::profile::Profile;
 
 const TALL: f32 = 2_400.0;
 /// Frames egui needs to size the scrolling list before every row is drawn.
-const SETTLE_FRAMES: usize = 16;
+const SETTLE_FRAMES: usize = 18;
 
 fn drawn_text(output: &egui::FullOutput) -> String {
     fn collect(shape: &egui::epaint::Shape, out: &mut String) {

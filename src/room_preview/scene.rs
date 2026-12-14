@@ -120,6 +120,7 @@ fn item_mark(item: Item) -> char {
         Item::AmberShard => '$',
         Item::Dash => 'D',
         Item::DoubleJump => 'J',
+        Item::WallJump => 'W',
         Item::Key(_) => 'K',
     }
 }

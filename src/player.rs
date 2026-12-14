@@ -46,6 +46,15 @@ pub struct PlayerConfig {
     /// Upward speed of the air jump `Ability::DoubleJump` gives (`air_jump`). Only that ability
     /// uses it; charms and upgrades cannot change it.
     pub double_jump_speed: f32,
+    /// The most downward speed while sliding down a wall with `Ability::WallJump` (`wall_jump`).
+    /// Only that ability uses this and the three kick numbers; charms and upgrades change none.
+    pub wall_slide_speed: f32,
+    /// A wall kick's speed away from the wall.
+    pub wall_jump_speed_x: f32,
+    /// A wall kick's upward speed.
+    pub wall_jump_speed_y: f32,
+    /// Seconds after a kick in which horizontal input is ignored, so the kick is not undone.
+    pub wall_jump_lock_seconds: f32,
     pub gravity: f32,
     pub max_fall_speed: f32,
     pub held_jump_gravity_multiplier: f32,
@@ -123,6 +132,8 @@ pub struct Player {
     /// The one air jump of `Ability::DoubleJump` has been taken since the player last stood on
     /// something (`air_jump`).
     air_jump_used: bool,
+    /// Seconds left of a wall kick's lock (`wall_jump`).
+    wall_lock_remaining: f32,
     health: Health,
     attack: Attack,
     coyote_remaining: f32,
@@ -151,6 +162,7 @@ impl Player {
             dash_cooldown: 0.0,
             air_dash_used: false,
             air_jump_used: false,
+            wall_lock_remaining: 0.0,
             health: Health::new(config.max_health, config.invincibility_seconds),
             attack: Attack::default(),
             coyote_remaining: 0.0,
@@ -301,6 +313,7 @@ impl Player {
         self.dash_cooldown = 0.0;
         self.air_dash_used = false;
         self.air_jump_used = false;
+        self.wall_lock_remaining = 0.0;
         self.falling = false;
         self.resolve_horizontal_bounds(bounds);
         self.resolve_floor(bounds, &Terrain::default());
@@ -331,7 +344,7 @@ impl Player {
         } else {
             0.0
         };
-        if self.dash_remaining == 0.0 && move_axis != 0.0 {
+        if self.dash_remaining == 0.0 && self.wall_lock_remaining == 0.0 && move_axis != 0.0 {
             self.facing = move_axis.signum();
         }
         let strike = StrikeDirection::from_aim(input.up_held, input.down_held, !self.grounded);
@@ -367,6 +380,8 @@ impl Player {
             self.start_jump();
         }
         if self.dash_remaining == 0.0 {
+            // A press beside a wall is a kick, so the air jump is kept for open air.
+            self.try_wall_jump(move_axis, bounds, terrain);
             self.try_air_jump();
         }
 
@@ -384,6 +399,7 @@ impl Player {
             self.dash_remaining = self.config.dash_duration;
             self.dash_cooldown = self.config.dash_cooldown;
             self.air_dash_used |= !self.grounded;
+            self.wall_lock_remaining = 0.0;
             self.events.push(GameEvent::PlayerDashed);
         }
 
@@ -402,7 +418,7 @@ impl Player {
         }
         let normal_seconds = delta_seconds - dash_seconds;
         if self.dash_remaining == 0.0 {
-            self.velocity.x = move_axis * self.config.move_speed;
+            let travel_x = self.horizontal_travel(move_axis, normal_seconds);
             let gravity_multiplier = if input.jump_held && self.velocity.y < 0.0 {
                 self.config.held_jump_gravity_multiplier.clamp(0.0, 1.0)
             } else {
@@ -411,8 +427,10 @@ impl Player {
             self.velocity.y = (self.velocity.y
                 + self.config.gravity * gravity_multiplier * normal_seconds)
                 .min(self.config.max_fall_speed);
+            self.wall_slide(move_axis, bounds, terrain);
             self.falling |= !self.grounded && self.velocity.y > 0.0;
-            self.displace(self.velocity * normal_seconds, terrain, bounds);
+            let travel = Vec2::new(travel_x, self.velocity.y * normal_seconds);
+            self.displace(travel, terrain, bounds);
         }
         self.dash_cooldown = (self.dash_cooldown - delta_seconds).max(0.0);
         if self.dash_cooldown < f32::EPSILON {
@@ -529,6 +547,7 @@ impl Player {
             self.grounded = true;
             self.air_dash_used = false;
             self.air_jump_used = false;
+            self.wall_lock_remaining = 0.0;
         } else {
             self.grounded = false;
         }
@@ -552,3 +571,6 @@ mod run_reset;
 mod strike_tests;
 #[cfg(test)]
 mod tests;
+mod wall_jump;
+#[cfg(test)]
+mod wall_jump_tests;

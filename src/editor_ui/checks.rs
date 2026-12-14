@@ -22,6 +22,8 @@ fn color_of(ability: Ability) -> Color {
         Ability::Dash => Color::new(1.0, 0.45, 0.65, 1.0),
         // A fresh yellow-green.
         Ability::DoubleJump => Color::new(0.74, 0.93, 0.42, 1.0),
+        // A violet.
+        Ability::WallJump => Color::new(0.74, 0.6, 1.0, 1.0),
     }
 }
 

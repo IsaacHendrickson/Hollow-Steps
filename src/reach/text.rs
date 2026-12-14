@@ -7,6 +7,7 @@ fn phrase(ability: Ability) -> &'static str {
     match ability {
         Ability::Dash => "dash jump",
         Ability::DoubleJump => "double jump",
+        Ability::WallJump => "wall jump",
     }
 }
 

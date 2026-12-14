@@ -258,3 +258,57 @@ fn a_mirror_that_is_not_mirrored_would_be_caught() {
     }
     assert!(apart, "the unmirrored inputs gave a different walk");
 }
+
+/// A shaft to one side of the mirror axis, so the mirrored world has it on the other side.
+fn shaft(mirrored: bool) -> Terrain {
+    let walls = [
+        Rect::new(60.0, 0.0, 40.0, 420.0),
+        Rect::new(220.0, 0.0, 40.0, 460.0),
+    ];
+    Terrain::new(
+        walls
+            .into_iter()
+            .map(|rect| if mirrored { mirror_rect(rect) } else { rect })
+            .collect(),
+    )
+}
+
+#[test]
+fn the_wall_slide_and_kick_are_mirrored() {
+    let (world_a, world_b) = (shaft(false), shaft(true));
+    let bounds = bounds();
+    let mut a = player_at(160.0, bounds);
+    let mut b = player_at(-160.0, bounds);
+    a.collect_item(Item::WallJump);
+    b.collect_item(Item::WallJump);
+
+    // Jump at the right wall, slide on it, then kick from wall to wall; the last stretch leaves
+    // the shaft and uses the room's side edge. The keys are chosen from the first player alone.
+    let (mut heading, mut sliding, mut kicks) = (1.0, 0, 0);
+    for tick in 0..900 {
+        let against = a.velocity().x == 0.0 && !a.is_grounded();
+        if tick >= 700 {
+            heading = 1.0;
+        }
+        let keys = Keys {
+            axis: heading,
+            jump: tick == 0 || (against && sliding >= 6),
+            hold: true,
+            ..IDLE
+        };
+        a.update_with_terrain(input(keys), DT, bounds, &world_a);
+        b.update_with_terrain(input(mirrored(keys)), DT, bounds, &world_b);
+        assert_mirrored(tick, &a, &b);
+        let slid = !a.is_grounded() && a.velocity().y == a.config().wall_slide_speed;
+        sliding += usize::from(slid);
+        for (events_a, events_b) in a.take_events().into_iter().zip(b.take_events()) {
+            assert_eq!(events_a, events_b, "tick {tick}: the same events");
+            if events_a == GameEvent::PlayerJumped && tick > 0 {
+                kicks += 1;
+                sliding = 0;
+                heading = -heading;
+            }
+        }
+    }
+    assert!(kicks >= 3, "kicks happened: {kicks}");
+}
