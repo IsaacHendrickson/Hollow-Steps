@@ -22,6 +22,7 @@ pub mod charm_menu;
 pub mod charms;
 pub mod coin;
 pub mod combat;
+pub mod crumble;
 pub mod damage;
 pub mod definition_editor;
 pub mod difficulty;
