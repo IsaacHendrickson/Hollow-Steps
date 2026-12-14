@@ -16,15 +16,16 @@ generate_with_charms(pieces, hub, config, rules, charm_ids, seed) -> Result<Dung
 
 - `pieces`: every room that has a piece mark, as `(RoomId, RoomLayout)`, in any order.
 - `hub`: the hub room, `(config.hub_room, layout)`, with an exit to `config.start_room`.
-- `rules`: the `generator` section (`GeneratorRules`): `rooms`, `spine`, `keys`, `charms` (each
-  `(min: .., max: ..)`), `mirror_percent`, `side_lock_percent`, `attempts`. Every number is validated
-  first and a bad one is refused naming the field (`generator.rooms.min must be ...`). `charms` is 0 to
-  8 and left out of a file it is 0 to 0; `side_lock_percent` is 0 to 100 and left out it is 0.
+- `rules`: the `generator` section (`GeneratorRules`): `rooms`, `spine`, `keys`, `charms`, `loops`
+  (each `(min: .., max: ..)`), `mirror_percent`, `side_lock_percent`, `attempts`. Every number is
+  validated first and a bad one is refused naming the field (`generator.rooms.min must be ...`).
+  `charms` is 0 to 8 and left out of a file it is 0 to 0; `loops` is 0 to 4 and left out it is 0 to 0;
+  `side_lock_percent` is 0 to 100 and left out it is 0.
 - `charm_ids` (`generate_with_charms` only): the ids of the charms a run can find. Order and repeats do
   not matter (they are sorted, each once). An empty list means `charms` counts as 0 to 0.
 - `DungeonPlan`: `seed`, `rooms` (`PlannedRoom { instance, piece, mirrored, layout }`, the start room
-  first, then the spine up to the boss room, then the side branches), the rewired `hub` layout and
-  `attempts` (the attempt that worked, from 1). `plan.catalog()` is every room as the checker takes
+  first, then the spine up to the boss room, then the side branches), `loops` (each extra link as
+  the ids of its two rooms), the rewired `hub` layout and `attempts` (the attempt that worked, from 1). `plan.catalog()` is every room as the checker takes
   it, the hub first.
 
 The same inputs always give the same plan, whatever order `pieces` comes in: the pool is sorted by
@@ -41,7 +42,8 @@ attempt number mixed into the key, so attempt 2 is a fresh draw (`docs/variety.m
 3. With `side_lock_percent`, some locks may move off the spine into side branches (below). The keys
    and abilities that are needed are matched to slots (a bipartite matching, so one slot never serves
    two items).
-4. The rooms are built (rules below) and `dungeon_check::check(&plan.catalog(), config)` judges the
+4. With `loops`, extra links are added between rooms already there (below).
+5. The rooms are built (rules below) and `dungeon_check::check(&plan.catalog(), config)` judges the
    result. Empty means done; anything else starts the next attempt, up to `attempts`.
 
 ## The rules a plan follows
@@ -59,7 +61,10 @@ attempt number mixed into the key, so attempt 2 is a fresh draw (`docs/variety.m
 5. **Arrival gates** are carried to the new neighbour at the same port (a gate that names an arrival
    keeps its exit and needs, and now arrives from the neighbour's exit that leads here).
 6. **The hub's** exits to the start room keep their target and get the start room's spawn.
-7. **The plan is a tree.** The spine is within `spine`, the room count within `rooms`.
+7. **The plan is a tree, plus loops.** Without its loops the plan is a tree: the spine (the way
+   on it from start to boss) is within `spine`, the room count within `rooms`. Up to `loops` more
+   two-way links then join rooms of that tree (see "Loops and one-way drops"), so with loops a
+   player may have a shorter way to the boss room's door than the spine.
 8. **Locks.** `k` links, with `k` within `keys`, are locked on the exit that leads away from the
    start. They are on the spine unless `side_lock_percent` moves some to side links, and are numbered
    1 to `k` in the order met walking out: spine order, a spine room's side locks before the link
@@ -79,8 +84,8 @@ attempt number mixed into the key, so attempt 2 is a fresh draw (`docs/variety.m
     then the slots, so nothing else about a plan changes when charms are asked for.
 
 A plan is valid when the checker finds nothing. `tests/support/plan_rules.rs` checks rules 1 to
-11 on every plan from the plan and the pool alone, in `tests/dungeon_generator.rs` and
-`tests/dungeon_side_locks.rs`; rule 12 is checked on the fixture pool with Charm slots in
+11 and the loop rules on every plan from the plan and the pool alone, in
+`tests/dungeon_generator.rs`, `tests/dungeon_side_locks.rs` and `tests/dungeon_loops.rs`; rule 12 is checked on the fixture pool with Charm slots in
 `tests/dungeon_charms.rs`.
 
 **`charms.min` is kept.** When the rooms an attempt joins hold fewer Charm slots than `charms.min` (cut
@@ -126,6 +131,68 @@ one or two, and at 40 in 334 with charms; mean attempts stay 2.5 and 3.9, the sa
 shipped pool is poorer in slots: of seeds 0 to 999, 63 get a side lock at 40 and 165 at 100. More
 Charm slots in dead ends raise that.
 
+## Loops and one-way drops
+
+A tree has no shortcut and no second way home. Three kinds of extra link were compared. All three
+keep the tree and add to it, so nothing that could be reached stops being reachable.
+
+| | (a) Loop | (b) Drop | (c) Locked shortcut |
+| --- | --- | --- | --- |
+| What it is | a two-way link between two rooms at least three tree links apart | a Bottom exit into a room nearer the start, which keeps no exit back | a loop locked at its near end, open from the far end |
+| Rule 3 (ports) | unchanged: the two free exits must pair | the lower room's **Top exit** is removed once the arrival beside it is placed | unchanged |
+| Rule 4 (unpaired) | unchanged | also removes that Top exit and the gates naming it | unchanged |
+| Rule 7 (shape) | "a tree, plus up to `loops` links" | "a tree, plus up to `drops` one-way links" | as (a) |
+| Checker | handles it as it is | handles one-way exits; **misses** a key stranded above a drop | handles the lock; no "opens from behind" exists |
+| Piece author | a spare exit that pairs; no gate in the piece | a Bottom exit above, a spare Top port below (`docs/pieces.md`) | as (a) |
+| New `GenError` | `loops.min is N but ...` (below) | `drops.min is N but ...` | none beyond the key ones |
+
+**(a) The checker takes a loop unchanged.** Its walk marks each `(room, entrance)` once, the trap
+search remembers each state, and the map places a room once. What it cannot say is that a loop
+made a lock or a gate pointless: walking around one is only more reach to it. So the generator
+forbids that itself: both ends of a loop lie behind the same locked doors and gated crossings.
+
+**(b)** The port that must be walled is the lower room's Top exit; walling the upper room's Bottom
+exit would remove the drop itself. The checker's trap rule only reports a state with **no** exit,
+and its key walk holds everything it ever found. A drop that replaced a tree link could strand a
+key above it unreported, so a drop must be an extra link: the way walked before stays open. It
+must also never land behind a lock or gate that the room it leaves is not behind.
+
+**(c)** A lock opens only with its key, from the locked side. From the far end the player walks
+through without one and the near side stays shut, so it is not a shortcut opened from behind. That
+needs a new kind of lock in the game.
+
+**Decision.** Build (a). (b) is the next step and is **not built**: it needs pieces with Top and
+Bottom ports, and the shipped pool has none. (c) is not built.
+
+### Loops as built (`dungeon_gen/loops.rs`)
+
+`generator.loops: (min: .., max: ..)` (0 to 4, left out 0 to 0). A number is drawn from the range
+and up to that many loops are added, after every room, lock, key, ability and charm is in place.
+
+A loop joins two free exits that pair (rule 3), in two rooms that
+
+- are at least **three tree links** apart, so never neighbours;
+- lie behind the **same locked doors and gated crossings**, so no lock or gate can be walked round;
+- are **not the boss room**, which is still reached one way;
+- are made from pieces that **mark no gate** (arriving by an exit nobody gated would avoid it);
+
+and both rooms keep a free spot to arrive at beside every exit. Two rooms are joined at most once,
+and a room with two spare exits may take two loops.
+
+Because a loop is added last and moves nothing, a seed with `loops.min: 0` has the same rooms,
+locks, keys, abilities and charms as with `loops` 0 to 0, and takes the same number of attempts; it
+only has more exits (an arrival spot beside one of them may move a little). `loops.min` above 0 is
+kept by drawing other rooms, as `charms.min` is.
+
+**What the pool needs.** A spare exit: a second one on a dead-end piece that would otherwise be
+walled, or a third on a through piece. The shipped pool has few (`room_104`, `room_105` and
+`room_115` have three; the rest have one or two), about one spare per dungeon. Measured on it with
+the other shipped rules: with `loops: (min: 0, max: 2)`, 22 of seeds 0 to 999 get a loop. With
+`(min: 1, max: 2)`, the shipped `attempts: 200` leaves 166 of seeds 0 to 299 with no dungeon; with
+`attempts: 10000` seeds 0 to 1999 all get one (309 attempts on average, 2439 at worst, about 8 ms
+a seed in a release build and 34 ms in a debug one). More three-exit pieces are what would make
+loops common.
+
 ## How to read a `GenError`
 
 The first group is refused before any attempt, because no seed could build from the pool or rules.
@@ -142,6 +209,7 @@ The first group is refused before any attempt, because no seed could build from 
 | `the hub ... has no exit to the start room ...` | Give the hub an exit whose target is `start_room`. |
 | `rooms.min is N but the pool can fill at most M rooms` | Fewer pieces than `rooms.min` (or `spine.min`): lower it or add Middle pieces. A Start and a Boss piece count once each. |
 | `keys.min is 2 but only 1 Key slot exists` | Fewer Key and Any slots than `keys.min` (Boss pieces' slots do not count). Add slots or lower `keys.min`. |
+| `loops.min is 2 but the pool has only 3 spare exits ...` | A loop takes two spare exits: exits beyond the one that joins a room, not counting Boss pieces or pieces with gates. Add exits or lower `loops.min`. |
 | `charms.min is 2 but only 1 Charm slot exists` | Fewer Charm slots in the pool than `charms.min` (cut down to the charms given); every piece's slots count, the Boss piece's too. Add Charm slots or lower it. Not raised when there are no charm ids. |
 | `keys.min is N but a spine of at most M rooms has only ... links to lock` | Raise `spine.max` or lower `keys.min`. |
 | `no two pieces in the pool have exits that can be paired` | No Left/Right, Top/Bottom or door/door pair exists among any two pieces, even mirrored. |
@@ -166,6 +234,8 @@ checker's `Problem::text` follows:
 - `no slot is left for X`: the slots were all taken.
 - `charms.min is N but the rooms joined hold only M Charm slots`: this draw of rooms had too few
   Charm slots. Add Charm slots to more pieces, or lower `charms.min`.
+- `loops.min is N but the rooms joined allow only M loops`: this draw had too few pairs of spare
+  exits that fit the loop rules. Raise `attempts`, add exits to more pieces, or lower `loops.min`.
 - Anything else is the dungeon checker's text, which means the plan was built but a rule of
   `docs/dungeon-check.md` failed: read it there. This should not happen; it is a bug if it does.
 
@@ -276,6 +346,16 @@ Side doors (the seeds below have one with the shipped pool; a change to the piec
 16. Set `side_lock_percent: 0.0` in `assets/variety.ron`, restart, preview the same seeds: the same
     rooms, and every `Key N` is back on the way to the boss.
 
+Loops (with `loops` 0 to 0, the shipped value, there are none):
+
+17. In `assets/variety.ron` set `loops: (min: 1, max: 2),` and `attempts: 10000,` in `generator`, and
+    restart. Preview generated dungeon, seed `7C`: Two Ways Up and Cinder Den are linked besides the
+    way through the tree. **Roll next** a few times: every seed has a loop (a link that closes a ring
+    of rooms; it can cross other rooms, and between distant cells it runs behind their boxes).
+18. Play seed `7C` (F4, Seed, Fixed seed). Walk to Two Ways Up and take the loop to Cinder Den, then
+    back: you arrive beside the exit both times. Map (M): the link has no arrow head.
+19. Set `loops: (min: 0, max: 0),` and `attempts: 200,` again and restart: the tree is back.
+
 ## Known limits
 
 - Charms: one charm per slot; slots do not gate progress (a charm is never needed); the charms a player
@@ -284,7 +364,12 @@ Side doors (the seeds below have one with the shipped pool; a change to the piec
 - Only three shipped pieces carry a Charm slot (`room_102`, `room_106`, `room_107`), so most dungeons
   hold one charm and about one in thirteen holds two (seeds 0 to 299: 278 and 22, `room_102` in three
   of four); `charms.min: 1` makes a dungeon with none be drawn again (at worst 31 attempts in 300 seeds).
-- The dungeon is a tree: no loops, no shortcuts back.
+- Loops need pieces with spare exits; the shipped pool has few, so they are rare unless `loops.min`
+  asks for one, which then needs many more `attempts`.
+- A locked shortcut, and locks on loop links, are not built.
+- A loop never skips a lock or a gate, so it is a second way round within one stretch, not a way past.
+- The map places a room from the first exit that reaches it, so a loop may be drawn as a long line
+  behind other rooms' boxes.
 - No one-way drops (`docs/gates.md`): every link is two-way.
 - A side branch is locked only when a charm or a key lies in it, so how often one is locked depends
   on how many Charm and Key slots the pool has.

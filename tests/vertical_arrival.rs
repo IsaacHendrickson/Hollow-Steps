@@ -152,6 +152,7 @@ fn rules(mirror_percent: f32) -> GeneratorRules {
         spine: CountRange { min: 3, max: 3 },
         keys: CountRange { min: 0, max: 0 },
         charms: CountRange { min: 0, max: 0 },
+        loops: CountRange { min: 0, max: 0 },
         mirror_percent,
         side_lock_percent: 0.0,
         attempts: 50,

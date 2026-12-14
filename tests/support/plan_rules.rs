@@ -1,6 +1,7 @@
 //! `assert_plan_valid`: checks a generated dungeon plan against the generator's rules 1 to 11
-//! (`docs/dungeon-gen.md`, locks on side branches included) from the plan and the pool alone,
-//! without the generator's own code.
+//! (`docs/dungeon-gen.md`, locks on side branches and loops included) from the plan and the pool
+//! alone, without the generator's own code. The plan says which of its links are loops; the
+//! rest must be a tree, and rules 7 to 10 are about that tree.
 use hollow_steps::ability::Ability;
 use hollow_steps::dungeon_check::check;
 use hollow_steps::dungeon_gen::DungeonPlan;
@@ -233,9 +234,9 @@ pub fn assert_plan_valid(
             links += 1;
         }
     }
-    assert_eq!(links, 2 * (plan.rooms.len() - 1), "seed {seed}: not a tree");
-    let everyone = reach(plan, &|_, _, _| false, config.start_room);
-    assert_eq!(everyone.len(), plan.rooms.len(), "seed {seed}: cut off");
+    let joined = plan.rooms.len() - 1 + plan.loops.len();
+    assert_eq!(links, 2 * joined, "seed {seed}: not a tree");
+    let tree = assert_loops_valid(plan, pieces, config, rules);
 
     // 5. Gates: each one a piece had, whose entry and exit are both still joined, is carried.
     for room in &plan.rooms {
@@ -311,8 +312,8 @@ pub fn assert_plan_valid(
         }
     }
 
-    // 7. The spine: the way from the start room to the boss room.
-    let spine = spine_of(plan, config);
+    // 7. The spine: the way from the start room to the boss room, on the tree.
+    let spine = spine_of(&tree, config);
     let (low, high) = (rules.spine.min as usize, rules.spine.max as usize);
     assert!(
         (low..=high).contains(&spine.len()),
@@ -329,7 +330,7 @@ pub fn assert_plan_valid(
     // 8. Locks: leading away from the start, numbered in the order they are met walking out:
     // by the spine room they hang from, there the side links first, and a lock behind another
     // later. Off the spine only with side_lock_percent, and each of those guards something.
-    let parents = parents_of(plan, config);
+    let parents = parents_of(&tree, config);
     let mut locks = Vec::new();
     for room in &plan.rooms {
         for exit in &room.layout.exits {
@@ -420,7 +421,7 @@ pub fn assert_plan_valid(
             holders.len()
         );
         let open = reach(
-            plan,
+            &tree,
             &|_, exit, _| exit.locked_by.is_some_and(|lock| lock >= number),
             config.start_room,
         );
@@ -442,7 +443,7 @@ pub fn assert_plan_valid(
             continue;
         }
         let free = reach(
-            plan,
+            &tree,
             &|layout, exit, from| gated_by(layout, exit, from, *ability),
             config.start_room,
         );
@@ -480,6 +481,118 @@ pub fn assert_plan_valid(
         locks: locks.len(),
         side_doors,
     }
+}
+
+/// Every room that can be walked to from the start, never going from `shut.0` to `shut.1` or
+/// back.
+fn walked(plan: &DungeonPlan, config: &RunConfig, shut: Option<(RoomId, RoomId)>) -> Vec<RoomId> {
+    let mut seen = vec![config.start_room];
+    let mut next = 0;
+    while next < seen.len() {
+        let here = seen[next];
+        next += 1;
+        for exit in &plan.room(here).expect("a room of the plan").layout.exits {
+            let to = exit.target_room;
+            let closed = shut == Some((here, to)) || shut == Some((to, here));
+            if !closed && !seen.contains(&to) {
+                seen.push(to);
+            }
+        }
+    }
+    seen
+}
+
+/// The loop rules. Returns the plan without its loops, which is a tree: the count is within
+/// `loops`; no loop is locked, ends in the boss room or in a piece with a gate; its rooms are at
+/// least three links apart on the tree; and no locked door or gated crossing can be walked round.
+fn assert_loops_valid(
+    plan: &DungeonPlan,
+    pieces: &Rooms,
+    config: &RunConfig,
+    rules: &GeneratorRules,
+) -> DungeonPlan {
+    let seed = plan.seed;
+    let (low, high) = (rules.loops.min as usize, rules.loops.max as usize);
+    assert!(
+        (low..=high).contains(&plan.loops.len()),
+        "seed {seed}: {} loops",
+        plan.loops.len()
+    );
+    let mut tree = plan.clone();
+    for &(a, b) in &plan.loops {
+        for (from, to) in [(a, b), (b, a)] {
+            assert_ne!(
+                from, config.final_boss_room,
+                "seed {seed}: a loop to the boss"
+            );
+            let room = tree.rooms.iter_mut().find(|room| room.instance == from);
+            let room = room.unwrap_or_else(|| panic!("seed {seed}: a loop from nowhere"));
+            let source = oriented(pieces, room.piece, room.mirrored);
+            assert!(
+                source.gates.is_empty(),
+                "seed {seed}: a loop into a gated room"
+            );
+            let before = room.layout.exits.len();
+            room.layout.exits.retain(|exit| {
+                let looped = exit.target_room == to;
+                assert!(
+                    !looped || exit.locked_by.is_none(),
+                    "seed {seed}: a locked loop"
+                );
+                !looped
+            });
+            assert_eq!(
+                room.layout.exits.len() + 1,
+                before,
+                "seed {seed}: no such loop"
+            );
+        }
+    }
+    let everyone = walked(&tree, config, None);
+    assert_eq!(everyone.len(), plan.rooms.len(), "seed {seed}: cut off");
+
+    let parents = parents_of(&tree, config);
+    let to_start = |mut room: RoomId| {
+        let mut path = vec![room];
+        while let Some(up) = parent_in(&parents, room) {
+            path.push(up);
+            room = up;
+        }
+        path
+    };
+    for &(a, b) in &plan.loops {
+        let (one, other) = (to_start(a), to_start(b));
+        let both = one.iter().rev().zip(other.iter().rev());
+        let shared = both.take_while(|(x, y)| x == y).count();
+        let apart = one.len() + other.len() - 2 * shared;
+        assert!(
+            apart >= 3,
+            "seed {seed}: a loop between rooms {apart} apart"
+        );
+    }
+
+    for room in &tree.rooms {
+        let up = parent_in(&parents, room.instance);
+        for exit in &room.layout.exits {
+            if Some(exit.target_room) == up {
+                continue;
+            }
+            let gated = Ability::ALL
+                .iter()
+                .any(|ability| up.is_some() && gated_by(&room.layout, exit, up, *ability));
+            if exit.locked_by.is_none() && !gated {
+                continue;
+            }
+            let door = (room.instance, exit.target_room);
+            assert!(
+                !walked(plan, config, Some(door)).contains(&exit.target_room),
+                "seed {seed}: a loop goes around the door from {:?} to {:?}",
+                door.0,
+                door.1
+            );
+        }
+    }
+    tree
 }
 
 /// Each room but the start, with the room it is entered from.

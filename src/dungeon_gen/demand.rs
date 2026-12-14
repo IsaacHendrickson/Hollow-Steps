@@ -90,23 +90,33 @@ fn lies_in_a_piece(ctx: &Ctx, tree: &Tree, ability: Ability) -> bool {
     })
 }
 
-/// The rooms reached from the start without crossing a lock or a gate. Going down from `room`
-/// through its exit `exit` is stopped by a lock on that link, or by a gate of `room` that
-/// goes from the exit leading up to that exit.
+/// Whether going on from `room` through its exit `exit` to `child` is stopped: by a lock on that
+/// link, or by a gate of `room` that goes from the exit leading up to that exit.
+pub(super) fn barred(
+    ctx: &Ctx,
+    tree: &Tree,
+    locks: &[usize],
+    room: usize,
+    exit: usize,
+    child: usize,
+) -> bool {
+    let gates = &ctx.oriented[tree.nodes[room].piece].gates;
+    let gated = tree.parent_exit(room).is_some_and(|up| {
+        gates
+            .iter()
+            .any(|gate| gate.from == Entry::Port(up) && gate.exit == Some(exit) && gate.needs != 0)
+    });
+    gated || locks.contains(&child)
+}
+
+/// The rooms reached from the start without crossing a lock or a gate.
 fn free_zone(ctx: &Ctx, tree: &Tree, locks: &[usize]) -> Vec<bool> {
     let mut zone = vec![false; tree.len()];
     zone[0] = true;
     let mut pending = vec![0];
     while let Some(room) = pending.pop() {
-        let up = tree.parent_exit(room);
-        let gates = &ctx.oriented[tree.nodes[room].piece].gates;
         for (exit, child) in tree.children(room) {
-            let gated = up.is_some_and(|up| {
-                gates.iter().any(|gate| {
-                    gate.from == Entry::Port(up) && gate.exit == Some(exit) && gate.needs != 0
-                })
-            });
-            if zone[child] || gated || locks.contains(&child) {
+            if zone[child] || barred(ctx, tree, locks, room, exit, child) {
                 continue;
             }
             zone[child] = true;

@@ -339,6 +339,10 @@ shipped files make Auto generate and Never play the fixed dungeon.
 instead of the main path (`docs/dungeon-gen.md`, "Locks on side branches"). It moves locks and keys
 only, so a seed keeps its rooms and charms at any value.
 
+**Loops.** `generator.loops` (0 to 4, 0 to 0 when left out, which is what both shipped files say)
+adds up to that many two-way links between rooms of the tree (`docs/dungeon-gen.md`, "Loops and
+one-way drops"). With `min: 0` a seed keeps its rooms, locks and charms.
+
 **F4 row.** The "Run (debug)" section has "Generate next run" with three radio buttons: **Auto**
 (the rules decide: `generator.enabled` on and a Start and a Boss piece in the pool), **Never** (the
 fixed dungeon) and **Always** (generate, or fail with the reason). The choice is

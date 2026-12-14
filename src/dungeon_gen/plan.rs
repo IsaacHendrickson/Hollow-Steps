@@ -26,6 +26,9 @@ pub struct DungeonPlan {
     /// The start room first, then the rest of the spine up to the boss room, then the side
     /// branches in the order they were built.
     pub rooms: Vec<PlannedRoom>,
+    /// The links that are not part of the tree (`generator.loops`), each as the instance ids of
+    /// its two rooms. Their exits are in the rooms like any other.
+    pub loops: Vec<(RoomId, RoomId)>,
     /// The id of the hub room.
     pub hub_room: RoomId,
     /// The hub, with each exit that leads to the start room arriving at the start room's spawn.

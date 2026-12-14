@@ -139,3 +139,5 @@ overlap (at the shipped numbers the Double Jump reaches as far as the Dash).
 - A gate covers a whole entrance to an exit; regions inside a room are not modelled (a pit is
   its own small room for now).
 - Exits of another room that move or are deleted orphan the gates that come from them.
+- A generated loop (`docs/dungeon-gen.md`) never joins a room whose piece has a gate, and never links
+  the two sides of a gated crossing, so no loop is a way round a gate.

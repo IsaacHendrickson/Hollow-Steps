@@ -1,4 +1,4 @@
-//! One attempt: orient the pieces, grow the tree, build the rooms and ask the checker. An attempt
+//! One attempt: orient the pieces, grow the tree (and its loops), build the rooms and ask the checker. An attempt
 //! is a pure function of the seed and its number: every random choice comes from
 //! `stream(seed, "dungeon-gen", key)` with the attempt number mixed into the key, so attempt 2
 //! is a fresh draw and nothing else about the inputs decides it.
@@ -27,6 +27,8 @@ pub(super) struct Limits {
     /// Charms lying in Charm slots; both ends are capped by the charms there are to give, the
     /// top by the Charm slots of the pool. `(0, 0)` when there are none to give.
     pub charms: (usize, usize),
+    /// Links beyond the tree.
+    pub loops: (usize, usize),
 }
 
 /// Everything an attempt reads.
@@ -90,9 +92,15 @@ pub(super) fn run(inputs: &Inputs, number: u32) -> Result<DungeonPlan, Vec<Strin
     };
     let grown = grow(&ctx)?;
     let (rooms, hub) = build(&ctx, &grown, inputs.hub, inputs.config)?;
+    // The rooms come back in the tree's order.
+    let loops = grown.tree.loops.iter();
+    let loops = loops
+        .map(|&(a, b)| (rooms[a].instance, rooms[b].instance))
+        .collect();
     let plan = DungeonPlan {
         seed: inputs.seed,
         rooms,
+        loops,
         hub_room: inputs.hub.0,
         hub,
         attempts: number,
