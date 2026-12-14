@@ -9,6 +9,8 @@
 //! - A barrier is a bar block tinted like its switch's number, so the pair can be matched by eye.
 //! - A crumbling platform is a sandy slab with hairline cracks. They widen as its countdown
 //!   runs, it shakes in the last quarter, and it leaves a gap while it is gone.
+//! - A moving platform is a metal plate with rivets, on two thin rails along its path with a
+//!   stop at each end.
 //!
 //! A broken wall, an open barrier and a gone platform are not drawn at all. Drawing never changes
 //! collision.
@@ -42,6 +44,10 @@ const IRON: Rgb = (0.17, 0.18, 0.22);
 const SAND: Rgb = (0.62, 0.54, 0.40);
 const SAND_LIT: Rgb = (0.78, 0.70, 0.53);
 const SAND_SHADE: Rgb = (0.40, 0.34, 0.25);
+const METAL: Rgb = (0.34, 0.40, 0.46);
+const METAL_LIT: Rgb = (0.62, 0.70, 0.76);
+const METAL_SHADE: Rgb = (0.20, 0.24, 0.29);
+const RAIL: Rgb = (0.30, 0.32, 0.36);
 
 /// The edge strips of a block are this fraction of its smaller side, and no more than `RIM_MAX`
 /// world units, so a big wall does not get a huge rim.
@@ -61,6 +67,13 @@ const SHAKE_FRACTION: f32 = 0.12;
 const SHAKE_MAX: f32 = 2.0;
 /// How many times a second the shake changes side.
 const SHAKE_RATE: f32 = 40.0;
+/// The two rails of a path lie this far to each side of the platform's center.
+const RAIL_GAP: f32 = 3.0;
+const RAIL_THICKNESS: f32 = 1.5;
+/// The side of the square that marks each end of a path.
+const RAIL_STOP: f32 = 8.0;
+/// The side of a plate's rivet, a share of its height and no more than `RIM_MAX`.
+const RIVET_FRACTION: f32 = 0.25;
 
 /// The tint of switch `id` (and of the barriers it opens). A number outside 1 to 8 wraps round,
 /// so a file the checks would refuse still draws something.
@@ -197,6 +210,54 @@ pub(crate) fn crumble_shapes(rect: Rect, delay_seconds: f32, phase: CrumblePhase
     shapes
 }
 
+/// The rails of a path from `from` to `to` (the platform's center at each end): two lines
+/// beside it and a stop at each end. Nothing for a path of no length.
+pub(crate) fn rail_shapes(from: Point, to: Point) -> Vec<Shape> {
+    let (dx, dy) = (to.0 - from.0, to.1 - from.1);
+    let length = dx.hypot(dy);
+    if length <= 0.0 {
+        return Vec::new();
+    }
+    let (side_x, side_y) = (-dy / length * RAIL_GAP, dx / length * RAIL_GAP);
+    let mut shapes: Vec<Shape> = [1.0, -1.0]
+        .iter()
+        .map(|sign| {
+            Shape::line(
+                (from.0 + side_x * sign, from.1 + side_y * sign),
+                (to.0 + side_x * sign, to.1 + side_y * sign),
+                RAIL_THICKNESS,
+                Rgba::opaque(RAIL),
+            )
+        })
+        .collect();
+    for (x, y) in [from, to] {
+        let half = RAIL_STOP / 2.0;
+        let stop = Rect::new(x - half, y - half, RAIL_STOP, RAIL_STOP);
+        shapes.push(fill(stop, METAL_SHADE));
+    }
+    shapes
+}
+
+/// A moving platform's plate: lit top, shaded bottom and a rivet near each end.
+pub(crate) fn mover_shapes(rect: Rect) -> Vec<Shape> {
+    let edge = rim(rect);
+    let rivet = (rect.h * RIVET_FRACTION).min(RIM_MAX).min(rect.w / 4.0);
+    let y = rect.center().y - rivet / 2.0;
+    vec![
+        fill(rect, METAL),
+        fill(Rect::new(rect.x, rect.y, rect.w, edge), METAL_LIT),
+        fill(
+            Rect::new(rect.x, rect.bottom() - edge, rect.w, edge),
+            METAL_SHADE,
+        ),
+        fill(Rect::new(rect.x + rivet, y, rivet, rivet), METAL_LIT),
+        fill(
+            Rect::new(rect.right() - 2.0 * rivet, y, rivet, rivet),
+            METAL_LIT,
+        ),
+    ]
+}
+
 /// Draws the pieces still in the way, and every switch. Call with the world camera set; `view`
 /// is the world rectangle the camera shows.
 pub fn draw_puzzles(puzzles: &RoomPuzzles, view: Rect) {
@@ -220,6 +281,15 @@ pub fn draw_puzzles(puzzles: &RoomPuzzles, view: Rect) {
     for crumble in puzzles.crumbles() {
         let shapes = crumble_shapes(crumble.rect, crumble.delay_seconds, crumble.phase());
         terrain_draw::draw_shapes(&shapes, view);
+    }
+    // Every path first, so no rail lies across another platform's plate.
+    for mover in puzzles.movers() {
+        let placement = mover.placement();
+        let ends = [placement.rect(), placement.far_rect()].map(|end| end.center().into());
+        terrain_draw::draw_shapes(&rail_shapes(ends[0], ends[1]), view);
+    }
+    for mover in puzzles.movers() {
+        terrain_draw::draw_shapes(&mover_shapes(mover.rect()), view);
     }
 }
 

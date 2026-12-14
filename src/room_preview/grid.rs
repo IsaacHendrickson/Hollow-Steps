@@ -1,7 +1,7 @@
 //! The picture: one character per cell, y growing down. Terrain is drawn by how much of a cell it
 //! covers (so a thin platform never vanishes); everything else by the cells it touches or mostly
 //! covers, the more important mark winning where two share a cell.
-use macroquad::math::Rect;
+use macroquad::math::{Rect, Vec2};
 
 use super::scene::{Footprint, Scene, Thing};
 
@@ -37,8 +37,10 @@ fn priority(mark: char) -> u8 {
         '~' => 44,
         '%' => 43,
         ':' => 42,
+        'M' => 42,
         '+' | '=' | '|' => 41,
         '#' => 40,
+        ',' => 31,
         '-' => 30,
         _ => 0,
     }
@@ -100,6 +102,18 @@ impl Canvas {
         let w = (rect.right().min(x0 + self.cell) - rect.x.max(x0)).max(0.0);
         let h = (rect.bottom().min(y0 + self.cell) - rect.y.max(y0)).max(0.0);
         w * h / (self.cell * self.cell)
+    }
+
+    /// The cells a straight line from `from` to `to` passes through, marked `mark`.
+    fn line(&mut self, from: Vec2, to: Vec2, mark: char) {
+        // Two samples a cell, so a diagonal leaves no gap.
+        let samples = (from.distance(to) / self.cell * 2.0).ceil().max(1.0);
+        for sample in 0..=samples as usize {
+            let at = from.lerp(to, sample as f32 / samples);
+            let (col, _) = self.span(at.x, at.x, self.origin.0, self.cols);
+            let (row, _) = self.span(at.y, at.y, self.origin.1, self.rows);
+            self.put(col, row, mark);
+        }
     }
 
     fn terrain(&mut self, solids: &[Rect]) {
@@ -191,6 +205,9 @@ pub(super) fn draw(scene: &Scene, things: &[Thing], cell: f32) -> Vec<String> {
             }
             canvas.put(from, row, '<');
             canvas.put(to, row, '>');
+        }
+        if let Some(end) = thing.path_to {
+            canvas.line(thing.rect.center(), end, ',');
         }
         for (col, row) in cells {
             canvas.put(col, row, thing.mark);

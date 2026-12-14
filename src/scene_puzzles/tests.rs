@@ -221,3 +221,26 @@ fn a_gone_platform_is_a_gap() {
     let gone = CrumblePhase::Gone { left: 1.0 };
     assert_eq!(crumble_shapes(rect(64.0, 16.0), 1.0, gone), []);
 }
+
+#[test]
+fn a_moving_platform_is_a_plate_inside_its_rectangle_with_rails_along_its_path() {
+    for (width, height) in SIZES {
+        let at = rect(width, height);
+        assert_inside(&mover_shapes(at), at, "mover");
+    }
+    let ends = ((20.0, 40.0), (220.0, 40.0));
+    let rails = rail_shapes(ends.0, ends.1);
+    let lines: Vec<_> = rails
+        .iter()
+        .filter_map(|shape| match shape {
+            Shape::Line { from, to, .. } => Some((*from, *to)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        lines,
+        [((20.0, 43.0), (220.0, 43.0)), ((20.0, 37.0), (220.0, 37.0))]
+    );
+    assert_eq!(rails.len(), 4, "two rails and a stop at each end");
+    assert!(rail_shapes(ends.0, ends.0).is_empty());
+}
