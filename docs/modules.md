@@ -47,6 +47,10 @@ Gameplay modules (pure rules, no rendering):
 - `src/scene_puzzles.rs`: Macroquad drawing of a room's pieces in play: pure look builders (stone with one crack per hit left (`remaining`), a plate and lever tinted by switch number, iron bars tinted like their switch) as `terrain_style::Shape` lists, painted with `terrain_draw::draw_shapes`; `scene.rs` calls `draw_puzzles`.
 - `src/editor_puzzle.rs`: pure puzzle editing on `RoomDraft`: `add_breakable`, `add_switch` (lowest free number), `add_barrier` (needs a switch; first one), `piece_fields` and `set_piece_fields` (`PieceFields`: width, height and one number; a new size keeps the center line and bottom edge), `marker_label`, `RoomLayout::move_puzzle` and `delete_puzzle` (a switch a barrier needs is refused, naming the barrier). Each edit is checked on a copy with `validate_geometry`. Selections: `Breakable`, `Switch`, `Barrier`.
 - `src/editor_panel/puzzle_panel.rs`: the Room tools panel's puzzle controls: Add breakable wall, Add switch, Add barrier, and for the selected piece width, height, Hits, Switch number or the barrier's switch dropdown (a drag or a choice is one undo step); the legend shows once the room has a piece. `src/editor_ui/puzzle_markers.rs` (brown, teal, slate canvas markers) and `puzzle_labels.rs` ("3 hits", "S2") draw them on the canvas.
+- `src/crumble.rs`: crumbling platforms. `CrumblePlacement` is the room-file form (`RoomLayout::crumbles`) with its checks; `RoomCrumbles` holds the live ones (in `RoomPuzzles`) and ticks them.
+- `src/game/world_crumbles.rs`: the player's move against the standing pieces, then the platforms' timers; a fresh start when a room is entered.
+- `src/editor_crumble.rs`: pure editing on `RoomDraft`: `add_crumble` (beside the last one), move, `crumble_fields`, `set_crumble_fields`, the marker text.
+- `src/editor_panel/crumble_panel.rs`: the Room tools panel's Add crumbling platform button and, for the selected one, width, height, Falls after and Back after.
 - `src/door_exit.rs`: door exits. `Exit::door` is a free rectangle in room coordinates; `ExitPlacement` is written by hand (a door holds `door` and no edge fields, an edge exit is written as before), `check_door` validates, `RoomDraft::add_door` / `resize_door`, `begin_link_new_door`. See `docs/door-exits.md`.
 - `src/room.rs`: rooms (including each room's `terrain_style` and the `charms` lying in it), exits, and room transitions.
 - `src/terrain.rs`: solid rectangles, axis-separated substepped collision, and terrain validation.
@@ -245,6 +249,7 @@ Gameplay modules (pure rules, no rendering):
 - `src/terrain.rs`: solid rectangles, axis-separated substepped collision, validation
 - `src/hazard.rs` (+ `hazard_look`, `editor_hazard`, `scene_hazards`, `editor_panel/hazard_panel`): terrain hazards; `docs/hazards.md`, `docs/modules.md`
 - `src/puzzle.rs` (+ `editor_puzzle`, `scene_puzzles`, `game/world_puzzles`, `editor_panel/puzzle_panel`): breakable walls, switches, barriers; `docs/puzzles.md`, `docs/modules.md`
+- `src/crumble.rs` (+ `editor_crumble`, `game/world_crumbles`, `editor_panel/crumble_panel`): crumbling platforms; `docs/puzzles.md`
 - `src/terrain_style.rs` (+ `terrain_style/`): procedural look of solids as a draw list, never collision
 - `src/terrain_styles.rs`: terrain look presets (`data/terrain_styles.ron`), `RoomStyle`
 - `src/game/terrain_link.rs`: loads terrain presets with the rooms; `GameState::terrain_styles`

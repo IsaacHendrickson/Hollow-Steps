@@ -1,0 +1,22 @@
+// A pit under a row of six crumbling platforms (tests/crumble_path.rs). Not a shipped room.
+// Ledges at y = 400 end at x = 200 and start again at x = 624: a 424 px gap, past every jump.
+// The row starts at x = 240, so the 40 px left open is the way out of the 100 px pit.
+(
+    bounds: (0.0, 0.0, 960.0, 500.0),
+    floor_y: 500.0,
+    spawn: (100.0, 376.0),
+    terrain: [
+        (0.0, 400.0, 200.0, 100.0),
+        (624.0, 400.0, 336.0, 100.0),
+    ],
+    items: [],
+    exits: [],
+    crumbles: [
+        (rect: (240.0, 400.0, 64.0, 16.0), delay_seconds: 0.5, respawn_seconds: 3.0),
+        (rect: (304.0, 400.0, 64.0, 16.0), delay_seconds: 0.5, respawn_seconds: 3.0),
+        (rect: (368.0, 400.0, 64.0, 16.0), delay_seconds: 0.5, respawn_seconds: 3.0),
+        (rect: (432.0, 400.0, 64.0, 16.0), delay_seconds: 0.5, respawn_seconds: 3.0),
+        (rect: (496.0, 400.0, 64.0, 16.0), delay_seconds: 0.5, respawn_seconds: 3.0),
+        (rect: (560.0, 400.0, 64.0, 16.0), delay_seconds: 0.5, respawn_seconds: 3.0),
+    ],
+)
