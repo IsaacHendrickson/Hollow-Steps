@@ -62,7 +62,7 @@ pub(super) const LEGEND: &[&str] = &[
     "  =  thin terrain, flat           |  thin terrain, upright          +  thin terrain, a corner or sliver",
     "  @  spawn (player body)          1-9, a-z  exits in file order (a door is an exit too), see the table",
     "  ^  hazard                       %  breakable wall                 /  switch        ~  barrier",
-    "  $  amber shard   D  Dash   J  Double Jump   K  key   C  charm   *  coin   S  pickup slot",
+    "  $  amber shard   D  Dash   J  Double Jump   W  Wall Jump   K  key   C  charm   *  coin   S  pickup slot",
     "  E  enemy body    <-->  its patrol range (body centers; the ends show over the body)   B  boss body",
     "Exits, hazards and puzzle pieces mark every cell they touch; bodies and pickups the cells they mostly cover.",
     "Terrain below the floor line is drawn as #. With none, the bottom edge of the picture is the floor.",

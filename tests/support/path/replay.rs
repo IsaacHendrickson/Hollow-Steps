@@ -200,6 +200,7 @@ fn item_of(ability: Ability) -> Item {
     match ability {
         Ability::Dash => Item::Dash,
         Ability::DoubleJump => Item::DoubleJump,
+        Ability::WallJump => Item::WallJump,
     }
 }
 

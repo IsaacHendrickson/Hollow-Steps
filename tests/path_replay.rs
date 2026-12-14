@@ -368,3 +368,21 @@ fn a_script_reads_as_its_steps() {
         .without(Ability::Dash.into());
     assert!(without.holds.abilities.is_empty() && without.holds.keys == [1]);
 }
+
+#[test]
+fn a_wall_kick_step_presses_jump_and_turns_the_heading_round() {
+    let script = PathScript::new([run_right(2), wall_kick(2), run_left(1), wall_kick(1)])
+        .with_ability(Ability::WallJump);
+    let ticks = script.ticks();
+    let axes: Vec<f32> = ticks.iter().map(|tick| tick.axis).collect();
+    assert_eq!(axes, [1.0, 1.0, -1.0, -1.0, 1.0]);
+    let pressed: Vec<bool> = ticks.iter().map(|tick| tick.jump_pressed).collect();
+    assert_eq!(pressed, [false, false, true, false, true]);
+    let held: Vec<bool> = ticks.iter().map(|tick| tick.jump_held).collect();
+    assert_eq!(held, [false, false, true, true, true]);
+    assert!(script
+        .without(Ability::WallJump.into())
+        .holds
+        .abilities
+        .is_empty());
+}

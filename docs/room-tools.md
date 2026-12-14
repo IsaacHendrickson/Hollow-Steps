@@ -46,14 +46,17 @@ Ruler: player 32 x 48 px (4.0 x 6.0 cells)
   jump, no ability, every buff at max  far 389 px (48.7 cells), high 163 px (20.3 cells)
   jump with Dash                       far 509 px (63.6 cells), high 163 px (20.3 cells)
   jump with Double Jump                far 512 px (64.0 cells), high 266 px (33.3 cells)
+  jump with Wall Jump                  far 262 px (32.7 cells), high 287 px (35.9 cells)
+  one wall kick (far: widest shaft)    far 262 px (32.7 cells), high 124 px (15.5 cells)
 ```
 
 The ruler is measured on the real `Player` by `src/reach.rs` (`docs/reach.md`) at the shipped tuning
 (`player.ron`, the vitals, the charms and the upgrades), the same numbers as the editor's Reach
 preview and Check dungeon. *Far* is the longest gap between two platforms at one height; *high* is the
 highest ledge. **No buffs** is the base player. **Every buff at max** is the best a player gets with no ability, with
-the charms and upgrades at their maximum: a gap longer than this needs an ability. **Dash** and
-**Double Jump** are base stats with that ability. Cells convert a length in the picture: a gap that is
+the charms and upgrades at their maximum: a gap longer than this needs an ability. **Dash**,
+**Double Jump** and **Wall Jump** are base stats with that ability (Wall Jump: a jump beside a wall
+and one kick; the last row is the kick alone). Cells convert a length in the picture: a gap that is
 12 characters wide is 96 px at 8 px per character. A line per ability is added by itself when the
 repo gets a new ability.
 
@@ -71,7 +74,7 @@ under it gives x in px every ten columns. Positions are room coordinates, the nu
 | `1`-`9`, `a`-`z` | the exits in file order (a door is an exit too); the table says which is which |
 | `^` | hazard (a hazard marks every cell it touches) |
 | `%` `/` `~` | breakable wall, switch, barrier |
-| `$` `D` `J` `K` | amber shard, Dash, Double Jump and key pickups |
+| `$` `D` `J` `W` `K` | amber shard, Dash, Double Jump, Wall Jump and key pickups |
 | `C` `*` `S` | charm, coin, pickup slot |
 | `E` | an enemy's body |
 | `<-->` | an enemy's patrol range (body centers); the ends show over the body |
@@ -148,6 +151,8 @@ assert_blocked_without(&room, Arrival::Spawn, &script, far_side, Ability::Dash);
 - `jump(hold)`: press on one tick and keep the key down for `hold` ticks (the press included) while the next
   steps run, so a dash can come in the middle of a held jump. It takes one tick of the script.
 - `dash()`: press on one tick. A jump or a dash keeps the heading of the step before it.
+- `wall_kick(hold)`: `jump(hold)` with the heading turned round on the same tick: off the wall held
+  toward, steering for the one opposite (`tests/wall_jump_shaft.rs`).
 - `.with_ability(a)`, `.with_key(n)`: what the player holds. `.with_config(c)`: other player numbers.
 - One tick is 1/120 s: the move speed (220 px/s) is about 1.83 px a tick, so a run of
   `(distance / (config.move_speed * FIXED_STEP_SECONDS))` ticks covers a distance. Size a crossing from the
@@ -205,4 +210,4 @@ say *not covered* when the family finds no way at all. What it covers and does n
   proves nothing alone, which is why `assert_blocked_without` needs the script to pass first.
 - Enemies, projectiles, the nail, a door's Up press, switches and breakable walls are not played (walls and barriers are
   solid as the room starts). A hazard ends the replay at the touch; knockback and the second of immunity are not played.
-- Only Dash and Double Jump are abilities; a crossing that needs both is a script holding both.
+- The abilities are Dash, Double Jump and Wall Jump; a crossing that needs two is a script holding both.

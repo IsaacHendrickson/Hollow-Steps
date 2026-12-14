@@ -8,7 +8,8 @@
 //! A heading (left, right or none) is held from the step that sets it until another sets it:
 //! `run_left` and `run_right` set it, `wait` clears it, and `jump` and `dash` keep it, so a jump
 //! out of a run is a running jump. A jump keeps its key down for `hold` ticks while the script
-//! goes on, so a dash can be pressed in the middle of a held jump.
+//! goes on, so a dash can be pressed in the middle of a held jump. A `wall_kick` is a jump press
+//! that also turns the heading round: off the wall held toward, on toward the one opposite.
 use hollow_steps::ability::Ability;
 use hollow_steps::player::{PlayerConfig, PlayerInput};
 
@@ -29,6 +30,9 @@ pub enum Step {
     Jump { hold: usize },
     /// Press the dash key on one tick.
     Dash,
+    /// A wall kick: turn the heading round, then press the jump key as `Jump` does, on the same
+    /// tick. Takes one tick of the script.
+    WallKick { hold: usize },
 }
 
 pub fn run_left(ticks: usize) -> Step {
@@ -49,6 +53,10 @@ pub fn jump(hold: usize) -> Step {
 
 pub fn dash() -> Step {
     Step::Dash
+}
+
+pub fn wall_kick(hold: usize) -> Step {
+    Step::WallKick { hold }
 }
 
 /// What the player holds when the replay starts.
@@ -175,6 +183,11 @@ impl PathScript {
                     push(axis, true, false, &mut held_for);
                 }
                 Step::Dash => push(axis, false, true, &mut held_for),
+                Step::WallKick { hold } => {
+                    axis = -axis;
+                    held_for = hold.max(1);
+                    push(axis, true, false, &mut held_for);
+                }
             }
         }
         ticks

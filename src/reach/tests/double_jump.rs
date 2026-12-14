@@ -285,6 +285,8 @@ fn a_double_jump_that_lifts_no_higher_leaves_no_ledge_and_the_error_names_both_n
         dash_jump_distance: 300.0,
         double_jump_height,
         double_jump_distance: 400.0,
+        wall_kick_height: 0.0,
+        wall_kick_distance: 0.0,
     };
     let interval = Interval {
         without: reach(220.0, 220.0),

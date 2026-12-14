@@ -1,5 +1,5 @@
-//! The reach envelope: how high and how far the player can jump with no ability, with Dash and
-//! with Double Jump.
+//! The reach envelope: how high and how far the player can jump with no ability, with Dash, with
+//! Double Jump and with Wall Jump.
 //!
 //! Every number here is measured by stepping the real [`Player`] at the fixed step, never
 //! computed from a formula that could drift from the physics. The test world is a flat platform
@@ -18,6 +18,10 @@
 //! ability. The air jump sets the upward speed, so the best second press is near the top of the
 //! first jump. The flight with no second press is one of the samples, so these numbers are never
 //! below the plain jump's. Height is measured the same way from a standing start.
+//!
+//! With Wall Jump the technique is one kick off a wall (`reach/wall.rs`). A ledge is managed with
+//! a standing jump beside a wall and one kick at its top; a chain of kicks goes higher, which no
+//! number here claims.
 //!
 //! Two scenarios make an [`Interval`]: `without` is the best a player can do with no ability and
 //! every buff at its maximum (a conservative upper bound), `with` is base stats and the ability.
@@ -70,6 +74,11 @@ pub struct Reach {
     pub double_jump_height: f32,
     /// The same gap with a second jump in the air (never below `jump_distance`).
     pub double_jump_distance: f32,
+    /// How far one wall kick with the button held lifts the body above where it kicked.
+    pub wall_kick_height: f32,
+    /// How far one kick carries from its wall before it is down to the kick's height again, to
+    /// the body's leading edge: also the widest shaft a chain of kicks climbs.
+    pub wall_kick_distance: f32,
 }
 
 impl Reach {
@@ -79,6 +88,7 @@ impl Reach {
     }
 
     fn in_world(config: &PlayerConfig, world: &World) -> Self {
+        let kick = wall::kick(config);
         Self {
             jump_height: jump_height(world, config),
             jump_distance: distance(config, &landings(world, config, false)),
@@ -88,6 +98,8 @@ impl Reach {
                 config,
                 &sampled_landings(world, config, Second::AirJump),
             ),
+            wall_kick_height: kick.height,
+            wall_kick_distance: kick.distance,
         }
     }
 }
@@ -96,10 +108,10 @@ impl Reach {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Interval {
     /// No ability, every buff at its maximum: the best a player gets with no ability. Only its
-    /// jump numbers are read; its Dash and double jump numbers are measured but nothing needs them.
+    /// jump numbers are read; its ability numbers are measured but nothing needs them.
     pub without: Reach,
     /// Base stats, with each ability in turn: the Dash numbers with the Dash, the double jump
-    /// numbers with the Double Jump.
+    /// numbers with the Double Jump, the wall kick numbers with the Wall Jump.
     pub with: Reach,
 }
 
@@ -491,6 +503,7 @@ mod span;
 #[cfg(test)]
 mod tests;
 mod text;
+mod wall;
 
 pub use span::Span;
 

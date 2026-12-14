@@ -187,6 +187,32 @@ fn a_dash_gated_piece_always_comes_with_a_dash_placed_before_it() {
 }
 
 #[test]
+fn a_wall_jump_gated_piece_always_comes_with_a_wall_jump_placed_before_it() {
+    use hollow_steps::ability::Ability;
+    let mut pool = pieces::pool();
+    for (_, layout) in &mut pool {
+        for gate in &mut layout.gates {
+            gate.needs = vec![Ability::WallJump];
+        }
+    }
+    let (hub, config, rules) = (pieces::hub(), pieces::config(), pieces::rules());
+    let mut seen = 0;
+    for seed in 0..200 {
+        let plan = plan_of(&pool, &rules, seed).unwrap_or_else(|error| panic!("{seed}: {error}"));
+        if plan.rooms.iter().any(|room| !room.layout.gates.is_empty()) {
+            seen += 1;
+            let found = plan.rooms.iter().any(|room| {
+                let mut items = room.layout.items.iter();
+                items.any(|placed| placed.item.grants() == Some(Ability::WallJump))
+            });
+            assert!(found, "seed {seed}: a Wall Jump gate and no Wall Jump");
+            assert_plan_valid(&plan, &pool, &hub, &config, &rules);
+        }
+    }
+    assert!(seen >= 10, "only {seen} of 200 plans have a gate");
+}
+
+#[test]
 fn locks_and_keys_appear_and_stay_within_the_rules() {
     let mut with_locks = 0;
     for seed in 0..200 {

@@ -137,7 +137,7 @@ pub(crate) fn parse_entry(
 /// The panel's stat sections, in the order they are drawn. Every `Field` is in exactly one (a
 /// test checks), so a new number has to be given a place. "Enemy default health" and "Knockback
 /// (enemies)" are the enemy values `player.ron` holds; "Health" is the player's own.
-pub(crate) const SECTIONS: [(&str, &[Field]); 8] = [
+pub(crate) const SECTIONS: [(&str, &[Field]); 9] = [
     ("Health", &[Field::MaxHealth, Field::InvincibilitySeconds]),
     (
         "Attack",
@@ -169,6 +169,15 @@ pub(crate) const SECTIONS: [(&str, &[Field]); 8] = [
             Field::HeldJumpGravityMultiplier,
             Field::CoyoteSeconds,
             Field::JumpBufferSeconds,
+        ],
+    ),
+    (
+        "Wall jump",
+        &[
+            Field::WallSlideSpeed,
+            Field::WallJumpSpeedX,
+            Field::WallJumpSpeedY,
+            Field::WallJumpLockSeconds,
         ],
     ),
     ("Size", &[Field::Width, Field::Height]),

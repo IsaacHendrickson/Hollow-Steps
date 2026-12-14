@@ -251,6 +251,7 @@ impl PlayerDraft {
         let mut problems = Vec::new();
         problems.extend(jump_problem(&self.edited));
         problems.extend(double_jump_problem(&self.edited));
+        problems.extend(wall_jump_problem(&self.edited));
         problems.extend(size_problems(&self.edited, spawns));
         problems
     }
@@ -380,6 +381,27 @@ fn double_jump_problem(config: &TuningConfig) -> Option<Problem> {
         message: format!(
             "a held double jump would rise {apex:.0} px, more than the {MAX_JUMP_APEX:.0} px \
              allowed: lower the double jump speed or raise gravity"
+        ),
+    })
+}
+
+/// A held wall kick is held to `MAX_JUMP_APEX` as the other two jumps are, under the same gravity.
+fn wall_jump_problem(config: &TuningConfig) -> Option<Problem> {
+    let player = &config.player;
+    let rising_gravity = player.gravity * player.held_jump_gravity_multiplier;
+    if rising_gravity <= 0.0 {
+        return None;
+    }
+    let apex = player.wall_jump_speed_y * player.wall_jump_speed_y / (2.0 * rising_gravity);
+    (apex > MAX_JUMP_APEX).then(|| Problem {
+        fields: vec![
+            Field::WallJumpSpeedY,
+            Field::Gravity,
+            Field::HeldJumpGravityMultiplier,
+        ],
+        message: format!(
+            "a held wall kick would rise {apex:.0} px, more than the {MAX_JUMP_APEX:.0} px \
+             allowed: lower the kick speed up or raise gravity"
         ),
     })
 }

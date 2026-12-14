@@ -85,6 +85,14 @@ struct PlayerFile {
     // Added after the first files were written: a file without them gets today's values.
     #[serde(default = "default_double_jump_speed")]
     double_jump_speed: f32,
+    #[serde(default = "default_wall_slide_speed")]
+    wall_slide_speed: f32,
+    #[serde(default = "default_wall_jump_speed_x")]
+    wall_jump_speed_x: f32,
+    #[serde(default = "default_wall_jump_speed_y")]
+    wall_jump_speed_y: f32,
+    #[serde(default = "default_wall_jump_lock_seconds")]
+    wall_jump_lock_seconds: f32,
     #[serde(default = "default_max_health")]
     max_health: u16,
     #[serde(default = "default_invincibility_seconds")]
@@ -115,6 +123,23 @@ struct StrikeFile {
 /// (480). The owner tunes it in the Player panel or F4; a test keeps it at that ratio.
 fn default_double_jump_speed() -> f32 {
     0.8 * 480.0
+}
+
+// Placeholders for a file without the Wall Jump numbers; the owner tunes them.
+fn default_wall_slide_speed() -> f32 {
+    120.0
+}
+
+fn default_wall_jump_speed_x() -> f32 {
+    260.0
+}
+
+fn default_wall_jump_speed_y() -> f32 {
+    420.0
+}
+
+fn default_wall_jump_lock_seconds() -> f32 {
+    0.15
 }
 
 fn default_max_health() -> u16 {
@@ -153,6 +178,10 @@ impl From<TuningFile> for TuningConfig {
                 move_speed: player.move_speed,
                 jump_speed: player.jump_speed,
                 double_jump_speed: player.double_jump_speed,
+                wall_slide_speed: player.wall_slide_speed,
+                wall_jump_speed_x: player.wall_jump_speed_x,
+                wall_jump_speed_y: player.wall_jump_speed_y,
+                wall_jump_lock_seconds: player.wall_jump_lock_seconds,
                 gravity: player.gravity,
                 max_fall_speed: player.max_fall_speed,
                 held_jump_gravity_multiplier: player.held_jump_gravity_multiplier,
@@ -207,6 +236,10 @@ impl From<&TuningConfig> for TuningFile {
                 dash_duration: player.dash_duration,
                 dash_cooldown: player.dash_cooldown,
                 double_jump_speed: player.double_jump_speed,
+                wall_slide_speed: player.wall_slide_speed,
+                wall_jump_speed_x: player.wall_jump_speed_x,
+                wall_jump_speed_y: player.wall_jump_speed_y,
+                wall_jump_lock_seconds: player.wall_jump_lock_seconds,
                 max_health: player.max_health,
                 invincibility_seconds: player.invincibility_seconds,
             },
@@ -371,6 +404,34 @@ mod tests {
         assert!(error.contains("player.double_jump_speed"), "{error}");
         let past = DEFAULTS.replace("double_jump_speed: 384.0", "double_jump_speed: 2000.5");
         assert!(TuningConfig::parse(&past, "player.ron").is_err());
+    }
+
+    #[test]
+    fn a_file_without_the_wall_jump_numbers_gets_the_shipped_ones_and_bad_ones_are_refused() {
+        let config = TuningConfig::default();
+        let without: String = DEFAULTS
+            .lines()
+            .filter(|line| !line.contains("wall_"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(!without.contains("wall_"));
+        let older = TuningConfig::parse(&without, "player.ron").unwrap();
+        assert_eq!(older.player, config.player);
+        for (line, bad) in [
+            ("wall_slide_speed: 120.0", "wall_slide_speed: -1.0"),
+            ("wall_jump_speed_x: 260.0", "wall_jump_speed_x: 0.0"),
+            ("wall_jump_speed_y: 420.0", "wall_jump_speed_y: 2000.5"),
+            (
+                "wall_jump_lock_seconds: 0.15",
+                "wall_jump_lock_seconds: 0.6",
+            ),
+        ] {
+            let text = DEFAULTS.replace(line, bad);
+            assert_ne!(text, DEFAULTS, "{line} is in the file");
+            let error = TuningConfig::parse(&text, "player.ron").unwrap_err();
+            let name = bad.split(':').next().unwrap();
+            assert!(error.contains(&format!("player.{name}")), "{error}");
+        }
     }
 
     #[test]

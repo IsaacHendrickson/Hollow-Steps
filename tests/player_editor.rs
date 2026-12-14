@@ -176,6 +176,23 @@ fn a_held_jump_must_end_and_stay_under_the_height_limit() {
 }
 
 #[test]
+fn a_held_wall_kick_that_rises_too_high_is_a_problem_naming_its_fields() {
+    let mut draft = PlayerDraft::default();
+    draft.set_field(Field::WallJumpSpeedY, 1_500.0).unwrap();
+    let problems = draft.problems(&[]);
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert!(problems[0].message.contains("a held wall kick would rise"));
+    for field in [
+        Field::WallJumpSpeedY,
+        Field::Gravity,
+        Field::HeldJumpGravityMultiplier,
+    ] {
+        assert!(draft.problem_for(field, &[]).is_some(), "{field:?}");
+    }
+    assert!(draft.validate(&[]).is_err());
+}
+
+#[test]
 fn a_held_double_jump_that_rises_too_high_is_a_problem_naming_its_fields() {
     let mut draft = PlayerDraft::default();
     assert!(

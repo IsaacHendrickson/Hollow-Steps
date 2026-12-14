@@ -27,7 +27,9 @@ pub use gate::{
     GateCheck,
 };
 pub use replay::{replay, replay_until, Arrival, Target, Verdict};
-pub use script::{dash, jump, run_left, run_right, wait, Heading, Lack, Loadout, PathScript};
+pub use script::{
+    dash, jump, run_left, run_right, wait, wall_kick, Heading, Lack, Loadout, PathScript,
+};
 pub use sweep::{sweep, sweep_reaches, Found, Member, Sweep, Variant, MAX_SCRIPTS};
 
 use hollow_steps::editor::RoomLayout;

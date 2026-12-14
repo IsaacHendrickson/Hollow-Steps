@@ -6,7 +6,7 @@ use crate::tuning_panel::TuningPanel;
 
 const TALL: f32 = 1_800.0;
 /// Frames egui needs to size the scrolling list before every row is drawn.
-const SETTLE_FRAMES: usize = 16;
+const SETTLE_FRAMES: usize = 18;
 
 fn drawn_text(output: &egui::FullOutput) -> String {
     fn collect(shape: &egui::epaint::Shape, out: &mut String) {

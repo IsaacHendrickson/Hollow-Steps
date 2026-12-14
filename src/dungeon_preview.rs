@@ -150,7 +150,7 @@ impl PlanView {
             input.name = name.clone();
             inputs.push(input);
             for placed in &room.layout.items {
-                if matches!(placed.item, Item::Key(_) | Item::Dash | Item::DoubleJump) {
+                if matches!(placed.item, Item::Key(_)) || placed.item.grants().is_some() {
                     pickups.push(Pickup {
                         what: placed.item.name().to_owned(),
                         room: name.clone(),

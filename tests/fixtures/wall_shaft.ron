@@ -1,0 +1,16 @@
+// A tall shaft only Wall Jump climbs (tests/wall_jump_shaft.rs). Not a shipped room.
+// The shaft is 160 px wide (x 240..400). The ledge out of it is 600 px above the floor, on the
+// right; the left wall goes on higher.
+(
+    bounds: (0.0, 0.0, 640.0, 1200.0),
+    floor_y: 1200.0,
+    spawn: (320.0, 1176.0),
+    terrain: [
+        (200.0, 200.0, 40.0, 1000.0),
+        (400.0, 600.0, 240.0, 600.0),
+    ],
+    items: [],
+    exits: [
+        (edge: Right, offset: 504.0, length: 96.0, target_room: First, spawn: (320.0, 1176.0)),
+    ],
+)
