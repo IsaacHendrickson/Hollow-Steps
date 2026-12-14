@@ -238,3 +238,5 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - A boss in a non-Boss piece (a mini-boss) is out of play at tier 0; checked in `tests/shipped_content.rs`; see `docs/boss-architecture.md`
 - Gate sweep: a family of jump scripts proves a gate holds at max move speed buffs, or is not covered; `tests/support/path/sweep.rs`; `tests/gate_sweep.rs`
 - Gates at max buffs: every gate of the shipped pieces checked by the sweep at maximum move speed; `tests/shipped_content/gates_at_max_buffs.rs`
+- `generator.loops` adds two-way links between far rooms, never past a lock or gate; 0 leaves plans as before; `tests/dungeon_loops.rs`
+- A generated run's loop is walked both ways and drawn two-way on the map and preview; `generate_tests/loop_tests.rs`

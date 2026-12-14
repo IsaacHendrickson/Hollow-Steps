@@ -1,11 +1,13 @@
 //! Growing the tree of rooms for one attempt: the spine from the Start piece to the Boss piece,
-//! the locked links, the rooms that make room for keys and abilities, and the side branches.
+//! the locked links, the rooms that make room for keys and abilities, the side branches, and last
+//! the loops.
 //!
 //! Everything random is drawn from `Ctx::rng` streams, so an attempt is a pure function of the
 //! seed and its number. Where a step has no choice left it gives up with a sentence, and the
 //! attempt ends (the next one draws again).
 use super::attempt::Ctx;
 use super::demand::{assign, demands, Placed};
+use super::loops;
 use super::pool::Port;
 use super::side_locks;
 use super::tree::Tree;
@@ -13,7 +15,7 @@ use crate::particles::Rng;
 use crate::piece::PieceRole;
 use crate::room_name::room_title;
 
-/// A finished tree with its locks and where each key and ability lies.
+/// A finished tree (with its loops), its locks and where each key and ability lies.
 pub(super) struct Grown {
     pub tree: Tree,
     /// The rooms behind the locked links, in number order: lock `i + 1` is on the link into
@@ -319,6 +321,8 @@ pub(super) fn grow(ctx: &Ctx) -> Result<Grown, Vec<String>> {
             .map(|demand| format!("no slot is left for {}", wanted[demand].want.describe()))
             .collect::<Vec<_>>()
     })?;
+    // Last, so that a loop changes nothing that was decided above.
+    loops::add(ctx, &mut tree, &locks)?;
     Ok(Grown {
         tree,
         locks,

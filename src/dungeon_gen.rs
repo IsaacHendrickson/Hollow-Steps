@@ -7,7 +7,7 @@
 //! attempt mirrors each piece with `mirror_percent`, grows a tree (a spine from the Start piece
 //! to the Boss piece, then side branches), pairs the exits, locks some links (on the spine, or
 //! with `side_lock_percent` into a side branch), puts keys and the abilities the gates need in
-//! slots, and builds the rooms. It succeeds when
+//! slots, adds up to `loops` extra links, and builds the rooms. It succeeds when
 //! `dungeon_check::check` of the plan's catalog is empty; otherwise the next attempt draws again.
 //! The same inputs always give the same plan, whatever order the pieces came in.
 //!
@@ -15,6 +15,7 @@
 //! - `tree`: the rooms as they are added and the links between them.
 //! - `grow`: the spine, the locks, rooms for what needs a slot, the side branches.
 //! - `side_locks`: moving drawn locks off the spine to guard side branches.
+//! - `loops`: the extra links that make the tree a graph with ways round.
 //! - `demand`: what the slots must hold, where each may go, and the matching that fills them.
 //! - `charms`: the charms that lie in Charm slots, which never gate anything.
 //! - `build`: the rooms as they play, and the hub aimed at the start room.
@@ -31,6 +32,7 @@ mod charms;
 mod demand;
 mod error;
 mod grow;
+mod loops;
 mod plan;
 mod pool;
 mod side_locks;
@@ -199,11 +201,33 @@ fn check_pool(
     if !some_ports_pair(pool, rules.mirror_percent) {
         return Err(GenError::NoPairablePorts);
     }
+    // A loop takes a spare exit at each end: one more than joins its room to the dungeon. A run
+    // has one Start piece, and Boss pieces and pieces with gates take no loop.
+    let spare = |piece: usize| {
+        let layout = &pool.pieces[piece].layout;
+        let exits = layout.exits.len().saturating_sub(1);
+        if layout.gates.is_empty() {
+            exits
+        } else {
+            0
+        }
+    };
+    let starts = pool.with_role(PieceRole::Start).into_iter().map(spare);
+    let others = pool.with_role(PieceRole::Middle).into_iter().map(spare);
+    let spare_exits = starts.max().unwrap_or(0) + others.sum::<usize>();
+    let (loops_min, loops_max) = rules.loops.bounds();
+    if 2 * loops_min > spare_exits {
+        return Err(GenError::NotEnoughSpareExits {
+            need: loops_min,
+            have: spare_exits,
+        });
+    }
     Ok(Limits {
         spine: (spine_min.max(keys_min + 1), spine_top),
         rooms: (rooms_min, rooms_max.min(capacity)),
         keys: (keys_min, keys_max.min(key_slots)),
         charms: (charms.0, charms.1.min(charm_slots)),
+        loops: (loops_min, loops_max),
     })
 }
 

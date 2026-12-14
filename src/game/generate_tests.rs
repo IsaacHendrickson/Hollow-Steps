@@ -12,6 +12,7 @@ use crate::run::{RunOutcome, RunPhase};
 
 mod charm_tests;
 mod fixture;
+mod loop_tests;
 mod more_tests;
 mod side_lock_tests;
 

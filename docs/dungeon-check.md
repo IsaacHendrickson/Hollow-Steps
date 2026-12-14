@@ -27,6 +27,11 @@ room), a held key opens every lock of its number, a gate opens when every abilit
 held; repeat until nothing changes. This is optimistic: it holds everything it ever found, so a room it
 cannot reach is really unreachable.
 
+Nothing here assumes the rooms form a tree. A loop (`docs/dungeon-gen.md`, "Loops and one-way
+drops") is two more exits: the walk marks each node once, the trap search remembers each state and
+the map places each room once. The checker does not say whether a loop goes around a lock or a
+gate (that only adds reach); the generator forbids it itself.
+
 ## Problems, in the order reported
 
 | Problem | Meaning |

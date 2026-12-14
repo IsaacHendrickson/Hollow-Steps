@@ -19,6 +19,8 @@ pub const MIN_SPINE: i32 = 2;
 pub const MAX_KEYS: i32 = 8;
 /// The most charms a generated run may hand out (a room holds at most 8 slots).
 pub const MAX_CHARMS: i32 = 8;
+/// The most loops (links beyond the tree) a generated run may have.
+pub const MAX_LOOPS: i32 = 4;
 /// How many times the generator may start over before it gives up.
 pub const MIN_ATTEMPTS: i32 = 1;
 pub const MAX_ATTEMPTS: i32 = 10_000;
@@ -33,7 +35,8 @@ pub struct CountRange {
 
 impl CountRange {
     /// Both ends from `low` to `high`, and `min` not above `max`. `field` names the range in the
-    /// error (`rooms`, `spine`, `keys`, `charms`).
+    /// error (`rooms`, `spine`, `keys`, `charms`,
+    /// `loops`).
     fn check(&self, field: &str, low: i32, high: i32) -> Result<(), String> {
         for (end, value) in [("min", self.min), ("max", self.max)] {
             if !(low..=high).contains(&value) {
@@ -79,6 +82,9 @@ pub struct GeneratorRules {
     /// Charm slots it has and the charms it is given (`generate_with_charms`); with no charms
     /// given it counts as 0 to 0. Left out of a file it is 0 to 0.
     pub charms: CountRange,
+    /// Extra two-way links that make loops: 0 to `MAX_LOOPS`. Up to the number drawn are added,
+    /// as many as the rooms allow. Left out of a file it is 0 to 0.
+    pub loops: CountRange,
     /// Chance, in percent, that a piece is placed mirrored: a finite number from 0 to 100.
     pub mirror_percent: f32,
     /// Chance, in percent, that a drawn lock is put on a side-branch link instead of the spine,
@@ -98,6 +104,7 @@ impl Default for GeneratorRules {
             spine: CountRange { min: 4, max: 7 },
             keys: CountRange { min: 0, max: 2 },
             charms: CountRange { min: 0, max: 0 },
+            loops: CountRange { min: 0, max: 0 },
             mirror_percent: 50.0,
             side_lock_percent: 0.0,
             attempts: 200,
@@ -119,6 +126,7 @@ impl GeneratorRules {
         }
         self.keys.check("keys", 0, MAX_KEYS)?;
         self.charms.check("charms", 0, MAX_CHARMS)?;
+        self.loops.check("loops", 0, MAX_LOOPS)?;
         for (field, percent) in [
             ("mirror_percent", self.mirror_percent),
             ("side_lock_percent", self.side_lock_percent),

@@ -1,5 +1,6 @@
 //! The dungeon as it is built: rooms in the order they were added, each with one link per exit
-//! of its piece (or none yet). A link is two-way; the plan is a tree.
+//! of its piece (or none yet). A link is two-way. Rooms added with `attach` make a tree (each has
+//! a parent); `join` then adds loops, which change no room's parent.
 
 /// What an exit of a node is joined to: the other node and its exit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,6 +21,8 @@ pub(super) struct Tree {
     pub nodes: Vec<Node>,
     /// The main path, start first and boss last once it is built.
     pub spine: Vec<usize>,
+    /// The links that are not part of the tree, as the two rooms of each.
+    pub loops: Vec<(usize, usize)>,
 }
 
 impl Tree {
@@ -32,6 +35,7 @@ impl Tree {
                 links: vec![None; exits],
             }],
             spine: vec![0],
+            loops: Vec::new(),
         }
     }
 
@@ -61,6 +65,35 @@ impl Tree {
             to_exit: exit,
         });
         node
+    }
+
+    /// Joins two free exits of two rooms already there: a loop.
+    pub fn join(&mut self, a: usize, a_exit: usize, b: usize, b_exit: usize) {
+        self.nodes[a].links[a_exit] = Some(Link {
+            to: b,
+            to_exit: b_exit,
+        });
+        self.nodes[b].links[b_exit] = Some(Link {
+            to: a,
+            to_exit: a_exit,
+        });
+        self.loops.push((a, b));
+    }
+
+    /// How many links of the tree lie between two rooms.
+    pub fn distance(&self, a: usize, b: usize) -> usize {
+        let to_start = |mut node: usize| {
+            let mut path = vec![node];
+            while let Some(parent) = self.nodes[node].parent {
+                path.push(parent);
+                node = parent;
+            }
+            path
+        };
+        let (a, b) = (to_start(a), to_start(b));
+        let both = a.iter().rev().zip(b.iter().rev());
+        let shared = both.take_while(|(x, y)| x == y).count();
+        a.len() + b.len() - 2 * shared
     }
 
     /// Takes back the last room added (never the start).
