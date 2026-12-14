@@ -414,3 +414,14 @@ fn a_very_long_step_keeps_the_kick_speed_only_for_the_lock() {
     assert!(sliding.velocity().y <= SLIDE);
     assert!(sliding.position().y <= 100.0 + SLIDE * 2.0 + 0.01);
 }
+
+#[test]
+fn the_pickup_grants_the_wall_jump_and_a_run_ending_takes_it_away() {
+    let mut player = airborne(FLUSH, 200.0);
+    assert!(player.abilities().has(Ability::WallJump));
+    player.reset_for_run();
+    assert!(!player.abilities().has(Ability::WallJump));
+    player.place_at(Vec2::new(FLUSH, 200.0), BOUNDS);
+    step(&mut player, &wall(), press(1.0));
+    assert_eq!(jumps(&mut player), 0, "no kick in the next run");
+}

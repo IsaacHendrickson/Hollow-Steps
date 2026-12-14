@@ -427,12 +427,13 @@ fn max_mana_never_goes_below_zero_and_the_starting_mana_follows_it() {
 
 /// Charms and upgrades share these effect kinds (an upgrade's effect is an `Effect`, and its
 /// maximum is summed into `MaxTotals`). None of them touches a jump number: the reach envelope
-/// (`crate::reach`) measures the jump and the air jump of Double Jump from the base numbers, and
-/// `PlayerConfig::double_jump_speed` is meant to be changed only in `player.ron`.
+/// (`crate::reach`) measures the jump, the air jump of Double Jump and the kick of Wall Jump from
+/// the base numbers, and `PlayerConfig::double_jump_speed` and the `wall_` numbers are meant to be
+/// changed only in `player.ron`.
 ///
 /// This match has no wildcard on purpose: a jump effect, or any new kind, stops it compiling,
-/// and whoever adds it has to decide here what it does to `jump_speed` and `double_jump_speed`
-/// and how the reach measure (`Interval`) accounts for it.
+/// and whoever adds it has to decide here what it does to `jump_speed`, `double_jump_speed` and
+/// the `wall_` numbers, and how the reach measure (`Interval`) accounts for it.
 fn changes_no_jump_number(effect: Effect) -> bool {
     match effect {
         Effect::MaxHealth(_) | Effect::MoveSpeedPercent(_) | Effect::SwordDamage(_) => true,
@@ -442,6 +443,16 @@ fn changes_no_jump_number(effect: Effect) -> bool {
         | Effect::InvincibilityPercent(_)
         | Effect::MaxMana(_) => true,
     }
+}
+
+/// The four numbers of Wall Jump.
+fn wall_numbers(config: crate::player::PlayerConfig) -> [f32; 4] {
+    [
+        config.wall_slide_speed,
+        config.wall_jump_speed_x,
+        config.wall_jump_speed_y,
+        config.wall_jump_lock_seconds,
+    ]
 }
 
 #[test]
@@ -468,6 +479,11 @@ fn no_charm_or_upgrade_effect_changes_a_jump_number() {
                 "{effect:?}"
             );
             assert_eq!(result.player.gravity, base.player.gravity, "{effect:?}");
+            assert_eq!(
+                wall_numbers(result.player),
+                wall_numbers(base.player),
+                "{effect:?}"
+            );
         }
     }
     // The upgrades' maximum is added up by these kinds and no other; a new field fails here.
@@ -745,6 +761,7 @@ fn the_newer_effects_touch_no_movement_number() {
             let (new, old) = (result.player, base.player);
             assert_eq!(new.jump_speed, old.jump_speed, "{effect:?}");
             assert_eq!(new.double_jump_speed, old.double_jump_speed, "{effect:?}");
+            assert_eq!(wall_numbers(new), wall_numbers(old), "{effect:?}");
             assert_eq!(new.move_speed, old.move_speed, "{effect:?}");
             assert_eq!(new.dash_speed, old.dash_speed, "{effect:?}");
             assert_eq!(new.dash_duration, old.dash_duration, "{effect:?}");

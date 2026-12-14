@@ -37,6 +37,11 @@ fn adds(ability: Ability) -> (bool, bool) {
     }
 }
 
+/// False for an ability the envelope claims nothing for.
+pub(super) fn measured(ability: Ability) -> bool {
+    adds(ability) != (false, false)
+}
+
 /// What the player adjusts to make the ability reach further (for the hint in a message).
 fn lever(ability: Ability) -> &'static str {
     match ability {
@@ -106,7 +111,7 @@ impl Interval {
         Ability::ALL
             .iter()
             .copied()
-            .filter(|ability| self.problems(*ability).is_empty())
+            .filter(|ability| measured(*ability) && self.problems(*ability).is_empty())
             .collect()
     }
 

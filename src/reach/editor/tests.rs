@@ -89,7 +89,7 @@ fn the_double_jump_outline_is_as_tall_as_a_double_jump_and_as_wide_as_its_distan
 fn an_outline_is_drawn_for_each_ability_something_can_need_in_the_order_of_the_abilities() {
     let found = outlines(ORIGIN, BODY, &with_a_double_jump());
     let drawn: Vec<Ability> = found.with.iter().map(|(ability, _)| *ability).collect();
-    assert_eq!(drawn, Ability::ALL);
+    assert_eq!(drawn, [Ability::Dash, Ability::DoubleJump]);
 }
 
 #[test]

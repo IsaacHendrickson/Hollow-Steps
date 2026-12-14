@@ -1,4 +1,5 @@
 //! The reach line the Player panel and F4 show after a save that changed the numbers behind it.
+use super::span::measured;
 use super::Interval;
 use crate::ability::Ability;
 
@@ -29,6 +30,7 @@ pub fn line(interval: &Interval) -> String {
     parts.extend(
         Ability::ALL
             .iter()
+            .filter(|ability| measured(**ability))
             .map(|ability| format!("{} {}", phrase(*ability), interval.figures(*ability))),
     );
     format!("{}; run Check dungeon", parts.join(", "))

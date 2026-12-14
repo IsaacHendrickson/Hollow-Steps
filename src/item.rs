@@ -31,6 +31,7 @@ impl Item {
         Self::AmberShard,
         Self::Dash,
         Self::DoubleJump,
+        Self::WallJump,
         Self::Key(1),
         Self::Key(2),
         Self::Key(3),
@@ -180,7 +181,10 @@ mod tests {
         assert_eq!(Item::DoubleJump.check(), Ok(()));
         // Every item that grants an ability grants a different one.
         let granted: Vec<_> = Item::ALL.iter().filter_map(|item| item.grants()).collect();
-        assert_eq!(granted, [Ability::Dash, Ability::DoubleJump]);
+        assert_eq!(
+            granted,
+            [Ability::Dash, Ability::DoubleJump, Ability::WallJump]
+        );
         // The pickup kind as a room file writes it.
         assert_eq!(ron::to_string(&Item::DoubleJump).unwrap(), "DoubleJump");
         assert_eq!(

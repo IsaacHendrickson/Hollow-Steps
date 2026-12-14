@@ -1,10 +1,10 @@
-//! Abilities: things the player can do once they have found them (Dash, Double Jump). They are
-//! run state: a run starts without any and loses them when it ends (`Player::reset_for_run`).
+//! Abilities: things the player can do once they have found them (Dash, Double Jump, Wall
+//! Jump). They are run state: a run starts without any and loses them when it ends (`Player::reset_for_run`).
 //!
 //! The game never checks an ability at a door. A room's geometry is what needs one (a gap too
 //! wide to jump, a ledge too high); a key is different, because a locked exit refuses entry
-//! (`crate::exit_lock`). `Item::Dash` and `Item::DoubleJump` stay the pickup kinds in room files,
-//! and picking one up grants its ability (`Item::grants`).
+//! (`crate::exit_lock`). `Item::Dash`, `Item::DoubleJump` and `Item::WallJump` are the pickup
+//! kinds in room files, and picking one up grants its ability (`Item::grants`).
 
 use serde::{Deserialize, Serialize};
 
@@ -21,7 +21,7 @@ pub enum Ability {
 
 impl Ability {
     /// Every ability, so lists built from it (the editor's, later) grow by themselves.
-    pub const ALL: &'static [Self] = &[Self::Dash, Self::DoubleJump];
+    pub const ALL: &'static [Self] = &[Self::Dash, Self::DoubleJump, Self::WallJump];
 
     pub fn name(self) -> &'static str {
         match self {
