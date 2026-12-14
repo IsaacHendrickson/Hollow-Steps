@@ -126,6 +126,39 @@ one or two, and at 40 in 334 with charms; mean attempts stay 2.5 and 3.9, the sa
 shipped pool is poorer in slots: of seeds 0 to 999, 63 get a side lock at 40 and 165 at 100. More
 Charm slots in dead ends raise that.
 
+## Loops and one-way drops
+
+A tree has no shortcut and no second way home. Three kinds of extra link were compared. All three
+keep the tree and add to it, so nothing that could be reached stops being reachable.
+
+| | (a) Loop | (b) Drop | (c) Locked shortcut |
+| --- | --- | --- | --- |
+| What it is | a two-way link between two rooms at least three tree links apart | a Bottom exit into a room nearer the start, which keeps no exit back | a loop locked at its near end, open from the far end |
+| Rule 3 (ports) | unchanged: the two free exits must pair | the lower room's **Top exit** is removed once the arrival beside it is placed | unchanged |
+| Rule 4 (unpaired) | unchanged | also removes that Top exit and the gates naming it | unchanged |
+| Rule 7 (shape) | "a tree, plus up to `loops` links" | "a tree, plus up to `drops` one-way links" | as (a) |
+| Checker | handles it as it is | handles one-way exits; **misses** a key stranded above a drop | handles the lock; no "opens from behind" exists |
+| Piece author | a spare exit that pairs; no gate in the piece | a Bottom exit above, a spare Top port below (`docs/pieces.md`) | as (a) |
+| New `GenError` | `loops.min is N but ...` (below) | `drops.min is N but ...` | none beyond the key ones |
+
+**(a) The checker takes a loop unchanged.** Its walk marks each `(room, entrance)` once, the trap
+search remembers each state, and the map places a room once. What it cannot say is that a loop
+made a lock or a gate pointless: walking around one is only more reach to it. So the generator
+forbids that itself: both ends of a loop lie behind the same locked doors and gated crossings.
+
+**(b)** The port that must be walled is the lower room's Top exit; walling the upper room's Bottom
+exit would remove the drop itself. The checker's trap rule only reports a state with **no** exit,
+and its key walk holds everything it ever found. A drop that replaced a tree link could strand a
+key above it unreported, so a drop must be an extra link: the way walked before stays open. It
+must also never land behind a lock or gate that the room it leaves is not behind.
+
+**(c)** A lock opens only with its key, from the locked side. From the far end the player walks
+through without one and the near side stays shut, so it is not a shortcut opened from behind. That
+needs a new kind of lock in the game.
+
+**Decision.** Build (a). (b) is the next step and is **not built**: it needs pieces with Top and
+Bottom ports, and the shipped pool has none. (c) is not built.
+
 ## How to read a `GenError`
 
 The first group is refused before any attempt, because no seed could build from the pool or rules.
