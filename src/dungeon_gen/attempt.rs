@@ -34,6 +34,8 @@ pub(super) struct Inputs<'a> {
     pub pool: &'a Pool,
     pub limits: &'a Limits,
     pub mirror_percent: f32,
+    /// Chance, in percent, that a drawn lock moves to a side link.
+    pub side_lock_percent: f32,
     /// The ids of the charms that may lie in a run: sorted, each once.
     pub charm_ids: &'a [String],
     pub hub: &'a (RoomId, RoomLayout),
@@ -47,6 +49,7 @@ pub(super) struct Ctx<'a> {
     pub oriented: Vec<Oriented>,
     pub limits: &'a Limits,
     pub charm_ids: &'a [String],
+    pub side_lock_percent: f32,
     pub seed: u64,
     pub attempt: u32,
 }
@@ -81,6 +84,7 @@ pub(super) fn run(inputs: &Inputs, number: u32) -> Result<DungeonPlan, Vec<Strin
         oriented,
         limits: inputs.limits,
         charm_ids: inputs.charm_ids,
+        side_lock_percent: inputs.side_lock_percent,
         seed: inputs.seed,
         attempt: number,
     };

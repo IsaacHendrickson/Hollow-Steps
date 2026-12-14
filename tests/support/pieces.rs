@@ -315,6 +315,7 @@ pub fn rules() -> GeneratorRules {
         keys: CountRange { min: 0, max: 3 },
         charms: CountRange { min: 0, max: 0 },
         mirror_percent: 50.0,
+        side_lock_percent: 0.0,
         attempts: 100,
     }
 }

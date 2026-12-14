@@ -191,6 +191,8 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Dungeon generator: `generate(pieces, hub, config, rules, seed)` makes a `DungeonPlan` the checker passes; `src/dungeon_gen.rs`; `tests/dungeon_generator.rs`
 - Generator rules 1-11 checked on every plan, `GenError` for a pool that cannot work; `tests/support/plan_rules.rs`, `pieces.rs`; `docs/dungeon-gen.md`
 - `generate_with_charms` lays distinct charms in Charm slots (not the hub), `charms.min` kept; `src/dungeon_gen/charms.rs`; `tests/dungeon_charms.rs`
+- `side_lock_percent` locks side branches that hold a key or charm; 0 leaves plans as before; `dungeon_gen/side_locks.rs`; `tests/dungeon_side_locks.rs`
+- A side door shows its `Key N` in Preview and on the map, refuses without it, leads to a reward; `generate_tests/side_lock_tests.rs`
 - No charm ids or `charms` 0 to 0: `generate` makes the same plan as before; `NotEnoughCharmSlots` says so; `tests/dungeon_charms.rs`
 - A run can play a generated dungeon: the hub plus a plan's rooms, built from the piece files; `src/game/generate_link.rs`; `world_load/generated.rs`
 - A generated run lays the charms not owned at the start; found once, owned, gone with the run; `world_load/generated.rs`; `generate_tests/charm_tests.rs`

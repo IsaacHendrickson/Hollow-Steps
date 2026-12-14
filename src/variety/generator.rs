@@ -81,6 +81,9 @@ pub struct GeneratorRules {
     pub charms: CountRange,
     /// Chance, in percent, that a piece is placed mirrored: a finite number from 0 to 100.
     pub mirror_percent: f32,
+    /// Chance, in percent, that a drawn lock is put on a side-branch link instead of the spine,
+    /// when a branch qualifies: a finite number from 0 to 100. Left out of a file it is 0.
+    pub side_lock_percent: f32,
     /// How many tries the generator gets before it reports failure: `MIN_ATTEMPTS` to
     /// `MAX_ATTEMPTS`.
     pub attempts: i32,
@@ -96,6 +99,7 @@ impl Default for GeneratorRules {
             keys: CountRange { min: 0, max: 2 },
             charms: CountRange { min: 0, max: 0 },
             mirror_percent: 50.0,
+            side_lock_percent: 0.0,
             attempts: 200,
         }
     }
@@ -115,11 +119,15 @@ impl GeneratorRules {
         }
         self.keys.check("keys", 0, MAX_KEYS)?;
         self.charms.check("charms", 0, MAX_CHARMS)?;
-        let percent = self.mirror_percent;
-        if !percent.is_finite() || !(0.0..=MAX_PERCENT).contains(&percent) {
-            return Err(format!(
-                "generator.mirror_percent must be a number from 0 to 100, not {percent}"
-            ));
+        for (field, percent) in [
+            ("mirror_percent", self.mirror_percent),
+            ("side_lock_percent", self.side_lock_percent),
+        ] {
+            if !percent.is_finite() || !(0.0..=MAX_PERCENT).contains(&percent) {
+                return Err(format!(
+                    "generator.{field} must be a number from 0 to 100, not {percent}"
+                ));
+            }
         }
         if !(MIN_ATTEMPTS..=MAX_ATTEMPTS).contains(&self.attempts) {
             return Err(format!(

@@ -133,6 +133,23 @@ impl Tree {
         inside
     }
 
+    /// The place on the spine of `node`, or of the spine room its branch hangs from.
+    pub fn hangs_at(&self, mut node: usize) -> usize {
+        loop {
+            if let Some(place) = self.spine.iter().position(|room| *room == node) {
+                return place;
+            }
+            match self.nodes[node].parent {
+                Some(parent) => node = parent,
+                None => return 0,
+            }
+        }
+    }
+
+    pub fn on_spine(&self, node: usize) -> bool {
+        self.spine.contains(&node)
+    }
+
     /// The last room of the spine: the newest while the spine grows, the boss room once it is
     /// built.
     pub fn boss(&self) -> usize {

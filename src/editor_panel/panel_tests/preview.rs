@@ -64,6 +64,7 @@ fn rules(keys: i32) -> GeneratorRules {
         },
         charms: CountRange { min: 0, max: 0 },
         mirror_percent: 0.0,
+        side_lock_percent: 0.0,
         attempts: 100,
     }
 }
@@ -440,4 +441,58 @@ fn an_exit_with_no_lock_has_no_tag() {
     let tag: Option<egui::Rect> =
         ctx.data(|data| data.get_temp(egui::Id::new(("map lock", START, MIDDLE))));
     assert_eq!(tag, None);
+}
+
+// ---- a lock on a side branch -----------------------------------------------------------------
+
+#[test]
+fn a_side_lock_is_numbered_on_the_way_into_the_branch_and_nowhere_else() {
+    const SIDE: RoomId = RoomId::Custom(4);
+    let mut game = editor();
+    let editor = game.editor_mut().unwrap();
+    with_pool(editor, 1);
+    // A second port on the Start piece, and a dead end with a Charm slot to hang on it. The
+    // Start piece holds the only Key slot.
+    let start = editor
+        .rooms
+        .iter_mut()
+        .find(|(id, _)| *id == START)
+        .unwrap();
+    let slots = start.1.slots.clone();
+    start.1 = layout("Gate Hall", Some("Start"), &["Left", "Right"], false);
+    start.1.slots = slots;
+    let mut side = layout("Reliquary", Some("Middle"), &["Right"], false);
+    side.slots = ron::from_str("[(position: (300.0, 440.0), kind: Charm)]").unwrap();
+    editor.rooms.retain(|(id, _)| *id != SIDE);
+    editor.rooms.push((SIDE, side));
+    let file = "(charms: [(id: \"ward\", name: \"Ward Charm\", description: \"x\", \
+                mana_cost: 5.0, effect: MaxHealth(5), color: (1, 2, 3, 255), \
+                owned_at_start: false)])";
+    let catalog = hollow_steps::charms::CharmCatalog::from_ron(file, 100.0).unwrap();
+    editor.charms = hollow_steps::charm_editor::CharmDraft::from_catalog(&catalog);
+    editor.generator = GeneratorRules {
+        rooms: CountRange { min: 4, max: 4 },
+        charms: CountRange { min: 1, max: 1 },
+        side_lock_percent: 100.0,
+        ..rules(1)
+    };
+
+    let mut state = EditorUi::default();
+    let ctx = laid_out(editor, &mut state);
+    open(&ctx, editor, &mut state);
+    let shown = text(&ctx, editor, &mut state);
+
+    assert!(shown.contains("Key 1 in Gate Hall"), "{shown}");
+    assert!(shown.contains("Ward Charm in Reliquary"), "{shown}");
+    let tag = |from, to| -> Option<egui::Rect> {
+        ctx.data(|data| data.get_temp(egui::Id::new(("map lock", from, to))))
+    };
+    assert!(tag(RoomId::First, SIDE).is_some(), "the side door");
+    for (from, to) in [
+        (SIDE, RoomId::First),
+        (RoomId::First, MIDDLE),
+        (MIDDLE, RoomId::Boss),
+    ] {
+        assert_eq!(tag(from, to), None, "{from:?} to {to:?}");
+    }
 }

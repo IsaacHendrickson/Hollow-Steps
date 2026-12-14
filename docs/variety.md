@@ -334,6 +334,11 @@ with no `assets/variety.ron`) and a file with no `generator` section keep it off
 F4's Never play the fixed First, Second, Boss rooms. `tests/shipped_content.rs` pins that the
 shipped files make Auto generate and Never play the fixed dungeon.
 
+**Side locks.** `generator.side_lock_percent` (0 to 100, 0 when left out; the shipped file says
+`40.0`, the embedded `data/variety.ron` `0.0`) is the chance that a drawn lock shuts a side branch
+instead of the main path (`docs/dungeon-gen.md`, "Locks on side branches"). It moves locks and keys
+only, so a seed keeps its rooms and charms at any value.
+
 **F4 row.** The "Run (debug)" section has "Generate next run" with three radio buttons: **Auto**
 (the rules decide: `generator.enabled` on and a Start and a Boss piece in the pool), **Never** (the
 fixed dungeon) and **Always** (generate, or fail with the reason). The choice is

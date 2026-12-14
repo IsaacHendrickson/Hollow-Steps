@@ -5,14 +5,16 @@
 //! `generate(pieces, hub, config, rules, seed)` sorts the pieces by id, refuses a pool or rules
 //! that no seed could build from (`GenError`), then makes up to `rules.attempts` attempts. An
 //! attempt mirrors each piece with `mirror_percent`, grows a tree (a spine from the Start piece
-//! to the Boss piece, then side branches), pairs the exits, locks some spine links, puts keys
-//! and the abilities the gates need in slots, and builds the rooms. It succeeds when
+//! to the Boss piece, then side branches), pairs the exits, locks some links (on the spine, or
+//! with `side_lock_percent` into a side branch), puts keys and the abilities the gates need in
+//! slots, and builds the rooms. It succeeds when
 //! `dungeon_check::check` of the plan's catalog is empty; otherwise the next attempt draws again.
 //! The same inputs always give the same plan, whatever order the pieces came in.
 //!
 //! - `pool`: the sorted pool and each piece as one attempt places it.
 //! - `tree`: the rooms as they are added and the links between them.
 //! - `grow`: the spine, the locks, rooms for what needs a slot, the side branches.
+//! - `side_locks`: moving drawn locks off the spine to guard side branches.
 //! - `demand`: what the slots must hold, where each may go, and the matching that fills them.
 //! - `charms`: the charms that lie in Charm slots, which never gate anything.
 //! - `build`: the rooms as they play, and the hub aimed at the start room.
@@ -31,6 +33,7 @@ mod error;
 mod grow;
 mod plan;
 mod pool;
+mod side_locks;
 mod tree;
 
 pub use error::GenError;
@@ -76,6 +79,7 @@ pub fn generate_with_charms(
         pool: &pool,
         limits: &limits,
         mirror_percent: rules.mirror_percent,
+        side_lock_percent: rules.side_lock_percent,
         charm_ids: &ids,
         hub,
         config,

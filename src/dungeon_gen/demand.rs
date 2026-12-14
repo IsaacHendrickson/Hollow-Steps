@@ -1,7 +1,8 @@
 //! What has to be placed in slots, where each thing may go, and one way to place them all.
 //!
-//! A **key** `i` may lie in any room on the start side of lock `i`: every room but the ones
-//! behind that lock (rooms behind earlier locks are fine, their keys come first). An **ability**
+//! A **key** `i` may lie in any room on the start side of lock `i` and of every later lock: every
+//! room but the ones behind those (rooms behind earlier locks are fine, their keys come first).
+//! A lock is named by the room behind it: the link into that room from its parent. An **ability**
 //! a gate needs may lie in any room the player reaches from the start without crossing a lock or
 //! a gate: a zone with nothing in front of it, so no ability waits on a key or on another
 //! ability. The boss room's slots are never used. Placing is a matching: each thing in its own
@@ -58,14 +59,6 @@ pub(super) struct Placed {
     pub slot: usize,
 }
 
-/// Whether the spine link `link` (between spine rooms `link` and `link + 1`) is locked.
-fn is_locked(tree: &Tree, locks: &[usize], from: usize, to: usize) -> bool {
-    tree.spine
-        .windows(2)
-        .enumerate()
-        .any(|(link, pair)| locks.contains(&link) && pair[0] == from && pair[1] == to)
-}
-
 /// The abilities the gates of the rooms in the tree need, those that survive pairing: a gate on
 /// an exit that is joined, from the spawn or from a port that is joined.
 fn gates_needing(ctx: &Ctx, tree: &Tree) -> u8 {
@@ -98,7 +91,7 @@ fn lies_in_a_piece(ctx: &Ctx, tree: &Tree, ability: Ability) -> bool {
 }
 
 /// The rooms reached from the start without crossing a lock or a gate. Going down from `room`
-/// through its exit `exit` is stopped by a lock on that spine link, or by a gate of `room` that
+/// through its exit `exit` is stopped by a lock on that link, or by a gate of `room` that
 /// goes from the exit leading up to that exit.
 fn free_zone(ctx: &Ctx, tree: &Tree, locks: &[usize]) -> Vec<bool> {
     let mut zone = vec![false; tree.len()];
@@ -113,7 +106,7 @@ fn free_zone(ctx: &Ctx, tree: &Tree, locks: &[usize]) -> Vec<bool> {
                     gate.from == Entry::Port(up) && gate.exit == Some(exit) && gate.needs != 0
                 })
             });
-            if zone[child] || gated || is_locked(tree, locks, room, child) {
+            if zone[child] || gated || locks.contains(&child) {
                 continue;
             }
             zone[child] = true;
@@ -124,15 +117,21 @@ fn free_zone(ctx: &Ctx, tree: &Tree, locks: &[usize]) -> Vec<bool> {
 }
 
 /// Everything to place for this tree: each key, then each ability a gate needs that no piece
-/// already holds. `locks` are the spine links that are locked, in order: lock `i + 1` is on
-/// link `locks[i]`.
+/// already holds. `locks` are the rooms behind the locked links, in number order: lock `i + 1`
+/// is on the link into `locks[i]`.
 pub(super) fn demands(ctx: &Ctx, tree: &Tree, locks: &[usize]) -> Vec<Demand> {
     let mut found = Vec::new();
-    for (index, link) in locks.iter().enumerate() {
-        let behind = tree.subtree(tree.spine[link + 1]);
+    for index in 0..locks.len() {
+        // Open before lock `index + 1`: behind neither it nor any later lock.
+        let mut region = vec![true; tree.len()];
+        for &lock in &locks[index..] {
+            for (room, behind) in tree.subtree(lock).into_iter().enumerate() {
+                region[room] &= !behind;
+            }
+        }
         found.push(Demand {
             want: Want::Key(u8::try_from(index + 1).unwrap_or(u8::MAX)),
-            region: behind.iter().map(|inside| !inside).collect(),
+            region,
         });
     }
     let needed = gates_needing(ctx, tree);
