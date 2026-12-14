@@ -69,6 +69,7 @@ pub mod hud_layout;
 pub mod item;
 pub mod keybinds;
 pub mod mirror;
+pub mod moving;
 pub mod notice;
 pub mod particles;
 pub mod pause_menu;

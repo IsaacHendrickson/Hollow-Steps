@@ -566,6 +566,7 @@ mod dash_tests;
 #[cfg(test)]
 mod event_tests;
 mod inventory;
+mod ride;
 mod run_reset;
 #[cfg(test)]
 mod strike_tests;
