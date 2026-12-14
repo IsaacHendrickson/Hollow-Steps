@@ -120,6 +120,9 @@ pub fn mirror_layout(layout: &RoomLayout) -> RoomLayout {
     for barrier in &mut room.barriers {
         barrier.rect = axis.rect(barrier.rect);
     }
+    for crumble in &mut room.crumbles {
+        crumble.rect = axis.rect(crumble.rect);
+    }
     for item in &mut room.items {
         item.position = axis.point(item.position);
     }

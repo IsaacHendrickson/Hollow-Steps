@@ -32,7 +32,7 @@ type Numbers = (f32, f32, f32, f32);
 
 /// `rect` resized to `width` by `height`, keeping its center line and its bottom edge, so a
 /// piece standing on the floor grows upward from it (like a hazard).
-fn resized((x, y, w, h): Numbers, width: f32, height: f32) -> Numbers {
+pub(crate) fn resized((x, y, w, h): Numbers, width: f32, height: f32) -> Numbers {
     (x + (w - width) / 2.0, y + h - height, width, height)
 }
 
@@ -173,8 +173,12 @@ impl RoomDraft {
     }
 
     /// The text the canvas writes on a piece's marker: a wall's hits, or the number of a switch
-    /// and of the barrier it opens (the same text, so a pair can be matched by eye).
+    /// and of the barrier it opens (the same text, so a pair can be matched by eye), or a
+    /// crumbling platform's two times (`editor_crumble`).
     pub fn marker_label(&self, selection: Selection) -> Option<String> {
+        if let Selection::Crumble(i) = selection {
+            return self.crumble_label(i);
+        }
         let fields = self.piece_fields(selection)?;
         Some(match selection {
             Selection::Breakable(_) if fields.number == 1 => "1 hit".into(),

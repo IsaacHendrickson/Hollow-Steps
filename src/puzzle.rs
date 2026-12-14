@@ -1,4 +1,5 @@
-//! Puzzle pieces of a room: breakable walls, switches and barriers. Here: how a room file stores
+//! Puzzle pieces of a room: breakable walls, switches and barriers, and the live crumbling
+//! platforms of `crumble`, which collide the same way. Here: how a room file stores
 //! them (`BreakablePlacement`, `SwitchPlacement`, `BarrierPlacement`, in `RoomLayout`'s
 //! `breakables`, `switches` and `barriers`), how the layout checks them, the live pieces of a
 //! room being played (`RoomPuzzles`), what a nail swing does to them and which of them are solid.
@@ -10,9 +11,10 @@
 //! player collides with `RoomPuzzles::collision`: the terrain plus the pieces still standing.
 use std::borrow::Cow;
 
-use macroquad::math::Rect;
+use macroquad::math::{Rect, Vec2};
 use serde::{Deserialize, Serialize};
 
+use crate::crumble::{Crumble, CrumblePlacement, RoomCrumbles};
 use crate::editor::RoomLayout;
 use crate::terrain::Terrain;
 
@@ -149,6 +151,7 @@ pub struct RoomPuzzles {
     breakables: Vec<Breakable>,
     switches: Vec<Switch>,
     barriers: Vec<Barrier>,
+    crumbles: RoomCrumbles,
 }
 
 impl RoomPuzzles {
@@ -182,6 +185,7 @@ impl RoomPuzzles {
                     switch: piece.switch,
                 })
                 .collect(),
+            crumbles: RoomCrumbles::from_placements(&layout.crumbles),
         }
     }
 
@@ -229,6 +233,24 @@ impl RoomPuzzles {
             .collect()
     }
 
+    pub fn crumbles(&self) -> &[Crumble] {
+        self.crumbles.pieces()
+    }
+
+    pub fn crumble_placements(&self) -> Vec<CrumblePlacement> {
+        self.crumbles.placements()
+    }
+
+    /// `RoomCrumbles::tick`: one tick of the crumbling platforms, after the player has moved.
+    pub fn tick_crumbles(&mut self, delta_seconds: f32, center: Vec2, size: Vec2) {
+        self.crumbles.tick(delta_seconds, center, size);
+    }
+
+    /// Every crumbling platform solid and ready again.
+    pub fn reset_crumbles(&mut self) {
+        self.crumbles.reset();
+    }
+
     /// The barrier has gone away: a switch with its number is on.
     pub fn is_open(&self, barrier: &Barrier) -> bool {
         self.switches
@@ -236,7 +258,8 @@ impl RoomPuzzles {
             .any(|switch| switch.id == barrier.switch && switch.on)
     }
 
-    /// The pieces that block the player now: walls not yet broken, barriers whose switch is off.
+    /// The pieces that block the player now: walls not yet broken, barriers whose switch is off,
+    /// crumbling platforms that have not gone.
     pub fn standing_solids(&self) -> impl Iterator<Item = Rect> + '_ {
         let walls = self
             .breakables
@@ -248,7 +271,7 @@ impl RoomPuzzles {
             .iter()
             .filter(|barrier| !self.is_open(barrier))
             .map(|barrier| barrier.rect);
-        walls.chain(barriers)
+        walls.chain(barriers).chain(self.crumbles.standing())
     }
 
     /// What the player collides with: `terrain` and the pieces still standing. Borrows `terrain`
@@ -306,7 +329,12 @@ impl RoomPuzzles {
 
 /// Checks the rectangle of piece `index` of a kind called `label`: finite, at least the minimum
 /// size, fully inside `room`.
-fn check_rect(label: &str, index: usize, rect: Numbers, room: Rect) -> Result<(), String> {
+pub(crate) fn check_rect(
+    label: &str,
+    index: usize,
+    rect: Numbers,
+    room: Rect,
+) -> Result<(), String> {
     let (x, y, w, h) = rect;
     if ![x, y, w, h, x + w, y + h].iter().all(|n| n.is_finite()) {
         return Err(format!("{label} {index} must have finite numbers"));
@@ -380,13 +408,17 @@ impl RoomLayout {
     /// land inside a piece of this room.
     pub(crate) fn validate_arrival(&self, arrival: (f32, f32)) -> Result<(), String> {
         let body = body_at(arrival);
-        let lists: [(&str, Vec<Rect>); 3] = [
+        let lists: [(&str, Vec<Rect>); 4] = [
             (
                 "breakable wall",
                 self.breakables.iter().map(|p| p.rect()).collect(),
             ),
             ("switch", self.switches.iter().map(|p| p.rect()).collect()),
             ("barrier", self.barriers.iter().map(|p| p.rect()).collect()),
+            (
+                "crumbling platform",
+                self.crumbles.iter().map(|p| p.rect()).collect(),
+            ),
         ];
         for (label, rects) in lists {
             if let Some(index) = rects.iter().position(|rect| overlaps(*rect, body)) {
@@ -398,11 +430,13 @@ impl RoomLayout {
         Ok(())
     }
 
-    /// Takes every puzzle piece out of the layout (a new room starts without its template's).
+    /// Takes every puzzle piece and crumbling platform out of the layout (a new room starts
+    /// without its template's).
     pub(crate) fn clear_puzzles(&mut self) {
         self.breakables.clear();
         self.switches.clear();
         self.barriers.clear();
+        self.crumbles.clear();
     }
 }
 

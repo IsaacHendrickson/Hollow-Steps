@@ -75,6 +75,9 @@ pub struct RoomLayout {
     pub switches: Vec<crate::puzzle::SwitchPlacement>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub barriers: Vec<crate::puzzle::BarrierPlacement>,
+    /// Crumbling platforms (`crate::crumble`); absent in older room files.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub crumbles: Vec<crate::crumble::CrumblePlacement>,
     /// Parallax background layers, back to front; absent in older room files.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub background: Vec<crate::background::BackgroundLayer>,
@@ -123,6 +126,7 @@ impl RoomLayout {
             breakables: room.puzzles.breakable_placements(),
             switches: room.puzzles.switch_placements(),
             barriers: room.puzzles.barrier_placements(),
+            crumbles: room.puzzles.crumble_placements(),
             background: room.background.clone(),
             terrain_style: room.terrain_style.clone(),
             gates: room.gates.clone(),
@@ -189,6 +193,7 @@ impl RoomLayout {
         Terrain::validate(&self.terrain, self.rect())?;
         self.validate_hazards()?;
         self.validate_puzzles()?;
+        self.validate_crumbles()?;
         crate::background::validate(&self.background)?;
         self.terrain_style.validate()?;
         let terrain = Terrain::from_tuples(&self.terrain);

@@ -7,6 +7,7 @@
 //!
 //! `dungeon(false)` is the same dungeon made bad on purpose: no key and no Dash anywhere.
 use crate::ability::Ability;
+use crate::crumble::CrumblePlacement;
 use crate::editor::{ExitPlacement, ItemPlacement, RoomLayout};
 use crate::exit_arrival::arrival_next_to;
 use crate::gates::{Entrance, ExitRef, Gate};
@@ -140,6 +141,11 @@ pub(crate) fn layouts(good: bool) -> Vec<(RoomId, RoomLayout)> {
     second.barriers = vec![BarrierPlacement {
         rect: (600.0, 300.0, 24.0, 100.0),
         switch: 1,
+    }];
+    second.crumbles = vec![CrumblePlacement {
+        rect: (500.0, 320.0, 48.0, 16.0),
+        delay_seconds: 0.5,
+        respawn_seconds: 3.0,
     }];
     // From the start room's right exit, the locked exit also needs the Dash.
     let from_start = Entrance::Arrival {

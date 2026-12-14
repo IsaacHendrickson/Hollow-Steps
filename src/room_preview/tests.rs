@@ -351,6 +351,26 @@ fn puzzle_pieces_coins_charms_and_slots_are_drawn_and_listed() {
 }
 
 #[test]
+fn a_crumbling_platform_has_its_own_mark_legend_and_table_line() {
+    let mut layout = room();
+    layout.crumbles = vec![ron::from_str(
+        "(rect: (32.0, 64.0, 48.0, 16.0), delay_seconds: 0.5, respawn_seconds: 3.0)",
+    )
+    .unwrap()];
+    let scene = Scene::new(layout);
+    let picture = rows(&scene, 16.0);
+    assert_eq!(&picture[4][2..5], ":::");
+    let text = render(&scene, &ruler(), 16.0);
+    for word in [
+        ":  crumbling platform",
+        "crumble",
+        "gone 0.5 s after a stand, back 3 s later",
+    ] {
+        assert!(text.contains(word), "{word}\n{text}");
+    }
+}
+
+#[test]
 fn the_more_important_mark_wins_a_shared_cell_and_the_table_keeps_both() {
     let mut layout = room();
     layout.terrain = vec![(0.0, 128.0, 160.0, 32.0)];

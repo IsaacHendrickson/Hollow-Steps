@@ -115,6 +115,7 @@ mod vitals_link;
 #[cfg(test)]
 mod vitals_tests;
 mod world_charms;
+mod world_crumbles;
 mod world_doors;
 mod world_items;
 mod world_load;
@@ -393,6 +394,7 @@ impl GameState {
         let editor = EditorSession::open(&self.assets, room, &self.rooms)?;
         self.current = index;
         self.player.place_at(room.spawn, room.world_bounds());
+        self.reset_crumbles();
         self.editor = Some(editor);
         self.attach_player_draft();
         self.attach_catalog_drafts();
@@ -434,14 +436,8 @@ impl GameState {
         let index = self.current;
         let enemy_tuning = self.tuning().enemy;
         let tier_scale = self.tiers.layer.scale;
-        let bounds = self.rooms[index].world_bounds();
         let player_input = self.input_for_player(input);
-        // The player is blocked by the terrain and by the puzzle pieces still standing.
-        let collision = self.rooms[index]
-            .puzzles
-            .collision(&self.rooms[index].terrain);
-        self.player
-            .update_with_terrain(player_input, delta_seconds, bounds, &collision);
+        self.move_player(player_input, delta_seconds);
         self.update_vitals(input, delta_seconds);
         let feet = self.player.position() + Vec2::new(0.0, self.player.size().y / 2.0);
         self.events.extend_at(self.player.take_events(), feet);

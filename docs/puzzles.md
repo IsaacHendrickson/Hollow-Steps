@@ -10,7 +10,8 @@ A room can hold three kinds of piece, each a rectangle placed in the room file a
 
 Code: `src/puzzle.rs` (file form, checks, the live pieces, what a swing does), `src/game/world_puzzles.rs`
 (what a run has broken and switched on), `src/scene_puzzles.rs` (drawing), `src/editor_puzzle.rs` (editor
-edits). The shape is the one of terrain hazards, `docs/hazards.md`.
+edits). The shape is the one of terrain hazards, `docs/hazards.md`. A fourth piece, the crumbling
+platform, has its own section: "Crumbling platforms".
 
 ## Rules in play
 
@@ -101,10 +102,74 @@ Pieces may overlap each other.
 - Every change marks the room unsaved (the unsaved-changes guard asks before closing or switching rooms),
   shows in Test room (F6) before it is saved, and is written by Save.
 
+## Crumbling platforms
+
+A rectangle that is solid until the player has stood on it: then it is gone for a while, then back.
+
+Code: `src/crumble.rs` (file form, checks, the live platforms), `src/game/world_crumbles.rs` (the player's
+move and the timers, each tick), `src/scene_puzzles.rs` (drawing), `src/editor_crumble.rs` and
+`src/editor_panel/crumble_panel.rs` (editor).
+
+### The rule
+
+- It is solid and stands the player like terrain, through `RoomPuzzles::collision`.
+- The first tick the player stands on its top starts a countdown of `delay_seconds`. Jumping past it,
+  bumping its underside or touching its side does not. The countdown keeps running if the player steps off,
+  and standing on it again does not restart it. A landing that jumps away at once still counts.
+- At zero it is not solid for `respawn_seconds`, then solid again and ready to start again. It always comes
+  back.
+- It does not come back around the player: while they are in the space it takes, it waits until they are out.
+- Everything runs on the fixed step, so the same inputs give the same result.
+- The live state belongs to the room being played and is never saved. A platform is whole again when the
+  room is entered (by an exit, on returning to the hub, on opening the editor, after Save, in each Test
+  room). The run remembers nothing. Outside a run, dying respawns the player in the same room and the
+  platforms carry on by their own timers. F5 leaves them as they are.
+- Enemies ignore it, and the nail does nothing to it.
+
+### The numbers
+
+| | Range | A new one |
+| --- | --- | --- |
+| `delay_seconds` (Falls after) | 0.1 to 3.0 | 0.5 |
+| `respawn_seconds` (Back after) | 0.5 to 10.0 | 3.0 |
+| Width x height | at least 8 px | 64 x 16 |
+
+```ron
+crumbles: [
+    (rect: (240.0, 400.0, 64.0, 16.0), delay_seconds: 0.5, respawn_seconds: 3.0),
+],
+```
+
+The list is written only when it is not empty, so older room files load unchanged. Checks, with the other
+pieces': finite, at least 8 px wide and tall, inside the room, both times in range, and not overlapping the
+spawn, the arrival point of any exit that leads into the room, the floor, terrain, a breakable wall or a
+barrier. Touching is not overlapping, so a player may arrive resting on top of one. Crumbling platforms may
+overlap each other.
+
+### In the editor
+
+**Add crumbling platform** (Room tools, below Add barrier) puts one on the floor next to the spawn point.
+Each new one goes beside the last, so three presses make a row. Drag, resize (**Platform width**,
+**Platform height**), set **Falls after** and **Back after**, and delete like the other pieces; each is one
+undo step, marks the room unsaved, shows in Test room and is written by Save. The marker is sand, labelled
+with both times ("0.5/3s"). A mirrored room flips it.
+
+### Using one fairly
+
+- The way back must not need it: a player who arrives from the far side, or after it has gone, needs a route.
+- A pit under it is a drop and not a trap. Do not cover the whole pit: the platforms come back, and from
+  below they are a lid that a fallen player cannot get on top of. Leave an opening of 40 px or more (the
+  player is 32 wide) to jump out through, or give the pit its own way out.
+- Running across one 64 px platform takes about 0.44 s, so with a 0.5 s delay a row can be run.
+- The reach preview, the gate marks and the dungeon check do not see it. Prove a room that uses one with
+  path scripts, as `tests/crumble_path.rs` does on `tests/fixtures/crumble_row.ron`.
+
 ## Known limits
 
 - A switch is only ever turned on: no toggling, no timed switches, and none that opens an exit.
-- No moving or crumbling platforms; no wall that needs an ability (Dash and the like) to break.
+- No moving platforms; no wall that needs an ability (Dash and the like) to break.
+- A crumbling platform does not change the reach envelope (a piece that uses one must be proved by path
+  scripts), is not part of any gate, and has no sound or particles.
 - No pogo off a breakable wall (see above); no sound or particles; no `GameEvent`.
 - The dungeon checker (`src/dungeon_check.rs`) does not model areas inside a room, so a barrier that hides
   the way to its own switch is not caught. Use Test room to prove a room can be finished. The reach preview
@@ -114,7 +179,7 @@ Pieces may overlap each other.
   Save, or a restart, to see a changed piece.
 - No resize handles on the canvas (use the width and height fields).
 - A piece changed by the author is forgotten by a run (see "What a run remembers"), by design.
-- No piece is in the shipped rooms yet.
+- No piece is in the shipped rooms yet, and no shipped room or dungeon piece has a crumbling platform.
 
 ## Manual check
 
@@ -136,3 +201,7 @@ Pieces may overlap each other.
 9. Select the switch that the barrier uses and Delete: refused, the message names the barrier. Delete the
    barrier, then the switch.
 10. Close the editor with an unsaved piece: the Save / Discard / Cancel guard asks.
+11. Crumbles: F2, make a pit (terrain on both sides), press **Add crumbling platform** three times and drag
+    the row over it, leaving an opening of at least 40 px. Test room (F6): stand on one, and it cracks,
+    shakes and drops you. Climb out and wait: it returns. Run across the row without stopping: you make it.
+    Jump over it without landing: nothing falls. F5 mid-room keeps the layout.

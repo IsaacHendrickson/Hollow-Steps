@@ -1,4 +1,5 @@
-//! The canvas markers of the room's puzzle pieces: breakable walls, switches and barriers. Their
+//! The canvas markers of the room's puzzle pieces (breakable walls, switches and barriers) and
+//! of its crumbling platforms. Their
 //! colors differ from the hazards' magenta and from every other marker's; the panel's legend
 //! (`puzzle_panel::draw_legend`) names them.
 use hollow_steps::editor::{EditorSession, Selection};
@@ -10,8 +11,11 @@ const BREAKABLE: Color = Color::new(0.72, 0.50, 0.28, 1.0);
 const SWITCH: Color = Color::new(0.10, 0.75, 0.72, 1.0);
 /// Slate, iron bars.
 const BARRIER: Color = Color::new(0.55, 0.62, 0.78, 1.0);
+/// Sand, stone that will not hold.
+const CRUMBLE: Color = Color::new(0.87, 0.80, 0.62, 1.0);
 
-/// One marker for each wall, switch and barrier of the draft, over the piece's own rectangle.
+/// One marker for each wall, switch, barrier and crumbling platform of the draft, over the
+/// piece's own rectangle.
 pub(crate) fn markers(editor: &EditorSession) -> Vec<(Selection, Rect, Color)> {
     let layout = &editor.draft.layout;
     let walls = layout
@@ -29,5 +33,14 @@ pub(crate) fn markers(editor: &EditorSession) -> Vec<(Selection, Rect, Color)> {
         .iter()
         .enumerate()
         .map(|(i, barrier)| (Selection::Barrier(i), barrier.rect(), BARRIER));
-    walls.chain(switches).chain(barriers).collect()
+    let crumbles = layout
+        .crumbles
+        .iter()
+        .enumerate()
+        .map(|(i, crumble)| (Selection::Crumble(i), crumble.rect(), CRUMBLE));
+    walls
+        .chain(switches)
+        .chain(barriers)
+        .chain(crumbles)
+        .collect()
 }

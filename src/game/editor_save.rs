@@ -122,6 +122,7 @@ impl GameState {
         session.parked.clear();
         session.message = format!("Saved {}", session.path.display());
         self.player.place_at(self.room().spawn, self.world_bounds());
+        self.reset_crumbles();
         // The rebuilt rooms place every charm their files do; the ones already found stay gone.
         self.prune_owned_charm_placements();
         // So are the items already taken: the rebuilt rooms place every item their files do.

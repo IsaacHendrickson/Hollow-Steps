@@ -42,6 +42,13 @@ fn overlaps(a: &Rect, b: &Rect) -> bool {
         && a.bottom() > b.y + TOUCH_EPSILON
 }
 
+/// True when `body` stands on `solid`: its feet at the solid's top, over more than its edge.
+pub(crate) fn rests_on(body: &Rect, solid: &Rect) -> bool {
+    body.x < solid.right() - TOUCH_EPSILON
+        && body.right() > solid.x + TOUCH_EPSILON
+        && (body.bottom() - solid.y).abs() <= SUPPORT_EPSILON
+}
+
 fn body(center: Vec2, size: Vec2) -> Rect {
     Rect::new(
         center.x - size.x / 2.0,
@@ -102,11 +109,7 @@ impl Terrain {
         let rect = body(center, size);
         self.solids
             .iter()
-            .filter(|solid| {
-                rect.x < solid.right() - TOUCH_EPSILON
-                    && rect.right() > solid.x + TOUCH_EPSILON
-                    && (rect.bottom() - solid.y).abs() <= SUPPORT_EPSILON
-            })
+            .filter(|solid| rests_on(&rect, solid))
             .map(|solid| solid.y)
             .reduce(f32::min)
     }

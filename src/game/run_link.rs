@@ -201,6 +201,7 @@ impl GameState {
         self.current = index;
         let (spawn, bounds) = (self.room().spawn, self.world_bounds());
         self.player.respawn(spawn, bounds);
+        self.reset_crumbles();
         self.refill_vitals();
         self.run.phase = RunPhase::Hub;
         // The hub has no seed; `last_run_seed` still has the one that just ended.
@@ -328,6 +329,7 @@ impl GameState {
     fn enter_room(&mut self, target: usize, spawn: Vec2) {
         self.current = target;
         self.player.place_at(spawn, self.world_bounds());
+        self.reset_crumbles();
         self.discover_current_room();
         self.events.push(GameEvent::RoomEntered);
     }

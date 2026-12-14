@@ -74,6 +74,7 @@ under it gives x in px every ten columns. Positions are room coordinates, the nu
 | `1`-`9`, `a`-`z` | the exits in file order (a door is an exit too); the table says which is which |
 | `^` | hazard (a hazard marks every cell it touches) |
 | `%` `/` `~` | breakable wall, switch, barrier |
+| `:` | crumbling platform |
 | `$` `D` `J` `W` `K` | amber shard, Dash, Double Jump, Wall Jump and key pickups |
 | `C` `*` `S` | charm, coin, pickup slot |
 | `E` | an enemy's body |
@@ -208,6 +209,7 @@ say *not covered* when the family finds no way at all. What it covers and does n
 
 - Scripts are written by hand; nothing searches for inputs, except the sweep below. A script that passes proves a path exists; one that fails
   proves nothing alone, which is why `assert_blocked_without` needs the script to pass first.
+- Crumbling platforms are played: each tick runs their timers as the game does, so a script can stand on one and fall.
 - Enemies, projectiles, the nail, a door's Up press, switches and breakable walls are not played (walls and barriers are
   solid as the room starts). A hazard ends the replay at the touch; knockback and the second of immunity are not played.
 - The abilities are Dash, Double Jump and Wall Jump; a crossing that needs two is a script holding both.

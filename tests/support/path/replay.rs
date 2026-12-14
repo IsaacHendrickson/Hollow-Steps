@@ -1,11 +1,9 @@
 //! Replaying a script on the real `Player`, on a room's own terrain, hazards and exits.
 //!
 //! The room is a `RoomLayout`: its terrain (with the barriers and walls of its puzzles, as they
-//! stand before play), its floor and walls (`world_bounds`), its hazards and its exits. A hazard
-//! the body touches ends the replay (the player is hit). A locked exit only counts when the script
-//! holds its key.
-use std::borrow::Cow;
-
+//! stand before play, and its crumbling platforms, which run as they do in play), its floor and
+//! walls (`world_bounds`), its hazards and its exits. A hazard the body touches ends the replay
+//! (the player is hit). A locked exit only counts when the script holds its key.
 use hollow_steps::ability::Ability;
 use hollow_steps::editor::{ExitPlacement, RoomLayout};
 use hollow_steps::hazard::Hazard;
@@ -116,7 +114,7 @@ pub struct Replay {
     /// How many ticks the script has (more than the samples hold when a hazard ended it).
     pub planned: usize,
     pub body: Vec2,
-    /// The solids the player collided with, then the floor, for the trace.
+    /// The solids the player collided with at the start, then the floor, for the trace.
     pub solids: Vec<Rect>,
     pub floor: Rect,
 }
@@ -217,9 +215,9 @@ pub fn replay_until(
     script: &PathScript,
     mut stop: impl FnMut(&Sample) -> bool,
 ) -> Replay {
-    let puzzles = RoomPuzzles::from_layout(room);
+    let mut puzzles = RoomPuzzles::from_layout(room);
     let terrain = Terrain::from_tuples(&room.terrain);
-    let solid: Cow<Terrain> = puzzles.collision(&terrain);
+    let solids = puzzles.collision(&terrain).solids().to_vec();
     let hazards: Vec<Hazard> = room.hazards.iter().map(Hazard::from).collect();
     let bounds = room.world_bounds();
 
@@ -241,9 +239,13 @@ pub fn replay_until(
         grounded: player.is_grounded(),
         hazard: touched(player),
     };
-    let step = |player: &mut Player, tick: Tick| {
-        player.update_with_terrain(tick.input(), FIXED_STEP_SECONDS, bounds, &solid);
+    let mut step = |player: &mut Player, tick: Tick| {
+        {
+            let solid = puzzles.collision(&terrain);
+            player.update_with_terrain(tick.input(), FIXED_STEP_SECONDS, bounds, &solid);
+        }
         player.take_events();
+        puzzles.tick_crumbles(FIXED_STEP_SECONDS, player.position(), player.size());
     };
 
     // Settle onto whatever lies under the arrival point, as the game does on arriving.
@@ -272,7 +274,7 @@ pub fn replay_until(
         samples,
         planned: ticks.len(),
         body: size,
-        solids: solid.solids().to_vec(),
+        solids,
         floor: Rect::new(
             bounds.left,
             bounds.floor_y,
