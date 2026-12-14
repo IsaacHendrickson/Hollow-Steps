@@ -180,6 +180,7 @@ impl RoomDraft {
             Selection::Breakable(_) | Selection::Switch(_) | Selection::Barrier(_) => {
                 next.layout.move_puzzle(selection, position)?
             }
+            Selection::Crumble(i) => next.layout.move_crumble(i, position)?,
             Selection::Spawn => next.layout.spawn = position.into(),
             Selection::Exit(i) => {
                 let exit = next.layout.exits.get_mut(i).ok_or("missing exit")?;
@@ -259,6 +260,9 @@ impl RoomDraft {
                 self.layout.slots.remove(i);
             }
             s if s.is_puzzle() => self.layout.delete_puzzle(s)?,
+            Selection::Crumble(i) if i < self.layout.crumbles.len() => {
+                self.layout.crumbles.remove(i);
+            }
             Selection::Exit(i) | Selection::Destination(i) if i < self.layout.exits.len() => {
                 self.layout.exits.remove(i);
                 self.layout.drop_gates_without_exit();

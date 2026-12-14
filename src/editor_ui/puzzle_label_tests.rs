@@ -133,3 +133,22 @@ fn deleting_a_piece_removes_its_marker_and_label() {
     assert_eq!(written(editor), []);
     assert!(marker_of(editor, Selection::Breakable(0)).is_none());
 }
+
+#[test]
+fn a_crumbling_platform_has_its_own_marker_and_says_its_times() {
+    let mut game = editing();
+    let editor = game.editor_mut().unwrap();
+    editor.draft.add_crumble().unwrap();
+    editor.draft.add_breakable().unwrap();
+
+    let rect = editor.draft.layout.crumbles[0].rect();
+    let (marker, color) = marker_of(editor, Selection::Crumble(0)).expect("a marker");
+    assert_eq!(marker, rect);
+    assert!(editor_markers(editor, None, None)
+        .iter()
+        .all(|(selection, _, other)| *selection == Selection::Crumble(0) || *other != color));
+    assert!(written(editor).contains(&PuzzleLabel {
+        text: "0.5/3s".into(),
+        marker: rect,
+    }));
+}

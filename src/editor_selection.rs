@@ -17,6 +17,8 @@ pub enum Selection {
     Breakable(usize),
     Switch(usize),
     Barrier(usize),
+    /// A crumbling platform of the room (`RoomLayout::crumbles`), moved by its center.
+    Crumble(usize),
     PatrolLeft(usize),
     PatrolRight(usize),
     Spawn,

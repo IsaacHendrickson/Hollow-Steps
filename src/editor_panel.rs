@@ -9,6 +9,7 @@ mod behavior;
 pub(crate) mod body_visual;
 mod boss;
 mod canvas_tools;
+mod crumble_panel;
 mod death_field;
 mod door_panel;
 mod dungeon_panel;

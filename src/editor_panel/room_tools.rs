@@ -5,9 +5,9 @@ use super::widgets::{
     panel_button, panel_combo, panel_input, panel_label, searchable_list, section,
 };
 use super::{
-    canvas_tools, door_panel, dungeon_panel, flippable_field, gate_panel, hazard_panel,
-    history_panel, lock_panel, look_panel, map_panel, min_tier_field, piece_panel, puzzle_panel,
-    reach_panel, tool_panel,
+    canvas_tools, crumble_panel, door_panel, dungeon_panel, flippable_field, gate_panel,
+    hazard_panel, history_panel, lock_panel, look_panel, map_panel, min_tier_field, piece_panel,
+    puzzle_panel, reach_panel, tool_panel,
 };
 use super::{EditorSession, EditorUi, Selection};
 use egui_macroquad::egui;
@@ -105,6 +105,7 @@ pub(super) fn draw_room_tools(
         }
         min_tier_field::draw_min_tier(ui, editor, state);
         puzzle_panel::draw_puzzle_controls(ui, editor, state);
+        crumble_panel::draw_crumble_controls(ui, editor, state);
         if let Some(Selection::Exit(i) | Selection::Destination(i)) = state.selected {
             if let Some(leads_to) = editor.exit_leads_to(i) {
                 panel_label(ui, &format!("Leads to {leads_to}"));
@@ -154,6 +155,7 @@ pub(super) fn draw_room_tools(
         panel_label(ui, "Orange: door (Up to enter)");
         panel_label(ui, "Magenta: hazard (hurts, knocks back)");
         puzzle_panel::draw_legend(ui, editor);
+        crumble_panel::draw_legend(ui, editor);
         panel_label(ui, "Purple: arrival spawn");
     });
     piece_panel::draw_piece_section(ui, editor, state);

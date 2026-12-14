@@ -33,6 +33,7 @@ pub mod dungeon_map;
 pub mod dungeon_preview;
 pub mod editor;
 pub mod editor_charms;
+pub mod editor_crumble;
 pub mod editor_draft;
 pub mod editor_files;
 pub mod editor_guard;
