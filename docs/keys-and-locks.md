@@ -2,7 +2,7 @@
 
 Two kinds of progress live only for the length of a run and are lost when it ends:
 
-- **Abilities** (`src/ability.rs`): what the player can do. Today only `Ability::Dash`.
+- **Abilities** (`src/ability.rs`): what the player can do: Dash, Double Jump and Wall Jump.
 - **Keys** (`Item::Key(1..=8)`): items that open exits locked by the same number.
 
 ## Two ways to gate a room
@@ -15,11 +15,12 @@ Two kinds of progress live only for the length of a run and are lost when it end
 
 ## Abilities
 
-`AbilitySet` (`has`, `grant`, `clear`) is held by the `Player`; the dash reads
-`abilities.has(Ability::Dash)`, not the item list. `Item::grants()` says which ability a pickup
-gives (`Dash` gives `Ability::Dash`; the shard and keys give none). `Player::collect_item` pushes
+`AbilitySet` (`has`, `grant`, `clear`) is held by the `Player`; each move reads `abilities.has`
+(the dash `Ability::Dash`, say), not the item list. `Item::grants()` says which ability a pickup
+gives (`Dash`, `DoubleJump` and `WallJump` give theirs; the shard and keys give none). `Player::collect_item` pushes
 the item as before and also grants. `reset_for_run` clears the abilities with the collected
-items, so a new run starts without the Dash and finds it again where it lies.
+items, so a new run starts without any and finds them again where they lie. What each does:
+`docs/reach.md`.
 
 ## Keys and locks
 
@@ -90,7 +91,6 @@ The Dash still works after picking it up.
 
 ## Known limits
 
-- More abilities (wall jump, double jump) are not added; the Dash is the only one.
 - A gate that needs an ability is marked and checked by the tools, not enforced (`docs/gates.md`).
 - Keys are used up; there are no kept keys and no key list in the inventory.
 - The "Up: enter" prompt still shows over a locked door.

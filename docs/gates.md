@@ -1,7 +1,7 @@
 # Gates: marking what a crossing needs
 
 A key blocks entry and the game enforces it (`docs/keys-and-locks.md`). An ability (Dash, Double
-Jump) is different: **the game never checks it.** A room's geometry needs it (a gap too wide to jump, a
+Jump, Wall Jump) is different: **the game never checks it.** A room's geometry needs it (a gap too wide to jump, a
 ledge too high) and the author *marks* the crossing so the tools know. The mark is a claim that
 nothing enforces: play never reads it. Only the dungeon checker (`src/dungeon_check.rs`) and the
 room editor use it. The reach envelope (`src/reach.rs`) is how the editor helps the author size
@@ -19,8 +19,9 @@ gates: [
 ],
 ```
 
-The ability names in a file are `Dash` and `DoubleJump`; the editor and the checker's sentences call
-them "Dash" and "Double Jump". A gate that needs both is `needs: [Dash, DoubleJump]`.
+The ability names in a file are `Dash`, `DoubleJump` and `WallJump`; the editor and the checker's
+sentences call them "Dash", "Double Jump" and "Wall Jump". A gate that needs two is
+`needs: [Dash, DoubleJump]`.
 
 - **Directed.** Going from X to Y is its own fact. Y to X is free unless a gate says otherwise
   (falling into a pit needs nothing, climbing out may need Dash).
@@ -58,16 +59,25 @@ gates that come from it orphaned (a known limit; Link... again and tick the boxe
 
 ## The abilities a gate can name
 
-Each ability is granted by its own pickup (`Item::Dash`, `Item::DoubleJump`) and the checker holds
-them separately: a Dash does not open a gate that needs the Double Jump, nor the other way round. A
-gate that needs both opens only when both lie before it, and the checker's sentence names only what
+Each ability is granted by its own pickup (`Item::Dash`, `Item::DoubleJump`, `Item::WallJump`) and
+the checker holds them separately: a Dash does not open a gate that needs the Double Jump, nor any
+other way round. A
+gate that needs two opens only when both lie before it, and the checker's sentence names only what
 is missing ("needs Double Jump, which cannot be picked up before it"; when neither can be had,
 "needs Dash and Double Jump, ..."). A trap names what the player holds there ("with Dash, no exit can
 be taken").
 
 What each is for decides what the reach preview checks (`docs/reach.md`): a Dash crosses a gap longer
-than a jump; a Double Jump crosses a longer gap and reaches a higher ledge. Pick the ability whose
-interval the crossing falls in.
+than a jump; a Double Jump crosses a longer gap and reaches a higher ledge; a Wall Jump reaches a
+higher ledge beside a wall. Pick the ability whose interval the crossing falls in.
+
+**Wall Jump** (what it does and its numbers: `docs/reach.md`) is built as an ability: its pickup, the
+gate checkbox, the checker and the generator. A generated run places it only when a piece's gate asks
+for it, and no shipped piece does yet. The envelope covers a ledge beside a wall (a jump and one
+kick, 287 px at the shipped tuning) and the widest shaft (262 px). It does not cover that one wall
+alone can be climbed to any height, or that a kick may get past a gate marked for another ability
+(a ledge gate marked Double Jump beside a wall, say). Mark and test such a crossing with that in
+mind.
 
 ## Validation
 
@@ -121,7 +131,8 @@ gates are printed (`cargo test gates_at_max_buffs -- --nocapture`), with a contr
 everything at maximum buffs to show the family can solve the crossing at that speed.
 
 What it does not cover: a family is evidence, not proof (another input might cross); the full
-input-searching bot is still a later task. One jump, one second key: a second hop, a pogo, a climb out
+input-searching bot is still a later task. **It has no wall-kick script**: none turns round off a
+wall, so a crossing that needs a chain of kicks comes out *not covered*. One jump, one second key: a second hop, a pogo, a climb out
 of a pit and a route through another room are not tried, nor enemies, projectiles, switches or
 walls that break. Only maximum move speed is tried, because no other buff changes a jump. The sweep
 without `lack` holds no ability at all, since the claim is about the jump with no ability

@@ -9,8 +9,8 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Terrain hazards: touch hurts and throws the player away from the side touched, up from the top; `src/hazard.rs`; `tests/hazards.rs`, manual
 - Hazard looks: Spikes, Lava or Thorns, facing any side, own color; spike rows along walls; `src/hazard_look.rs`; `src/hazard_look/tests.rs`, manual
 - Terrain look (drawing only): procedural draw list for solids and boundary, presets, per-room style; `src/terrain_style.rs`; `tests/terrain_style.rs`, manual
-- Reach envelope: jump height, longest gap with no ability, Dash, Double Jump, on the real physics; per-ability interval; `src/reach.rs`; `src/reach/tests.rs`
-- Gates: mark what an entrance to an exit needs (Dash, Double Jump); editor panel; orphans; `src/gates.rs`; `src/dungeon_check/tests/double_jump.rs`
+- Reach envelope: jump height and gap with no ability, Dash, Double Jump, Wall Jump, on real physics; per-ability interval; `src/reach.rs`; `src/reach/tests.rs`
+- Gates: mark what an entrance to an exit needs (Dash, Double Jump, Wall Jump); editor panel; orphans; `src/gates.rs`; `src/dungeon_check/tests/double_jump.rs`
 - Check dungeon: unreachable rooms, unopenable locks, unobtainable abilities, traps; editor button; `src/dungeon_check.rs`; `tests/shipped_content.rs`
 - Dungeon map data: room `map_cell` (-64..64) or placement by exits; conflicts, one-way links, key numbers; `src/dungeon_map.rs`; `src/dungeon_map/tests.rs`
 - Map discovery: rooms seen this run, cleared as a run starts or ends, kept by Save, none in a test room; `src/game/map_link.rs`; `src/game/map_tests.rs`
@@ -41,6 +41,7 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Sound hooks: `data/audio.ron` maps events to sound names and volumes, missing files skipped; `src/sound.rs`; `src/sound/tests.rs`, manual
 - Collectible Dash (facing, duration, cooldown, one air dash); `src/item.rs`, `src/player.rs`; `tests/items.rs`
 - Collectible Double Jump: one air jump, refilled on landing; tuned in Player panel and F4; `src/player/air_jump.rs`; `src/player/air_jump_tests.rs`
+- Collectible Wall Jump: slide down a wall, kick off it; four numbers in Player panel and F4; `src/player/wall_jump.rs`; `src/player/wall_jump_tests.rs`
 - Player health, invincibility, respawn; `src/health.rs`; `tests/enemies.rs`
 - Health and damage scale: values are ten times the old whole hit (`HIT_DAMAGE` 10, `MAX_HEALTH` 50), stored as `u16`; `src/health.rs`; `tests/damage_scale.rs`
 - Player vitals: trailing health bar, regain on sword hits, mana from kills, hold-to-heal; `data/vitals.ron`; `src/vitals.rs`; `src/vitals/tests.rs`, manual
