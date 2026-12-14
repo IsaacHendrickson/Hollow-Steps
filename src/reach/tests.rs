@@ -212,6 +212,8 @@ fn an_interval_with_equal_distances_is_not_usable() {
         dash_jump_distance: 200.0,
         double_jump_height: 100.0,
         double_jump_distance: 200.0,
+        wall_kick_height: 0.0,
+        wall_kick_distance: 0.0,
     };
     let interval = Interval {
         without: reach,
@@ -231,6 +233,8 @@ fn needs_dash_is_longer_than_the_jump_and_up_to_the_dash_jump() {
             dash_jump_distance: 250.0,
             double_jump_height: 100.0,
             double_jump_distance: 180.0,
+            wall_kick_height: 0.0,
+            wall_kick_distance: 0.0,
         },
         with: Reach {
             jump_height: 100.0,
@@ -238,6 +242,8 @@ fn needs_dash_is_longer_than_the_jump_and_up_to_the_dash_jump() {
             dash_jump_distance: 300.0,
             double_jump_height: 100.0,
             double_jump_distance: 160.0,
+            wall_kick_height: 0.0,
+            wall_kick_distance: 0.0,
         },
     };
     assert!(interval.usable());
@@ -352,3 +358,4 @@ fn the_slowest_allowed_walk_still_measures() {
 }
 
 mod double_jump;
+mod wall_jump;

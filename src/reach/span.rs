@@ -32,14 +32,10 @@ fn adds(ability: Ability) -> (bool, bool) {
     match ability {
         Ability::Dash => (true, false),
         Ability::DoubleJump => (true, true),
-        // Not measured yet, so nothing is claimed for it.
-        Ability::WallJump => (false, false),
+        // A kick is for height. A gap is only crossed by kicking where a wall stands, so no gap
+        // is promised to need it.
+        Ability::WallJump => (false, true),
     }
-}
-
-/// False for an ability the envelope claims nothing for.
-pub(super) fn measured(ability: Ability) -> bool {
-    adds(ability) != (false, false)
 }
 
 /// What the player adjusts to make the ability reach further (for the hint in a message).
@@ -57,7 +53,7 @@ impl Interval {
         let high = match ability {
             Ability::Dash => self.with.dash_jump_distance,
             Ability::DoubleJump => self.with.double_jump_distance,
-            Ability::WallJump => self.with.jump_distance,
+            Ability::WallJump => self.with.wall_kick_distance,
         };
         Span {
             low: self.without.jump_distance,
@@ -71,7 +67,8 @@ impl Interval {
         let high = match ability {
             Ability::Dash => self.with.jump_height,
             Ability::DoubleJump => self.with.double_jump_height,
-            Ability::WallJump => self.with.jump_height,
+            // A standing jump beside a wall, then one kick at its top.
+            Ability::WallJump => self.with.jump_height + self.with.wall_kick_height,
         };
         Span {
             low: self.without.jump_height,
@@ -111,20 +108,19 @@ impl Interval {
         Ability::ALL
             .iter()
             .copied()
-            .filter(|ability| measured(*ability) && self.problems(*ability).is_empty())
+            .filter(|ability| self.problems(*ability).is_empty())
             .collect()
     }
 
     /// How far and how high a jump with `ability` goes, in whole pixels, as the preview and the
     /// reach line say it: `296 px` for an ability that adds only distance, `270 px high / 240 px
-    /// far` for one that adds height too.
+    /// far` for one that adds height.
     pub fn figures(&self, ability: Ability) -> String {
         let far = self.gap(ability).high;
         let high = self.height(ability).high;
         match adds(ability) {
             (_, false) => format!("{far:.0} px"),
-            (false, true) => format!("{high:.0} px high"),
-            (true, true) => format!("{high:.0} px high / {far:.0} px far"),
+            (_, true) => format!("{high:.0} px high / {far:.0} px far"),
         }
     }
 

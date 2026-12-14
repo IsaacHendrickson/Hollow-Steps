@@ -8,6 +8,8 @@ fn interval(without_distance: f32, with_dash: f32) -> Interval {
         dash_jump_distance,
         double_jump_height: 250.0,
         double_jump_distance: jump_distance + 100.0,
+        wall_kick_height: 90.0,
+        wall_kick_distance: 220.0,
     };
     Interval {
         without: reach(without_distance, without_distance + 10.0),
@@ -19,7 +21,8 @@ fn interval(without_distance: f32, with_dash: f32) -> Interval {
 fn the_line_names_every_ability_in_whole_pixels_and_says_what_to_run() {
     assert_eq!(
         line(&interval(183.4, 296.2)),
-        "jump 183 px, dash jump 296 px, double jump 250 px high / 263 px far; run Check dungeon"
+        "jump 183 px, dash jump 296 px, double jump 250 px high / 263 px far, wall jump 250 px high \
+         / 220 px far; run Check dungeon"
     );
 }
 
@@ -30,7 +33,8 @@ fn the_line_reads_as_the_example_in_the_docs() {
     numbers.with.double_jump_distance = 240.2;
     assert_eq!(
         line(&numbers),
-        "jump 183 px, dash jump 296 px, double jump 270 px high / 240 px far; run Check dungeon"
+        "jump 183 px, dash jump 296 px, double jump 270 px high / 240 px far, wall jump 250 px high \
+         / 220 px far; run Check dungeon"
     );
 }
 

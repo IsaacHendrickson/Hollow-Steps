@@ -102,6 +102,11 @@ fn numbers_that_leave_no_gap_for_the_dash_say_why_in_red_text_instead() {
             .unwrap();
         editor.charms.set_effect_amount(charm, 200.0).unwrap();
     }
+    // The buffs do not touch a wall kick's height, so take its rise away too.
+    editor
+        .player
+        .set_field(hollow_steps::tuning::Field::WallJumpSpeedY, 1.0)
+        .unwrap();
     let mut state = EditorUi::default();
     state.checks.reach = true;
 
@@ -126,6 +131,8 @@ fn interval(dash_far: f32, double_far: f32, double_high: f32) -> Interval {
             dash_jump_distance: 210.0,
             double_jump_height: 200.0,
             double_jump_distance: 220.0,
+            wall_kick_height: 0.0,
+            wall_kick_distance: 0.0,
         },
         with: Reach {
             jump_height: 160.0,
@@ -133,6 +140,9 @@ fn interval(dash_far: f32, double_far: f32, double_high: f32) -> Interval {
             dash_jump_distance: dash_far,
             double_jump_height: double_high,
             double_jump_distance: double_far,
+            // Nothing when the double jump adds nothing, so a test can leave no ability usable.
+            wall_kick_height: (double_high - 160.0).max(0.0),
+            wall_kick_distance: double_far,
         },
     }
 }

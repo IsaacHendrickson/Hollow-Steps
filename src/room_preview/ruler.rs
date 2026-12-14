@@ -81,6 +81,13 @@ impl Ruler {
                 ),
             ));
         }
+        rows.push((
+            "one wall kick (far: widest shaft)".to_owned(),
+            reach(
+                self.interval.with.wall_kick_distance,
+                self.interval.with.wall_kick_height,
+            ),
+        ));
         let width = rows.iter().map(|(name, _)| name.len()).max().unwrap_or(0);
         let mut lines = vec![format!(
             "Ruler: player {:.0} x {:.0} px ({:.1} x {:.1} cells)",

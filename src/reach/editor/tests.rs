@@ -11,6 +11,8 @@ fn interval() -> Interval {
         dash_jump_distance,
         double_jump_height: jump_height,
         double_jump_distance: jump_distance,
+        wall_kick_height: 0.0,
+        wall_kick_distance: 0.0,
     };
     Interval {
         without: reach(160.0, 200.0, 330.0),
@@ -87,9 +89,12 @@ fn the_double_jump_outline_is_as_tall_as_a_double_jump_and_as_wide_as_its_distan
 
 #[test]
 fn an_outline_is_drawn_for_each_ability_something_can_need_in_the_order_of_the_abilities() {
-    let found = outlines(ORIGIN, BODY, &with_a_double_jump());
+    let mut all = with_a_double_jump();
+    all.with.wall_kick_height = 120.0;
+    all.with.wall_kick_distance = 220.0;
+    let found = outlines(ORIGIN, BODY, &all);
     let drawn: Vec<Ability> = found.with.iter().map(|(ability, _)| *ability).collect();
-    assert_eq!(drawn, [Ability::Dash, Ability::DoubleJump]);
+    assert_eq!(drawn, Ability::ALL);
 }
 
 #[test]
