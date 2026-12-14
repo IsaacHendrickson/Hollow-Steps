@@ -11,7 +11,8 @@ A room can hold three kinds of piece, each a rectangle placed in the room file a
 Code: `src/puzzle.rs` (file form, checks, the live pieces, what a swing does), `src/game/world_puzzles.rs`
 (what a run has broken and switched on), `src/scene_puzzles.rs` (drawing), `src/editor_puzzle.rs` (editor
 edits). The shape is the one of terrain hazards, `docs/hazards.md`. A fourth piece, the crumbling
-platform, has its own section: "Crumbling platforms".
+platform, has its own section: "Crumbling platforms". So does a fifth, the moving platform: "Moving
+platforms".
 
 ## Rules in play
 
@@ -164,10 +165,94 @@ with both times ("0.5/3s"). A mirrored room flips it.
 - The reach preview, the gate marks and the dungeon check do not see it. Prove a room that uses one with
   path scripts, as `tests/crumble_path.rs` does on `tests/fixtures/crumble_row.ron`.
 
+## Moving platforms
+
+A solid rectangle that goes back and forth along a straight path and carries the player.
+
+Code: `src/moving.rs` (file form, checks, the live platforms, carrying and pushing), `src/player/ride.rs`
+(what that does to the player), `src/scene_puzzles.rs` (drawing), `src/editor_moving.rs` and
+`src/editor_panel/moving_panel.rs` (editor).
+
+### The rule
+
+- It moves from where it starts to the far end of its path, waits `pause_seconds`, moves back, waits, and
+  goes on like that. Its position comes from a clock that advances on the fixed step, so the same ticks
+  give the same positions.
+- It is solid on all sides like terrain: stand on it, bump it, wall slide and wall kick off it.
+- It starts at the start of its path whenever the room is entered (by an exit, on returning to the hub,
+  on opening the editor, after Save, in each Test room). Where it is now is never saved and the run
+  remembers nothing. Outside a run, dying respawns the player in the same room and it carries on.
+- Enemies ignore it and are not carried, and the nail does nothing to it.
+- One tick plays at most 0.25 s of it, however long the frame was.
+
+### Carrying and squeezing
+
+- A player standing on its top is moved by exactly what the platform moves that tick, up, down or
+  sideways, and stays grounded. Standing still, they keep their place on it. A player who also stands on
+  something that does not move rides only with their middle over the platform, so a toe on it does not
+  drag them off a ledge.
+- **The ride adds nothing to a jump.** Jumping off, or walking off the edge, the player has only their own
+  speed: a jump from a platform that goes sideways goes straight up unless a direction is held, and the
+  platform goes on without them. A jump from a rising one starts higher up but is the same jump.
+- The other solids still stop a rider: carried into a wall they stay against it and the platform goes on
+  underneath, and carried down past a ledge they are left on the ledge. Of two platforms under the feet,
+  the first in the file carries.
+- A platform in the player's way pushes them along its motion: a side shoves them, a rising one picks them
+  up, a falling one stops their jump.
+- **It never crushes.** When that push would put the player into anything solid (terrain, a standing piece,
+  another platform, the floor, the room's edge), the platform holds still for that tick and its clock
+  with it. It goes on as soon as the player is out of the way. The player is not hurt.
+- Hazards still hurt a player who is carried into one.
+
+### The numbers
+
+| | Range | A new one |
+| --- | --- | --- |
+| `speed` (Speed) | 20 to 300 px/s | 80 |
+| `pause_seconds` (Pause at ends) | 0 to 3.0 | 0.5 |
+| Width x height | at least 8 px | 64 x 16 |
+| Path length | at least 16 px | 128 |
+
+```ron
+movers: [
+    (rect: (180.0, 400.0, 64.0, 16.0), to: (716.0, 400.0), speed: 100.0, pause_seconds: 1.0),
+],
+```
+
+`rect` is where it starts and `to` is where its top-left corner is at the far end. The list is written
+only when it is not empty, so older room files load unchanged. Checks, with the other pieces': finite
+numbers, at least 8 px wide and tall, speed and pause in range, a path of at least 16 px, and **the whole
+path** the rectangle sweeps must stay inside the room and clear of the floor, terrain, breakable walls,
+barriers (open or not), crumbling platforms, the spawn and the arrival point of any exit that leads into
+the room. Touching is not overlapping. Moving platforms may cross each other; switches, hazards and items
+may lie on a path.
+
+### In the editor
+
+**Add moving platform** (Room tools, below Add crumbling platform) puts one on the floor beside the spawn
+point with a path leading away from it. Drag the platform and the whole path goes with it; with it
+selected, drag the square at the far end to set where it goes. **Platform width** and **Platform height**
+(both ends keep their center line and bottom edge), **Speed** and **Pause at ends**, and delete like the
+other pieces; each is one undo step, marks the room unsaved, shows in Test room and is written by Save.
+The marker is lime, labelled with the speed, with a line along its path and an outline at the far end. A
+mirrored room flips the path.
+
+### Using one fairly
+
+- A gate must never depend on it: the reach envelope, the gate marks and the dungeon check do not know
+  that a ride takes a player farther or higher than any jump. Prove a room that uses one with path
+  scripts, as `tests/moving_path.rs` does on `tests/fixtures/mover_gap.ron`.
+- A player who arrives while it is at the other end has to wait for it. Keep the wait short (a long slow
+  path is a long wait), and give them a safe place to wait at each end.
+- A pit under it needs its own way out, or a fall from the platform is a trap.
+
 ## Known limits
 
 - A switch is only ever turned on: no toggling, no timed switches, and none that opens an exit.
-- No moving platforms; no wall that needs an ability (Dash and the like) to break.
+- No wall that needs an ability (Dash and the like) to break.
+- A moving platform goes in one straight line: no corners, no trigger, no stopping by a switch. The reach
+  envelope does not cover a ride and the gate check does not know moving platforms. The carry does not
+  move enemies. No sound or particles.
 - A crumbling platform does not change the reach envelope (a piece that uses one must be proved by path
   scripts), is not part of any gate, and has no sound or particles.
 - No pogo off a breakable wall (see above); no sound or particles; no `GameEvent`.
@@ -179,7 +264,8 @@ with both times ("0.5/3s"). A mirrored room flips it.
   Save, or a restart, to see a changed piece.
 - No resize handles on the canvas (use the width and height fields).
 - A piece changed by the author is forgotten by a run (see "What a run remembers"), by design.
-- No piece is in the shipped rooms yet, and no shipped room or dungeon piece has a crumbling platform.
+- No piece is in the shipped rooms yet, and no shipped room or dungeon piece has a crumbling or moving
+  platform.
 
 ## Manual check
 
@@ -205,3 +291,9 @@ with both times ("0.5/3s"). A mirrored room flips it.
     the row over it, leaving an opening of at least 40 px. Test room (F6): stand on one, and it cracks,
     shakes and drops you. Climb out and wait: it returns. Run across the row without stopping: you make it.
     Jump over it without landing: nothing falls. F5 mid-room keeps the layout.
+12. Moving platforms: F2, make a pit (terrain on both sides), press **Add moving platform** and drag it
+    over the pit, then drag the square at its far end across to the other side. Test room (F6): ride it
+    across; stand still on it (you keep your place); jump off at both ends; jump while it moves (you do not
+    keep its speed). Point its path up under a ceiling and ride it: it holds under your head, you are not
+    hurt, and it goes on when you step off. In the editor, drag its Speed field. The room preview shows
+    `M` and the path.

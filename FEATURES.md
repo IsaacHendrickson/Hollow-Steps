@@ -134,6 +134,9 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Crumbling platforms: solid until stood on, gone after a delay, then back; `src/crumble.rs`; `src/game/world_crumbles/tests.rs`, manual
 - Crumbling platform editing: add, drag, size, times, delete, undo, Save; `src/editor_crumble.rs`; `src/game/world_crumbles/editor_tests.rs`, manual
 - Crumbling platforms in the preview (`:`) and path replay; `tests/support/path/replay.rs`; `tests/crumble_path.rs`
+- Moving platforms: back and forth on a path, carry and push the player, never crush; `src/moving.rs`; `src/moving/tests.rs`, manual
+- Moving platform editing: add, drag, far end, size, speed, pause, delete, mirror; `src/editor_moving.rs`; `src/editor_moving/tests.rs`, manual
+- Moving platforms in the preview (`M`) and path replay; `tests/support/path/replay.rs`; `tests/moving_path.rs`
 - Editor tools: Select, Place, Terrain, Erase (V, P, T, E), grid-snapped solids with handles; `src/editor_terrain.rs`; `tests/editor_terrain.rs`, manual
 - Behavior presets (Patrol, Chaser, Charger, Skittish, Stationary), searchable creation, usage warnings, Key values; `src/preset.rs`; `tests/presets.rs`
 - Player stats in the editor: Player panel with every `player.ron` number, validated, staged Save; `src/player_panel.rs`; `tests/player_editor.rs`, manual

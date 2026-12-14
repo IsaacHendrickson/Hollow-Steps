@@ -51,6 +51,10 @@ Gameplay modules (pure rules, no rendering):
 - `src/game/world_crumbles.rs`: the player's move against the standing pieces, then the platforms' timers; a fresh start when a room is entered.
 - `src/editor_crumble.rs`: pure editing on `RoomDraft`: `add_crumble` (beside the last one), move, `crumble_fields`, `set_crumble_fields`, the marker text.
 - `src/editor_panel/crumble_panel.rs`: the Room tools panel's Add crumbling platform button and, for the selected one, width, height, Falls after and Back after.
+- `src/moving.rs`: moving platforms. `MovingPlatformPlacement` is the room-file form (`RoomLayout::movers`) with its checks (the whole swept path); `RoomMovers` holds the live ones (in `RoomPuzzles`), and its tick carries the rider and pushes or waits. `RoomPuzzles::step_player` is the one player tick used by the game and the path replay.
+- `src/player/ride.rs`: `Player::moved_by_platform`: a platform changes the position only, so a jump never gets the ride's speed.
+- `src/editor_moving.rs`: pure editing on `RoomDraft`: `add_mover`, move (the path goes along) and move the far end, `mover_fields`, `set_mover_fields`, `mover_path`, the marker text.
+- `src/editor_panel/moving_panel.rs`: the Room tools panel's Add moving platform button and, for the selected one, width, height, Speed and Pause at ends.
 - `src/door_exit.rs`: door exits. `Exit::door` is a free rectangle in room coordinates; `ExitPlacement` is written by hand (a door holds `door` and no edge fields, an edge exit is written as before), `check_door` validates, `RoomDraft::add_door` / `resize_door`, `begin_link_new_door`. See `docs/door-exits.md`.
 - `src/room.rs`: rooms (including each room's `terrain_style` and the `charms` lying in it), exits, and room transitions.
 - `src/terrain.rs`: solid rectangles, axis-separated substepped collision, and terrain validation.
@@ -250,6 +254,7 @@ Gameplay modules (pure rules, no rendering):
 - `src/hazard.rs` (+ `hazard_look`, `editor_hazard`, `scene_hazards`, `editor_panel/hazard_panel`): terrain hazards; `docs/hazards.md`, `docs/modules.md`
 - `src/puzzle.rs` (+ `editor_puzzle`, `scene_puzzles`, `game/world_puzzles`, `editor_panel/puzzle_panel`): breakable walls, switches, barriers; `docs/puzzles.md`, `docs/modules.md`
 - `src/crumble.rs` (+ `editor_crumble`, `game/world_crumbles`, `editor_panel/crumble_panel`): crumbling platforms; `docs/puzzles.md`
+- `src/moving.rs` (+ `editor_moving`, `player/ride`, `editor_panel/moving_panel`): moving platforms; `docs/puzzles.md`
 - `src/terrain_style.rs` (+ `terrain_style/`): procedural look of solids as a draw list, never collision
 - `src/terrain_styles.rs`: terrain look presets (`data/terrain_styles.ron`), `RoomStyle`
 - `src/game/terrain_link.rs`: loads terrain presets with the rooms; `GameState::terrain_styles`

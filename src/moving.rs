@@ -205,17 +205,26 @@ impl RoomMovers {
         }
     }
 
+    /// The platform the player rides: the first in the file under their feet. A player who
+    /// also stands on one of `solids` rides it only with their middle over it, so a toe on a
+    /// platform does not drag them off a ledge.
+    fn ridden(&self, player: &Player, solids: &[Rect]) -> Option<usize> {
+        if player.velocity().y < 0.0 {
+            return None;
+        }
+        let at = player.position();
+        let body = body_at(at, player.size());
+        let on_fixed = solids.iter().any(|solid| rests_on(&body, solid));
+        self.pieces.iter().position(|piece| {
+            let top = piece.rect();
+            rests_on(&body, &top) && (!on_fixed || (top.x..=top.right()).contains(&at.x))
+        })
+    }
+
     fn step(&mut self, seconds: f64, player: &mut Player, solids: &[Rect], bounds: WorldBounds) {
         let size = player.size();
-        // Who rides what is settled before anything moves. Of two, the first in the file.
-        let rider = (player.velocity().y >= 0.0)
-            .then(|| {
-                let body = body_at(player.position(), size);
-                self.pieces
-                    .iter()
-                    .position(|piece| rests_on(&body, &piece.rect()))
-            })
-            .flatten();
+        // Who rides what is settled before anything moves.
+        let rider = self.ridden(player, solids);
         for index in 0..self.pieces.len() {
             let piece = &self.pieces[index];
             let clock = (piece.clock + seconds).rem_euclid(piece.cycle_seconds());

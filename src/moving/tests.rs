@@ -489,3 +489,21 @@ fn an_arrival_must_be_clear_of_the_whole_path() {
     assert!(error.contains("moving platform 0"), "{error}");
     room.validate_arrival((400.0, 276.0)).unwrap();
 }
+
+#[test]
+fn a_toe_on_it_does_not_drag_a_player_off_a_ledge() {
+    // A ledge flush with the platform's left end; the platform leaves to the right.
+    let mut room = room_with(platform((500.0, 300.0), 120.0, 0.0));
+    room.terrain = vec![(100.0, 300.0, 100.0, 20.0)];
+    room.validate_geometry().unwrap();
+    // One pixel of the player is over the platform, the rest over the ledge.
+    let mut world = World::new(&room, (185.0, 276.0));
+    world.idle(60);
+    assert_eq!(world.at(), Vec2::new(185.0, 276.0));
+    assert!(world.player.is_grounded());
+    // With their middle over the platform they go with it, ledge under their back or not.
+    let mut world = World::new(&room, (208.0, 276.0));
+    world.idle(60);
+    assert!(close(world.at().x, 268.0), "{:?}", world.at());
+    assert!(world.riding());
+}
