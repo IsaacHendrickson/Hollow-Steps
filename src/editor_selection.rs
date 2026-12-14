@@ -19,6 +19,11 @@ pub enum Selection {
     Barrier(usize),
     /// A crumbling platform of the room (`RoomLayout::crumbles`), moved by its center.
     Crumble(usize),
+    /// A moving platform of the room (`RoomLayout::movers`): dragged by the center of its start,
+    /// its whole path with it.
+    Mover(usize),
+    /// The handle at the far end of platform `i`'s path.
+    MoverEnd(usize),
     PatrolLeft(usize),
     PatrolRight(usize),
     Spawn,

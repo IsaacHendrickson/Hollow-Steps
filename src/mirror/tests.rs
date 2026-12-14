@@ -2,6 +2,7 @@
 mod crumble;
 mod dungeon;
 mod layout;
+mod moving;
 mod rich;
 mod source;
 mod world;

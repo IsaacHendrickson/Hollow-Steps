@@ -1,5 +1,5 @@
 //! What the canvas draws and writes for the puzzle pieces, as pure functions of the draft.
-use super::markers::editor_markers;
+use super::markers::{editor_markers, selected_by_press};
 use super::puzzle_labels::{labels, PuzzleLabel};
 use super::*;
 use hollow_steps::editor::{EditorSession, Selection};
@@ -151,4 +151,34 @@ fn a_crumbling_platform_has_its_own_marker_and_says_its_times() {
         text: "0.5/3s".into(),
         marker: rect,
     }));
+}
+
+#[test]
+fn a_moving_platform_has_a_marker_at_its_start_and_a_handle_at_its_far_end_when_selected() {
+    let mut game = editing();
+    let editor = game.editor_mut().unwrap();
+    editor.draft.add_mover().unwrap();
+    let rect = editor.draft.layout.movers[0].rect();
+    let far = editor.draft.layout.movers[0].far_rect();
+
+    let (marker, _) = marker_of(editor, Selection::Mover(0)).expect("a marker");
+    assert_eq!(marker, rect);
+    assert!(written(editor).contains(&PuzzleLabel {
+        text: "80px/s".into(),
+        marker: rect,
+    }));
+    assert!(marker_of(editor, Selection::MoverEnd(0)).is_none());
+
+    for selected in [Selection::Mover(0), Selection::MoverEnd(0)] {
+        let markers = editor_markers(editor, None, Some(selected));
+        let handle = markers
+            .iter()
+            .find(|(selection, _, _)| *selection == Selection::MoverEnd(0))
+            .expect("a handle");
+        assert_eq!(handle.1.center(), far.center());
+    }
+    assert_eq!(
+        selected_by_press(Selection::MoverEnd(0)),
+        Selection::Mover(0)
+    );
 }

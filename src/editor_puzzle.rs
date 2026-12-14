@@ -174,10 +174,13 @@ impl RoomDraft {
 
     /// The text the canvas writes on a piece's marker: a wall's hits, or the number of a switch
     /// and of the barrier it opens (the same text, so a pair can be matched by eye), or a
-    /// crumbling platform's two times (`editor_crumble`).
+    /// crumbling platform's two times (`editor_crumble`), or a moving platform's speed
+    /// (`editor_moving`).
     pub fn marker_label(&self, selection: Selection) -> Option<String> {
-        if let Selection::Crumble(i) = selection {
-            return self.crumble_label(i);
+        match selection {
+            Selection::Crumble(i) => return self.crumble_label(i),
+            Selection::Mover(i) => return self.mover_label(i),
+            _ => {}
         }
         let fields = self.piece_fields(selection)?;
         Some(match selection {

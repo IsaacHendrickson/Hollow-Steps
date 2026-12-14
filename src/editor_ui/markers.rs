@@ -139,15 +139,25 @@ pub(crate) fn editor_markers(
             }
         }
     }
+    if let Some(Selection::Mover(i) | Selection::MoverEnd(i)) = selected {
+        if let Some((_, far)) = editor.draft.mover_path(i) {
+            markers.push((
+                Selection::MoverEnd(i),
+                body(far.center(), vec2(14.0, 14.0)),
+                super::puzzle_markers::MOVER,
+            ));
+        }
+    }
     markers
 }
 
-/// What a press on `marker` selects: the patrol handles select their enemy, and the arrival
-/// of a link keeps the exit it belongs to selected.
+/// What a press on `marker` selects: the patrol handles select their enemy, the far end of a
+/// path its moving platform, and the arrival of a link keeps the exit it belongs to selected.
 pub(crate) fn selected_by_press(marker: Selection) -> Selection {
     match marker {
         Selection::PatrolLeft(i) | Selection::PatrolRight(i) => Selection::Enemy(i),
         Selection::LinkArrival(i) => Selection::Exit(i),
+        Selection::MoverEnd(i) => Selection::Mover(i),
         other => other,
     }
 }
