@@ -28,6 +28,8 @@ mod pieces_side_rooms;
 mod pieces_spike_cellar;
 #[path = "shipped_content/pieces_start_pool.rs"]
 mod pieces_start_pool;
+#[path = "shipped_content/pieces_swoop_gallery.rs"]
+mod pieces_swoop_gallery;
 #[path = "shipped_content/pieces_watched_ledge.rs"]
 mod pieces_watched_ledge;
 mod support;
