@@ -28,6 +28,8 @@ mod pieces_quiet_alcove;
 mod pieces_side_rooms;
 #[path = "shipped_content/pieces_spike_cellar.rs"]
 mod pieces_spike_cellar;
+#[path = "shipped_content/pieces_spitter_run.rs"]
+mod pieces_spitter_run;
 #[path = "shipped_content/pieces_start_pool.rs"]
 mod pieces_start_pool;
 #[path = "shipped_content/pieces_swoop_gallery.rs"]
