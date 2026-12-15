@@ -1,0 +1,18 @@
+// Two ledges at y = 400 with a 600 px gap, past every jump and dash, and one moving platform
+// across it (tests/moving_path.rs). Not a shipped room.
+// The platform leaves the right ledge when the room is entered, reaches the left one at 5.4 s,
+// waits a second and takes 5.4 s to carry the player back across.
+(
+    bounds: (0.0, 0.0, 960.0, 500.0),
+    floor_y: 500.0,
+    spawn: (100.0, 376.0),
+    terrain: [
+        (0.0, 400.0, 180.0, 100.0),
+        (780.0, 400.0, 180.0, 100.0),
+    ],
+    items: [],
+    exits: [],
+    movers: [
+        (rect: (716.0, 400.0, 64.0, 16.0), to: (180.0, 400.0), speed: 100.0, pause_seconds: 1.0),
+    ],
+)

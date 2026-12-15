@@ -27,6 +27,7 @@ mod map_panel;
 mod map_window;
 mod min_tier_field;
 mod movement_field;
+mod moving_panel;
 mod name_dialog;
 #[cfg(test)]
 mod panel_tests;

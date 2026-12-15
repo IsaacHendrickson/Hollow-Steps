@@ -90,7 +90,7 @@ Gameplay modules (pure rules, no rendering):
 - `src/terrain.rs`, `terrain_style` (+ `terrain_style/`), `terrain_styles`, `game/terrain_link`: solids and collision, procedural look as a draw list, presets
 - `src/hazard.rs`, `hazard_look`, `editor_hazard`, `scene_hazards`, `editor_panel/hazard_panel`: terrain hazards; `docs/hazards.md`
 - `src/puzzle.rs`, `editor_puzzle`, `scene_puzzles`, `game/world_puzzles`, `editor_panel/puzzle_panel`: breakable walls, switches, barriers; `docs/puzzles.md`
-- `src/crumble.rs`, `editor_crumble`, `editor_panel/crumble_panel`, `game/world_crumbles`: crumbling platforms; `docs/puzzles.md`
+- `src/crumble.rs`, `moving`, `editor_{crumble,moving}`, `editor_panel/{crumble,moving}_panel`, `game/world_crumbles`: platforms; `docs/puzzles.md`
 - `src/editor.rs`, `editor_draft`, `editor_files`, `editor_session`, `editor_history`, `editor_guard`, `editor_look`: room editor: layout, files, undo, guard
 - `src/piece.rs` (+ `piece/`), `editor_piece`, `editor_panel/piece_panel`, `editor_visuals/slot_mark`: pieces, slots (incl. charm), pool rules; `docs/pieces.md`
 - `src/editor_terrain.rs`, `editor_tools`, `editor_view`: room editor terrain edits, tools, canvas zoom, pan and grid

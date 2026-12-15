@@ -67,6 +67,8 @@ pub(super) struct Thing {
     pub footprint: Footprint,
     /// An enemy's patrol endpoints, drawn as a line.
     pub patrol: Option<(f32, f32)>,
+    /// Where a moving platform's center goes from the center of `rect`, drawn as a line.
+    pub path_to: Option<Vec2>,
 }
 
 impl Thing {
@@ -84,6 +86,7 @@ impl Thing {
             detail,
             footprint,
             patrol: None,
+            path_to: None,
         }
     }
 }
@@ -191,7 +194,7 @@ impl Scene {
     }
 
     /// Every placed thing, in the order of the table: spawn, exits, terrain, hazards, puzzle
-    /// pieces, items, charms, coins, pickup slots, enemies, boss.
+    /// pieces, moving platforms, items, charms, coins, pickup slots, enemies, boss.
     pub(super) fn things(&self) -> Vec<Thing> {
         let layout = &self.layout;
         let mut things = vec![Thing::new(
@@ -263,6 +266,15 @@ impl Scene {
                 piece.delay_seconds, piece.respawn_seconds
             );
             things.push(Thing::new(':', "crumble", rect, detail, Footprint::Touch));
+        }
+        for piece in &layout.movers {
+            let detail = format!(
+                "to ({:.0}, {:.0}) at {} px/s, waits {} s at each end",
+                piece.to.0, piece.to.1, piece.speed, piece.pause_seconds
+            );
+            let mut thing = Thing::new('M', "mover", piece.rect(), detail, Footprint::Touch);
+            thing.path_to = Some(piece.far_rect().center());
+            things.push(thing);
         }
         for item in &layout.items {
             let rect = centered(item.position.into(), ITEM_SIZE);

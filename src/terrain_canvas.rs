@@ -127,6 +127,7 @@ fn erasable(selection: Selection) -> bool {
         Selection::Spawn
             | Selection::PatrolLeft(_)
             | Selection::PatrolRight(_)
+            | Selection::MoverEnd(_)
             | Selection::Inbound { .. }
             | Selection::LinkArrival(_)
     )

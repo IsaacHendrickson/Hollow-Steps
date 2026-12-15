@@ -8,7 +8,7 @@
 //! twice gives the room back (exactly, for whole-number coordinates).
 //!
 //! What is mirrored: the spawn, terrain, hazards (their side too), breakables, switches,
-//! barriers, items, charms, pickup slots, every exit, the gates that name those exits, and the
+//! barriers, crumbling and moving platforms (a path flips too), items, charms, pickup slots, every exit, the gates that name those exits, and the
 //! map cell. What is kept: the piece mark, the terrain look and the background (drawing only, a
 //! known limit). An exit's arrival `spawn` is a point in another room, so only `flip_world`,
 //! which knows that room, moves it.
@@ -122,6 +122,14 @@ pub fn mirror_layout(layout: &RoomLayout) -> RoomLayout {
     }
     for crumble in &mut room.crumbles {
         crumble.rect = axis.rect(crumble.rect);
+    }
+    // Both ends of a path are a rectangle's top-left corner, so each flips as a rectangle does.
+    for mover in &mut room.movers {
+        let (_, _, width, height) = mover.rect;
+        let (to_x, to_y) = mover.to;
+        mover.rect = axis.rect(mover.rect);
+        let (x, y, _, _) = axis.rect((to_x, to_y, width, height));
+        mover.to = (x, y);
     }
     for item in &mut room.items {
         item.position = axis.point(item.position);

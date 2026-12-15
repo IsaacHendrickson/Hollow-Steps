@@ -181,6 +181,8 @@ impl RoomDraft {
                 next.layout.move_puzzle(selection, position)?
             }
             Selection::Crumble(i) => next.layout.move_crumble(i, position)?,
+            Selection::Mover(i) => next.layout.move_mover(i, position)?,
+            Selection::MoverEnd(i) => next.layout.move_mover_end(i, position)?,
             Selection::Spawn => next.layout.spawn = position.into(),
             Selection::Exit(i) => {
                 let exit = next.layout.exits.get_mut(i).ok_or("missing exit")?;
@@ -262,6 +264,9 @@ impl RoomDraft {
             s if s.is_puzzle() => self.layout.delete_puzzle(s)?,
             Selection::Crumble(i) if i < self.layout.crumbles.len() => {
                 self.layout.crumbles.remove(i);
+            }
+            Selection::Mover(i) if i < self.layout.movers.len() => {
+                self.layout.movers.remove(i);
             }
             Selection::Exit(i) | Selection::Destination(i) if i < self.layout.exits.len() => {
                 self.layout.exits.remove(i);

@@ -175,6 +175,15 @@ pub(crate) fn draw_markers(
 ) {
     for (selection, rect, color) in markers {
         let r = canvas.rect(*rect);
+        if let Selection::Mover(index) = selection {
+            // Its path, and where the platform is at the far end of it.
+            if let Some((_, far)) = editor.draft.mover_path(*index) {
+                let (from, to) = (canvas.screen(rect.center()), canvas.screen(far.center()));
+                draw_line(from.x, from.y, to.x, to.y, 2.0, *color);
+                let end = canvas.rect(far);
+                draw_rectangle_lines(end.x, end.y, end.w, end.h, 1.0, *color);
+            }
+        }
         if let Selection::Slot(index) = selection {
             if let Some(slot) = editor.draft.slot(*index) {
                 slot_mark::draw(r, slot.kind, *color, selected == Some(*selection));

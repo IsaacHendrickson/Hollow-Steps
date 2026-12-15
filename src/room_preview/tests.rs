@@ -542,3 +542,24 @@ fn a_cell_that_cannot_be_drawn_is_refused_with_the_reason() {
     // `render` itself never panics on a bad cell.
     assert!(render(&scene, &ruler(), f32::NAN).starts_with("Room"));
 }
+
+#[test]
+fn a_moving_platform_has_its_start_path_legend_and_table_line() {
+    let mut layout = room();
+    layout.movers = vec![ron::from_str(
+        "(rect: (16.0, 64.0, 32.0, 16.0), to: (112.0, 64.0), speed: 80.0, pause_seconds: 0.5)",
+    )
+    .unwrap()];
+    let scene = Scene::new(layout);
+    let picture = rows(&scene, 16.0);
+    assert_eq!(&picture[4][1..9], "MM,,,,,,", "{picture:?}");
+    let text = render(&scene, &ruler(), 16.0);
+    for word in [
+        "M  moving platform",
+        ",  its path",
+        "mover",
+        "to (112, 64) at 80 px/s, waits 0.5 s at each end",
+    ] {
+        assert!(text.contains(word), "{word}\n{text}");
+    }
+}

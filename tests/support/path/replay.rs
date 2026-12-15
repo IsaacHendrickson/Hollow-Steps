@@ -1,9 +1,9 @@
 //! Replaying a script on the real `Player`, on a room's own terrain, hazards and exits.
 //!
 //! The room is a `RoomLayout`: its terrain (with the barriers and walls of its puzzles, as they
-//! stand before play, and its crumbling platforms, which run as they do in play), its floor and
-//! walls (`world_bounds`), its hazards and its exits. A hazard the body touches ends the replay
-//! (the player is hit). A locked exit only counts when the script holds its key.
+//! stand before play, and its crumbling and moving platforms, which run as they do in play), its
+//! floor and walls (`world_bounds`), its hazards and its exits. A hazard the body touches ends
+//! the replay (the player is hit). A locked exit only counts when the script holds its key.
 use hollow_steps::ability::Ability;
 use hollow_steps::editor::{ExitPlacement, RoomLayout};
 use hollow_steps::hazard::Hazard;
@@ -240,12 +240,8 @@ pub fn replay_until(
         hazard: touched(player),
     };
     let mut step = |player: &mut Player, tick: Tick| {
-        {
-            let solid = puzzles.collision(&terrain);
-            player.update_with_terrain(tick.input(), FIXED_STEP_SECONDS, bounds, &solid);
-        }
+        puzzles.step_player(player, tick.input(), FIXED_STEP_SECONDS, bounds, &terrain);
         player.take_events();
-        puzzles.tick_crumbles(FIXED_STEP_SECONDS, player.position(), player.size());
     };
 
     // Settle onto whatever lies under the arrival point, as the game does on arriving.
