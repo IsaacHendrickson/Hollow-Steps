@@ -141,9 +141,13 @@ fn no_shot_comes_near_an_arrival_and_every_warning_starts_on_screen() {
                 );
                 let warning = enemy.behavior().warning(enemy.size()).is_some();
                 if warning && !warned {
-                    // Half a view, less the Spitter's half width.
+                    // Some of it is on screen even with the camera looking 64 px the other way:
+                    // half a view, less that, plus the Spitter's half width.
                     let apart = (player.x - enemy.position().x).abs();
-                    assert!(apart < 480.0 - 18.0, "unseen at {player:?}: {apart} away");
+                    assert!(
+                        apart < 480.0 - 64.0 + 18.0,
+                        "unseen at {player:?}: {apart} away"
+                    );
                 }
                 warned = warning;
                 for shot in enemy.behavior().projectiles() {

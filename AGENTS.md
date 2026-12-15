@@ -95,7 +95,7 @@ Gameplay modules (pure rules, no rendering):
 - `src/piece.rs` (+ `piece/`), `editor_piece`, `editor_panel/piece_panel`, `editor_visuals/slot_mark`: pieces, slots (incl. charm), pool rules; `docs/pieces.md`
 - `src/editor_terrain.rs`, `editor_tools`, `editor_view`: room editor terrain edits, tools, canvas zoom, pan and grid
 - `src/room_name.rs`, `room_size`, `editor_name`, `editor_inbound`, `editor_selection`: room name and size, inbound arrivals, canvas selection
-- `src/definition_editor.rs` (+ `definition_editor/`): pure entity and behavior edits, save planning, staged writes
+- `src/definition_editor.rs` (+ `definition_editor/`): pure entity and behavior edits, save planning, staged writes; author enemy RON through it
 
 Composition and front end:
 
