@@ -1,0 +1,129 @@
+(
+    initial_state: "roost",
+    states: [
+        (
+            name: "roost",
+            actions: [
+                wait(
+                    seconds: 0.3,
+                ),
+            ],
+            transitions: [
+                (
+                    target: "rise",
+                    condition: player_distance_less_than(320.0),
+                    invert: false,
+                ),
+            ],
+        ),
+        (
+            name: "rise",
+            actions: [
+                pose(
+                    blend_secs: 0.12,
+                    pose_name: Some("fly_up"),
+                ),
+                jump_to_player(
+                    speed: 400.0,
+                    dx: 0.0,
+                    dy: -150.0,
+                ),
+            ],
+            transitions: [
+                (
+                    target: "hover",
+                    condition: action_finished,
+                    invert: false,
+                ),
+                (
+                    target: "home",
+                    condition: timer_elapsed(2.5),
+                    invert: false,
+                ),
+            ],
+        ),
+        (
+            name: "hover",
+            actions: [
+                pose(
+                    blend_secs: 0.12,
+                    pose_name: Some("fly_down"),
+                ),
+                hover(
+                    seconds: 0.25,
+                ),
+                pose(
+                    blend_secs: 0.12,
+                    pose_name: Some("fly_up"),
+                ),
+                hover(
+                    seconds: 0.25,
+                ),
+            ],
+            transitions: [
+                (
+                    target: "home",
+                    condition: player_distance_greater_than(430.0),
+                    invert: false,
+                ),
+                (
+                    target: "dive",
+                    condition: action_finished,
+                    invert: false,
+                ),
+            ],
+        ),
+        (
+            name: "dive",
+            actions: [
+                jump_to(
+                    air_time_secs: 0.42,
+                    dx: 0.0,
+                    dy: 8.0,
+                    arc_height: 0.0,
+                    attack: None,
+                    recovery_secs: 0.6,
+                    telegraph_secs: 0.7,
+                    feedback: (
+                        warning_tint_strength: 0.8,
+                        outline_alpha: 0.9,
+                        outline_width: 3.0,
+                        flash_cycles: 3.0,
+                        tint: (1.0, 0.45, 0.1),
+                    ),
+                    telegraph_pose: Some("windup"),
+                    active_pose: Some("strike"),
+                    recovery_pose: Some("crouch"),
+                    pose_blend_ratio: 0.6,
+                    strike_stiffness_multiplier: 3.0,
+                ),
+            ],
+            transitions: [
+                (
+                    target: "home",
+                    condition: action_finished,
+                    invert: false,
+                ),
+            ],
+        ),
+        (
+            name: "home",
+            actions: [
+                pose(
+                    blend_secs: 0.12,
+                    pose_name: Some("fly_down"),
+                ),
+                patrol(
+                    speed: 300.0,
+                ),
+            ],
+            transitions: [
+                (
+                    target: "roost",
+                    condition: timer_elapsed(2.6),
+                    invert: false,
+                ),
+            ],
+        ),
+    ],
+)

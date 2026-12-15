@@ -1,0 +1,192 @@
+(
+    enemies: [
+        (
+            definition: "spitter",
+            patrol_left: 1312.0,
+            patrol_right: 1312.0,
+        ),
+        (
+            definition: "spitter_perched",
+            patrol_left: 816.0,
+            patrol_right: 816.0,
+        ),
+    ],
+    boss: None,
+    layout: Some((
+        name: Some("Spitter Run"),
+        bounds: (0.0, 0.0, 1920.0, 540.0),
+        floor_y: 540.0,
+        spawn: (64.0, 516.0),
+        items: [
+            (
+                item: AmberShard,
+                position: (752.0, 382.0),
+            ),
+            (
+                item: AmberShard,
+                position: (880.0, 382.0),
+            ),
+            (
+                item: AmberShard,
+                position: (1392.0, 382.0),
+            ),
+            (
+                item: AmberShard,
+                position: (1424.0, 382.0),
+            ),
+            (
+                item: AmberShard,
+                position: (1456.0, 382.0),
+            ),
+        ],
+        exits: [
+            (
+                edge: Left,
+                offset: 444.0,
+                length: 96.0,
+                target_room: First,
+                spawn: (910.0, 411.4286),
+            ),
+            (
+                edge: Right,
+                offset: 444.0,
+                length: 96.0,
+                target_room: Second,
+                spawn: (130.0, 352.0),
+            ),
+        ],
+        terrain: [
+            (536.0, 444.0, 64.0, 96.0),
+            (736.0, 412.0, 160.0, 16.0),
+            (1360.0, 412.0, 128.0, 16.0),
+        ],
+        background: [
+            (
+                depth: 0.1,
+                color: (22, 36, 30, 255),
+                shapes: [
+                    Rect(
+                        x: -400.0,
+                        y: -300.0,
+                        w: 2800.0,
+                        h: 1200.0,
+                    ),
+                ],
+            ),
+            (
+                depth: 0.35,
+                color: (34, 58, 42, 255),
+                shapes: [
+                    Rect(
+                        x: 200.0,
+                        y: -20.0,
+                        w: 14.0,
+                        h: 180.0,
+                    ),
+                    Triangle(
+                        a: (194.0, 160.0),
+                        b: (220.0, 160.0),
+                        c: (207.0, 206.0),
+                    ),
+                    Rect(
+                        x: 468.0,
+                        y: -20.0,
+                        w: 14.0,
+                        h: 250.0,
+                    ),
+                    Triangle(
+                        a: (462.0, 230.0),
+                        b: (488.0, 230.0),
+                        c: (475.0, 276.0),
+                    ),
+                    Rect(
+                        x: 1010.0,
+                        y: -20.0,
+                        w: 14.0,
+                        h: 210.0,
+                    ),
+                    Triangle(
+                        a: (1004.0, 190.0),
+                        b: (1030.0, 190.0),
+                        c: (1017.0, 236.0),
+                    ),
+                    Rect(
+                        x: 1620.0,
+                        y: -20.0,
+                        w: 14.0,
+                        h: 270.0,
+                    ),
+                    Triangle(
+                        a: (1614.0, 250.0),
+                        b: (1640.0, 250.0),
+                        c: (1627.0, 296.0),
+                    ),
+                ],
+            ),
+            (
+                depth: 0.65,
+                color: (74, 92, 70, 255),
+                shapes: [
+                    Rect(
+                        x: 984.0,
+                        y: 250.0,
+                        w: 180.0,
+                        h: 36.0,
+                    ),
+                    Circle(
+                        x: 1074.0,
+                        y: 268.0,
+                        radius: 66.0,
+                    ),
+                ],
+            ),
+            (
+                depth: 0.68,
+                color: (20, 30, 24, 255),
+                shapes: [
+                    Circle(
+                        x: 1074.0,
+                        y: 268.0,
+                        radius: 40.0,
+                    ),
+                ],
+            ),
+            (
+                depth: 0.75,
+                color: (150, 200, 80, 90),
+                shapes: [
+                    Rect(
+                        x: 1066.0,
+                        y: 300.0,
+                        w: 16.0,
+                        h: 240.0,
+                    ),
+                ],
+            ),
+            (
+                depth: 0.85,
+                color: (48, 76, 48, 255),
+                shapes: [
+                    Triangle(
+                        a: (0.0, 540.0),
+                        b: (90.0, 470.0),
+                        c: (190.0, 540.0),
+                    ),
+                    Triangle(
+                        a: (1700.0, 540.0),
+                        b: (1800.0, 456.0),
+                        c: (1900.0, 540.0),
+                    ),
+                ],
+            ),
+        ],
+        terrain_style: (
+            preset: "mossy",
+            seed_offset: 124,
+        ),
+        piece: Some((
+            role: Middle,
+            weight: 3,
+        )),
+    )),
+)

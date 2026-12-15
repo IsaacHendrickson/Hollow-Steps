@@ -1,0 +1,24 @@
+(
+    name: "swooper",
+    health: 20,
+    size: (34.0, 30.0),
+    contact_damage: 10,
+    behavior: "Swooper",
+    body: Some((
+        hurt: (
+            pose: Some("hurt"),
+            duration_secs: 0.15,
+            blend_secs: 0.03,
+            flash_secs: 0.08,
+            tint: (1.0, 1.0, 1.0),
+            tint_strength: 1.0,
+        ),
+        template: "bird",
+        primary: (0.4, 0.22, 0.56, 1.0),
+        secondary: (0.21, 0.11, 0.34, 1.0),
+        accent: (0.98, 0.46, 0.28, 1.0),
+        eye: (1.0, 0.95, 0.55, 1.0),
+        scale: 1.1,
+    )),
+    death_secs: 0.4,
+)

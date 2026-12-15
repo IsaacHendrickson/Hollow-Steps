@@ -10,6 +10,8 @@ use hollow_steps::game::GameState;
 mod gates_at_max_buffs;
 #[path = "shipped_content/pieces_barrier_yard.rs"]
 mod pieces_barrier_yard;
+#[path = "shipped_content/pieces_brute_hall.rs"]
+mod pieces_brute_hall;
 #[path = "shipped_content/pieces_charm_slots.rs"]
 mod pieces_charm_slots;
 #[path = "shipped_content/pieces_cinder_den.rs"]
@@ -26,8 +28,12 @@ mod pieces_quiet_alcove;
 mod pieces_side_rooms;
 #[path = "shipped_content/pieces_spike_cellar.rs"]
 mod pieces_spike_cellar;
+#[path = "shipped_content/pieces_spitter_run.rs"]
+mod pieces_spitter_run;
 #[path = "shipped_content/pieces_start_pool.rs"]
 mod pieces_start_pool;
+#[path = "shipped_content/pieces_swoop_gallery.rs"]
+mod pieces_swoop_gallery;
 #[path = "shipped_content/pieces_watched_ledge.rs"]
 mod pieces_watched_ledge;
 mod support;

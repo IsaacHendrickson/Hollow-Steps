@@ -1,0 +1,29 @@
+(
+    name: "spitter_perched",
+    health: 15,
+    size: (36.0, 32.0),
+    contact_damage: 10,
+    behavior: "SpitterPerched",
+    body: Some((
+        hurt: (
+            pose: Some("hurt"),
+            duration_secs: 0.15,
+            blend_secs: 0.03,
+            flash_secs: 0.08,
+            tint: (1.0, 1.0, 1.0),
+            tint_strength: 1.0,
+        ),
+        template: "animal",
+        primary: (0.38, 0.56, 0.22, 1.0),
+        secondary: (0.19, 0.32, 0.14, 1.0),
+        accent: (0.86, 0.76, 0.2, 1.0),
+        eye: (1.0, 0.36, 0.22, 1.0),
+        scale: 1.0,
+    )),
+    death_secs: 0.4,
+    movement: Flying(
+        hover_height: 128.0,
+        bob_amplitude: 0.0,
+        bob_speed: 1.0,
+    ),
+)
