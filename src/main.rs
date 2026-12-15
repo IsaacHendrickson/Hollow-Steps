@@ -10,6 +10,7 @@ use hollow_steps::player_body::PlayerBody;
 use hollow_steps::profile;
 use hollow_steps::search::SearchList;
 use hollow_steps::seed::SeedSource;
+use hollow_steps::settings;
 use hollow_steps::terrain_style::TerrainLook;
 use hollow_steps::timestep::{FixedStep, InputLatch};
 use macroquad::prelude::*;
@@ -98,6 +99,15 @@ async fn main() {
             reload_result = Some(Err(error));
         }
     }
+    // Volume, fullscreen and screen shake; a file that cannot be used is set aside as
+    // settings.ron.bak and the defaults apply, shown like a failed reload.
+    if let Some(path) = settings::default_path() {
+        if let Err(error) = game.use_settings_file(path) {
+            reload_result = Some(Err(error));
+        }
+    }
+    // The window starts windowed; `apply_fullscreen` keeps it in step with the setting.
+    let mut fullscreen = false;
     // The run seeds start from the system clock, read here and nowhere else, so a test (which
     // never calls this) is never random. A fresh start every launch, the same seed on request.
     game.use_seed_source(SeedSource::new(clock_start()));
@@ -138,6 +148,10 @@ async fn main() {
         if is_quit_requested() {
             game.abandon_run_on_exit();
             break;
+        }
+        apply_fullscreen(game.settings().fullscreen, &mut fullscreen);
+        if let Some(error) = game.take_settings_error() {
+            reload_result = Some(Err(error));
         }
         let frame_seconds = get_frame_time();
         // F2 does nothing while the pause menu is open: unpause first.
@@ -301,7 +315,7 @@ async fn main() {
             }
         }
         let events = game.take_located_events();
-        effects.handle(&events);
+        effects.handle(&events, game.settings().volume_factor());
         hud.handle(
             &events,
             view,
@@ -380,6 +394,20 @@ async fn main() {
             );
         }
         next_frame().await;
+    }
+}
+
+/// Switches the window to or from fullscreen when the setting `wanted` differs from what the
+/// window was last told (`current`).
+fn apply_fullscreen(wanted: bool, current: &mut bool) {
+    if wanted == *current {
+        return;
+    }
+    *current = wanted;
+    set_fullscreen(wanted);
+    // macOS restores the old window size itself; elsewhere it would stay screen-sized.
+    if !wanted && !cfg!(target_os = "macos") {
+        request_new_screen_size(VIEW_WIDTH, VIEW_HEIGHT);
     }
 }
 

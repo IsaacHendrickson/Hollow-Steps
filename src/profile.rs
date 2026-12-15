@@ -28,6 +28,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::config_file::{self, describe};
+
 pub const FILE_NAME: &str = "profile.ron";
 /// The file format this game reads and writes.
 pub const VERSION: u32 = 1;
@@ -93,28 +95,14 @@ impl Profile {
     }
 }
 
-fn describe(path: &Path, error: impl std::fmt::Display) -> String {
-    format!("{}: {error}", path.display())
-}
-
 /// Where a file that cannot be used is kept: `profile.ron.bak` beside it.
 pub fn backup_path(path: &Path) -> PathBuf {
-    path.with_extension("ron.bak")
+    config_file::backup_path(path)
 }
 
 /// Moves the unusable file at `path` to its backup name and builds the message for the screen.
 fn set_aside(path: &Path, reason: &str) -> String {
-    let backup = backup_path(path);
-    match std::fs::rename(path, &backup) {
-        Ok(()) => format!(
-            "Profile not loaded, starting fresh: {reason}. The old file is kept as {}.",
-            backup.display()
-        ),
-        Err(error) => format!(
-            "Profile not loaded, starting fresh: {reason}. It could not be moved aside: {}.",
-            describe(&backup, error)
-        ),
-    }
+    config_file::set_aside(path, "Profile not loaded, starting fresh", reason)
 }
 
 /// Reads the profile at `path`. A missing file gives a fresh profile and no message. A file that
@@ -145,14 +133,7 @@ pub fn load(path: &Path) -> (Profile, Option<String>) {
 /// Writes the profile to `path`, creating its folder, through a temporary file moved into place
 /// so a failed write leaves the previous file untouched.
 pub fn save(path: &Path, profile: &Profile) -> Result<(), String> {
-    let text = profile.to_ron()?;
-    if let Some(folder) = path
-        .parent()
-        .filter(|folder| !folder.as_os_str().is_empty())
-    {
-        std::fs::create_dir_all(folder).map_err(|error| describe(folder, error))?;
-    }
-    crate::tuning::write_staged(path, &text)
+    config_file::write(path, &profile.to_ron()?)
 }
 
 /// Where this computer keeps the profile: `profile.ron` in the same config folder as the

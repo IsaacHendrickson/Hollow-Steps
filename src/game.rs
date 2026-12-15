@@ -20,6 +20,7 @@ use crate::player::{Player, PlayerInput, WorldBounds};
 use crate::player_editor::PlayerDraft;
 use crate::room::{Room, RoomId};
 use crate::run::RunConfig;
+use crate::settings::Settings;
 use crate::shop_menu::ShopMenu;
 use crate::tuning::TuningConfig;
 use crate::upgrades::UpgradeCatalog;
@@ -94,6 +95,9 @@ mod run_tests;
 mod seed_link;
 #[cfg(test)]
 mod seed_tests;
+mod settings_link;
+#[cfg(test)]
+mod settings_tests;
 mod shop_link;
 #[cfg(test)]
 mod shop_tests;
@@ -151,6 +155,12 @@ pub struct GameState {
     /// `keybind_link`).
     keybinds: Keybinds,
     keybinds_path: Option<PathBuf>,
+    /// Volume, fullscreen and screen shake, and the file they are saved to (none until
+    /// `use_settings_file`, so tests never touch a real config folder; see `settings_link`).
+    settings: Settings,
+    settings_path: Option<PathBuf>,
+    settings_unsaved: bool,
+    settings_error: Option<String>,
     special_attack_timer: f32,
     last_special_hit: Option<u64>,
     /// The room being tried out from the editor, if any.
@@ -230,6 +240,10 @@ impl GameState {
             pause_menu: PauseMenu::default(),
             keybinds: Keybinds::default(),
             keybinds_path: None,
+            settings: Settings::default(),
+            settings_path: None,
+            settings_unsaved: false,
+            settings_error: None,
             special_attack_timer: 0.0,
             last_special_hit: None,
             test_run: None,
@@ -261,12 +275,13 @@ impl GameState {
         &self.feel
     }
 
-    /// How far to shift the camera for screen shake. Zero while the game is paused.
+    /// How far to shift the camera for screen shake, scaled by the player's screen-shake
+    /// setting. Zero while the game is paused.
     pub fn shake_offset(&self) -> Vec2 {
         if self.is_paused() || self.editor.is_some() {
             Vec2::ZERO
         } else {
-            self.feel.shake_offset()
+            self.feel.shake_offset() * self.settings.shake_factor()
         }
     }
 

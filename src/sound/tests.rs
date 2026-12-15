@@ -305,3 +305,24 @@ fn only_wav_and_ogg_headers_pass_the_format_check() {
     assert!(check_format(b"\x89PNG\r\n\x1a\n....").is_err());
     assert!(check_format(&[0u8; 64]).is_err());
 }
+
+#[test]
+fn the_players_volume_multiplies_the_configs_own_master_volume() {
+    let config = SoundConfig {
+        master_volume: 0.8,
+        cues: vec![Cue {
+            on: GameEvent::EnemyHit,
+            sound: "hit".into(),
+            volume: 0.5,
+        }],
+    };
+    let at = |level| config.plan_scaled([GameEvent::EnemyHit], level)[0].volume;
+    assert_eq!(at(1.0), 0.5 * 0.8);
+    assert_eq!(at(0.5), 0.5 * 0.8 * 0.5);
+    assert_eq!(at(0.0), 0.0);
+    // Out of range or not a number never gets louder than the config.
+    assert_eq!(at(3.0), 0.5 * 0.8);
+    assert_eq!(at(-1.0), 0.0);
+    assert_eq!(at(f32::NAN), 0.5 * 0.8);
+    assert_eq!(config.plan([GameEvent::EnemyHit])[0].volume, at(1.0));
+}

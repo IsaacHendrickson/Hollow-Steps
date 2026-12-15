@@ -115,12 +115,27 @@ impl SoundConfig {
     /// The sounds to start for `events`, oldest first: one per event that has a cue, at the
     /// cue's volume times the master volume.
     pub fn plan(&self, events: impl IntoIterator<Item = GameEvent>) -> Vec<Play<'_>> {
+        self.plan_scaled(events, 1.0)
+    }
+
+    /// Like `plan`, with the player's own volume (`Settings::volume_factor`, 0.0 to 1.0)
+    /// multiplied onto this config's master volume. A non-finite `level` counts as 1.
+    pub fn plan_scaled(
+        &self,
+        events: impl IntoIterator<Item = GameEvent>,
+        level: f32,
+    ) -> Vec<Play<'_>> {
+        let level = if level.is_finite() {
+            level.clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
         events
             .into_iter()
             .filter_map(|event| self.cue_for(event))
             .map(|cue| Play {
                 sound: &cue.sound,
-                volume: (cue.volume * self.master_volume).clamp(0.0, 1.0),
+                volume: (cue.volume * self.master_volume * level).clamp(0.0, 1.0),
             })
             .collect()
     }
