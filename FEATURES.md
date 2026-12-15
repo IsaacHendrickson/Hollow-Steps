@@ -245,6 +245,7 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Enemy Swooper: climbs over you, warns, dives where you were, skims back to its perch; `assets/behaviors/Swooper.ron`; `tests/enemy_swooper.rs`
 - Piece `room_122` Swoop Gallery: the Swooper over a sunken court, coin ledges over both stairs; `tests/shipped_content/pieces_swoop_gallery.rs`
 - Enemy Brute: slow patrol, long warning, a hard slam around itself, then an opening; `assets/behaviors/Brute.ron`; `tests/enemy_brute.rs`
+- Piece `room_123` Brute Hall: the Brute from tier 1 between two plinths, a fair empty hall at tier 0; `tests/shipped_content/pieces_brute_hall.rs`
 - A boss in a non-Boss piece (a mini-boss) is out of play at tier 0; checked in `tests/shipped_content.rs`; see `docs/boss-architecture.md`
 - Gate sweep: a family of jump scripts proves a gate holds at max move speed buffs, or is not covered; `tests/support/path/sweep.rs`; `tests/gate_sweep.rs`
 - Gates at max buffs: every gate of the shipped pieces checked by the sweep at maximum move speed; `tests/shipped_content/gates_at_max_buffs.rs`

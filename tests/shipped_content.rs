@@ -10,6 +10,8 @@ use hollow_steps::game::GameState;
 mod gates_at_max_buffs;
 #[path = "shipped_content/pieces_barrier_yard.rs"]
 mod pieces_barrier_yard;
+#[path = "shipped_content/pieces_brute_hall.rs"]
+mod pieces_brute_hall;
 #[path = "shipped_content/pieces_charm_slots.rs"]
 mod pieces_charm_slots;
 #[path = "shipped_content/pieces_cinder_den.rs"]

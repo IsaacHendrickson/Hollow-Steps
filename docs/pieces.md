@@ -133,7 +133,7 @@ more Middle pieces to widen the variety (`docs/variety.md`).
 ## The designed pieces
 
 Pieces built to the standard of `docs/room-design.md` (a plan, the preview, path scripts in
-`tests/shipped_content/pieces_start_pool.rs`, `pieces_charm_slots.rs`, `pieces_corridors.rs`, `pieces_watched_ledge.rs`, `pieces_low_roof.rs`, `pieces_side_rooms.rs`, `pieces_gates.rs`, `pieces_barrier_yard.rs` and `pieces_swoop_gallery.rs`, a score). They follow the starter pool's numbers and
+`tests/shipped_content/pieces_start_pool.rs`, `pieces_charm_slots.rs`, `pieces_corridors.rs`, `pieces_watched_ledge.rs`, `pieces_low_roof.rs`, `pieces_side_rooms.rs`, `pieces_gates.rs`, `pieces_barrier_yard.rs`, `pieces_swoop_gallery.rs` and `pieces_brute_hall.rs`, a score). They follow the starter pool's numbers and
 join the same pool; their exits point at the fixed rooms only so the authored world loads.
 
 | Room | Piece | Weight | Ports | Slots | Idea |
@@ -152,6 +152,7 @@ join the same pool; their exits point at the fixed rooms only so the authored wo
 | `room_120` Barrier Yard | Middle | 2 | Left, Right | none | a full-height barrier column with its switch set into it; a shelf at each port lets the nail strike it through the column, and coins lie behind it |
 | `room_121` Cinder Den | Middle | 2 | Left, Right | Charm | a boss arena: the Cinder Hound (from tier 1) holds both exits shut until it falls; the slot is on the central dais |
 | `room_122` Swoop Gallery | Middle | 2 | Left, Right | none | the Swooper over a sunken court: step aside from where it saw you, strike it where it lands |
+| `room_123` Brute Hall | Middle | 2 | Left, Right | none | the Brute (from tier 1) between two plinths: hit and step back, or jump past it; an empty hall at tier 0 |
 
 ## Charm slots
 
