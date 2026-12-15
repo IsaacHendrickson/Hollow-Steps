@@ -1,0 +1,59 @@
+(
+    initial_state: "guard",
+    states: [
+        (
+            name: "guard",
+            actions: [
+                patrol(
+                    speed: 35.0,
+                ),
+            ],
+            transitions: [
+                (
+                    target: "slam",
+                    condition: player_distance_less_than(100.0),
+                    invert: false,
+                ),
+            ],
+        ),
+        (
+            name: "slam",
+            actions: [
+                lunge(
+                    speed: 0.0,
+                    duration_secs: 0.2,
+                    attack: (
+                        shape: Rect,
+                        offset: (0.0, 14.0),
+                        size: (176.0, 56.0),
+                        damage: 20,
+                        knockback: (0.0, -260.0),
+                        knockback_secs: 0.16,
+                        active_secs: 0.2,
+                    ),
+                    recovery_secs: 1.2,
+                    telegraph_secs: 1.1,
+                    feedback: (
+                        warning_tint_strength: 0.8,
+                        outline_alpha: 0.9,
+                        outline_width: 3.0,
+                        flash_cycles: 3.0,
+                        tint: (1.0, 0.45, 0.1),
+                    ),
+                    telegraph_pose: Some("windup"),
+                    active_pose: Some("stomp"),
+                    recovery_pose: Some("crouch"),
+                    pose_blend_ratio: 0.7,
+                    strike_stiffness_multiplier: 3.0,
+                ),
+            ],
+            transitions: [
+                (
+                    target: "guard",
+                    condition: action_finished,
+                    invert: false,
+                ),
+            ],
+        ),
+    ],
+)

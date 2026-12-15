@@ -1,0 +1,24 @@
+(
+    name: "brute",
+    health: 60,
+    size: (56.0, 72.0),
+    contact_damage: 10,
+    behavior: "Brute",
+    body: Some((
+        hurt: (
+            pose: Some("hurt"),
+            duration_secs: 0.15,
+            blend_secs: 0.03,
+            flash_secs: 0.08,
+            tint: (1.0, 1.0, 1.0),
+            tint_strength: 1.0,
+        ),
+        template: "humanoid",
+        primary: (0.46, 0.34, 0.28, 1.0),
+        secondary: (0.22, 0.17, 0.16, 1.0),
+        accent: (0.83, 0.42, 0.14, 1.0),
+        eye: (1.0, 0.76, 0.2, 1.0),
+        scale: 1.1,
+    )),
+    death_secs: 0.4,
+)
