@@ -2,19 +2,23 @@
 //!
 //! Pure state and layout, no window. `GameState` owns one and stops the simulation while it is
 //! open; `main.rs` turns keys and the mouse into the calls below and draws the result. The
-//! Settings screen lists the keybinds: a row per action with its primary and alternate key, a
-//! Reset keybinds button and Back. The menu only tracks which key slot is waiting for a key;
-//! `GameState` owns the bindings themselves and changes them (`game::keybind_link`). During a run
+//! Settings screen has the Volume and Screen shake sliders and the Fullscreen toggle, then the
+//! keybinds: a row per action with its primary and alternate key, a Reset keybinds button and
+//! Back. The menu only tracks which key slot is waiting for a key and which slider the mouse
+//! holds; `GameState` owns the bindings and the settings themselves and changes them
+//! (`game::keybind_link`, `game::settings_link`). During a run
 //! the main screen also lists Abandon run, which asks for confirmation first, and every screen
 //! shows the run's seed in the corner (`seed`).
 
 use crate::keybinds::{Action, Slot};
+use crate::settings::Slider;
 
 mod layout;
 mod seed;
 
 pub use layout::{
-    button_rects, item_at, panel_rect, slot_at, slot_rects, status_rect, title_baseline,
+    button_rects, item_at, panel_rect, setting_at, setting_rects, slider_at, slider_percent,
+    slot_at, slot_rects, status_rect, title_baseline, value_rect,
 };
 pub use seed::{seed_label, seed_origin, SEED_FONT_SIZE};
 
@@ -31,6 +35,12 @@ pub enum PauseItem {
     Bind(Action),
     /// Puts every action back on its shipped keys.
     ResetKeybinds,
+    /// Settings row: the master volume slider.
+    Volume,
+    /// Settings row: the screen-shake slider.
+    ScreenShake,
+    /// Settings row: switches between fullscreen and a window.
+    Fullscreen,
     /// Main screen of a run: asks whether to give the run up.
     AbandonRun,
     /// Confirm screen: gives the run up.
@@ -48,8 +58,20 @@ impl PauseItem {
             Self::Back => "Back",
             Self::Bind(action) => action.label(),
             Self::ResetKeybinds => "Reset keybinds",
+            Self::Volume => "Volume",
+            Self::ScreenShake => "Screen shake",
+            Self::Fullscreen => "Fullscreen",
             Self::AbandonRun | Self::ConfirmAbandon => "Abandon run",
             Self::KeepPlaying => "Keep playing",
+        }
+    }
+
+    /// The setting a slider row changes.
+    pub fn slider(self) -> Option<Slider> {
+        match self {
+            Self::Volume => Some(Slider::Volume),
+            Self::ScreenShake => Some(Slider::ScreenShake),
+            _ => None,
         }
     }
 }
@@ -60,13 +82,20 @@ pub enum PauseScreen {
     Main,
     /// The main screen during a run: Abandon run sits between Settings and Exit.
     RunMain,
-    /// The keybinds, Reset keybinds and a way back.
+    /// The setting rows, the keybinds, Reset keybinds and a way back.
     Settings,
     /// Asks whether to abandon the run.
     Confirm,
 }
 
-/// The Settings screen's rows: a keybind row per action (in `Action::ALL` order), then Reset
+/// The Settings screen's value rows, above its buttons.
+static SETTING_ROWS: [PauseItem; 3] = [
+    PauseItem::Volume,
+    PauseItem::ScreenShake,
+    PauseItem::Fullscreen,
+];
+
+/// The Settings screen's buttons: a keybind row per action (in `Action::ALL` order), then Reset
 /// keybinds and Back.
 static SETTINGS_ITEMS: [PauseItem; Action::ALL.len() + 2] = {
     let mut items = [PauseItem::Back; Action::ALL.len() + 2];
@@ -86,6 +115,19 @@ impl PauseScreen {
             Self::Settings => "Settings",
             Self::Confirm => "Abandon this run?",
         }
+    }
+
+    /// The value rows above this screen's buttons; only Settings has them.
+    pub fn setting_rows(self) -> &'static [PauseItem] {
+        match self {
+            Self::Settings => &SETTING_ROWS,
+            _ => &[],
+        }
+    }
+
+    /// Everything the selection moves through, top to bottom: the value rows, then the buttons.
+    fn rows(self) -> impl Iterator<Item = PauseItem> {
+        self.setting_rows().iter().chain(self.items()).copied()
     }
 
     /// The buttons of this screen, top to bottom.
@@ -114,19 +156,23 @@ pub enum PauseOutcome {
     ResetKeybinds,
     /// The run should be given up (`GameState` does it and shows the result).
     AbandonRun,
+    /// The Fullscreen setting should flip (`GameState` does it).
+    ToggleFullscreen,
 }
 
 /// The pause menu. Closed until `escape` opens it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PauseMenu {
     screen: Option<PauseScreen>,
-    /// Index into the open screen's items.
+    /// Index into the open screen's rows (`PauseScreen::rows`).
     selected: usize,
     /// Which key of a keybind row is highlighted (Left/Right or the mouse choose it).
     slot: Slot,
     /// The key slot that is waiting for its new key. While it is set, the selection is locked
     /// and Escape cancels the wait instead of leaving the screen.
     listening: Option<(Action, Slot)>,
+    /// The slider the mouse is holding.
+    dragging: Option<Slider>,
     /// A one-line message for the Settings screen: what a rebind swapped, why a key was
     /// refused, or that saving failed.
     note: Option<String>,
@@ -148,7 +194,7 @@ impl PauseMenu {
     /// The selected button of the open screen.
     pub fn selected_item(&self) -> Option<PauseItem> {
         self.screen
-            .and_then(|screen| screen.items().get(self.selected).copied())
+            .and_then(|screen| screen.rows().nth(self.selected))
     }
 
     /// The highlighted key of a keybind row (meaningful while a `Bind` row is selected).
@@ -159,6 +205,31 @@ impl PauseMenu {
     /// The key slot waiting for its new key, if any.
     pub fn listening(&self) -> Option<(Action, Slot)> {
         self.listening
+    }
+
+    /// The slider the mouse is holding, if any.
+    pub fn dragging(&self) -> Option<Slider> {
+        self.dragging
+    }
+
+    /// The mouse pressed on a slider's track: selects its row and holds the slider until
+    /// `release_slider`, ending any wait for a key. Does nothing off the Settings screen.
+    pub fn grab_slider(&mut self, slider: Slider) {
+        let row = match slider {
+            Slider::Volume => PauseItem::Volume,
+            Slider::ScreenShake => PauseItem::ScreenShake,
+        };
+        if let Some(index) = self.index_of(row) {
+            self.selected = index;
+            self.listening = None;
+            self.note = None;
+            self.dragging = Some(slider);
+        }
+    }
+
+    /// The mouse button is up again.
+    pub fn release_slider(&mut self) {
+        self.dragging = None;
     }
 
     /// The Settings screen's message line, if there is a message.
@@ -211,7 +282,7 @@ impl PauseMenu {
         if self.listening.is_some() {
             return;
         }
-        let count = screen.items().len() as i32;
+        let count = screen.rows().count() as i32;
         self.selected = (self.selected as i32 + steps).rem_euclid(count) as usize;
     }
 
@@ -296,12 +367,24 @@ impl PauseMenu {
                 self.note = None;
                 return PauseOutcome::ResetKeybinds;
             }
+            // A slider is changed with Left/Right or the mouse; pressing it only selects it.
+            PauseItem::Volume | PauseItem::ScreenShake => {
+                self.selected = index;
+                self.listening = None;
+                self.note = None;
+            }
+            PauseItem::Fullscreen => {
+                self.selected = index;
+                self.listening = None;
+                self.note = None;
+                return PauseOutcome::ToggleFullscreen;
+            }
         }
         PauseOutcome::Continue
     }
 
     fn index_of(&self, item: PauseItem) -> Option<usize> {
-        self.screen?.items().iter().position(|&other| other == item)
+        self.screen?.rows().position(|other| other == item)
     }
 
     /// Closes the menu from outside (the result screen takes over); the same as pressing Unpause.
@@ -310,23 +393,23 @@ impl PauseMenu {
         self.in_run = false;
         self.slot = Slot::default();
         self.listening = None;
+        self.dragging = None;
         self.note = None;
     }
 
     fn show(&mut self, screen: PauseScreen, selected: PauseItem) {
         self.screen = Some(screen);
-        self.selected = screen
-            .items()
-            .iter()
-            .position(|&item| item == selected)
-            .unwrap_or(0);
+        self.selected = screen.rows().position(|item| item == selected).unwrap_or(0);
         self.slot = Slot::default();
         self.listening = None;
+        self.dragging = None;
         self.note = None;
     }
 }
 
 #[cfg(test)]
 mod run_tests;
+#[cfg(test)]
+mod settings_tests;
 #[cfg(test)]
 mod tests;

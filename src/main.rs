@@ -358,6 +358,7 @@ async fn main() {
         hud::draw_pause_menu(
             game.pause_menu(),
             game.keybinds(),
+            game.settings(),
             pause_seed.as_deref(),
             view,
         );

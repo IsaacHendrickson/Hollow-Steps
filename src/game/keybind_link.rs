@@ -99,9 +99,15 @@ impl GameState {
     }
 
     /// Does what a pause menu press asked of the game itself and returns what is left for the
-    /// front end (only `Exit`). Abandon run is done here too: the result screen shows.
+    /// front end (only `Exit`). Abandon run is done here too: the result screen shows. A press
+    /// that left the Settings screen saves the settings.
     pub(super) fn finish_pause_press(&mut self, outcome: PauseOutcome) -> PauseOutcome {
+        self.save_left_settings();
         match outcome {
+            PauseOutcome::ToggleFullscreen => {
+                self.toggle_fullscreen();
+                PauseOutcome::Continue
+            }
             PauseOutcome::ResetKeybinds => {
                 self.reset_keybinds();
                 PauseOutcome::Continue

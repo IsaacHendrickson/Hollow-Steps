@@ -46,6 +46,7 @@ impl GameState {
             // A run in progress adds Abandon run to the main screen.
             self.pause_menu.set_in_run(self.run_in_progress());
             self.pause_menu.escape();
+            self.save_left_settings();
         }
     }
 
@@ -60,9 +61,13 @@ impl GameState {
         self.pause_menu.select(item);
     }
 
-    /// Moves the highlight to the other key of the selected keybind row (Left/Right).
+    /// Left (negative) or Right: moves the selected slider, or the highlight to the other key
+    /// of the selected keybind row.
     pub fn pause_step_slot(&mut self, steps: i32) {
-        self.pause_menu.step_slot(steps);
+        match self.pause_menu.selected_item().and_then(PauseItem::slider) {
+            Some(slider) => self.step_setting(slider, steps),
+            None => self.pause_menu.step_slot(steps),
+        }
     }
 
     /// The mouse is resting on one key button of a keybind row.

@@ -97,6 +97,8 @@ mod seed_link;
 mod seed_tests;
 mod settings_link;
 #[cfg(test)]
+mod settings_screen_tests;
+#[cfg(test)]
 mod settings_tests;
 mod shop_link;
 #[cfg(test)]

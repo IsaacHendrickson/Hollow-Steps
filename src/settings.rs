@@ -28,6 +28,15 @@ pub const FILE_NAME: &str = "settings.ron";
 pub const VERSION: u32 = 1;
 /// The top of both percent settings; the bottom is 0.
 pub const MAX_PERCENT: u32 = 100;
+/// How far one press of Left or Right moves a slider; the mouse snaps to the same steps.
+pub const PERCENT_STEP: u32 = 5;
+
+/// A percent setting the Settings screen shows as a slider.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Slider {
+    Volume,
+    ScreenShake,
+}
 
 /// What the player chose on the Settings screen, apart from the keys.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,6 +89,30 @@ impl Settings {
             }
         }
         Ok(())
+    }
+
+    /// The value `slider` shows.
+    pub fn percent(&self, slider: Slider) -> u32 {
+        match slider {
+            Slider::Volume => self.master_volume,
+            Slider::ScreenShake => self.shake_percent,
+        }
+    }
+
+    /// Sets the value of `slider`, stopping at 100.
+    pub fn set_percent(&mut self, slider: Slider, percent: u32) {
+        let value = percent.min(MAX_PERCENT);
+        match slider {
+            Slider::Volume => self.master_volume = value,
+            Slider::ScreenShake => self.shake_percent = value,
+        }
+    }
+
+    /// Moves `slider` by `steps` of `PERCENT_STEP` (negative is left), stopping at both ends.
+    pub fn step_percent(&mut self, slider: Slider, steps: i32) {
+        let change = i64::from(steps) * i64::from(PERCENT_STEP);
+        let value = (i64::from(self.percent(slider)) + change).clamp(0, i64::from(MAX_PERCENT));
+        self.set_percent(slider, value as u32);
     }
 
     /// The file text, in the pretty format the editors use.
