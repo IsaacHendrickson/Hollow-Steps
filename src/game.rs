@@ -22,6 +22,7 @@ use crate::room::{Room, RoomId};
 use crate::run::RunConfig;
 use crate::settings::Settings;
 use crate::shop_menu::ShopMenu;
+use crate::title_menu::TitleMenu;
 use crate::tuning::TuningConfig;
 use crate::upgrades::UpgradeCatalog;
 use crate::vitals::{VitalsConfig, VitalsState};
@@ -112,6 +113,9 @@ mod tests;
 mod tier_link;
 #[cfg(test)]
 mod tier_tests;
+mod title_link;
+#[cfg(test)]
+mod title_tests;
 mod upgrade_editor_link;
 #[cfg(test)]
 mod upgrade_tests;
@@ -130,6 +134,7 @@ mod world_puzzles;
 
 pub use crate::room::FLOOR_Y;
 pub use charm_editor_link::CharmsSaved;
+pub use title_link::TitleOutcome;
 
 pub const VIEW_WIDTH: f32 = 960.0;
 pub const VIEW_HEIGHT: f32 = 540.0;
@@ -152,6 +157,10 @@ pub struct GameState {
     inventory_open: bool,
     /// The pause menu; while it is open nothing in the world advances (see `pause_link`).
     pause_menu: PauseMenu,
+    /// The title screen; while it is open nothing in the world advances either (see
+    /// `title_link`).
+    title_open: bool,
+    title_menu: TitleMenu,
     /// The keys that do each action, and the file they are saved to after every change (none
     /// until `use_keybinds_file`, so tests never touch a real config folder; see
     /// `keybind_link`).
@@ -240,6 +249,8 @@ impl GameState {
             coin_count: 0,
             inventory_open: false,
             pause_menu: PauseMenu::default(),
+            title_open: false,
+            title_menu: TitleMenu::default(),
             keybinds: Keybinds::default(),
             keybinds_path: None,
             settings: Settings::default(),
@@ -339,10 +350,11 @@ impl GameState {
         self.inventory_open
     }
 
-    /// Opens or closes the inventory. Ignored while the pause menu is open or a run's result
-    /// shows. An old charm refusal is not kept for the next time.
+    /// Opens or closes the inventory. Ignored on the title, while the pause menu is open or a
+    /// run's result shows. An old charm refusal is not kept for the next time.
     pub fn toggle_inventory(&mut self) {
-        if self.pause_menu.is_open()
+        if self.title_open
+            || self.pause_menu.is_open()
             || self.showing_result()
             || self.shop.is_open()
             || self.map.open
@@ -423,7 +435,7 @@ impl GameState {
     }
 
     /// Advances the game by one fixed tick. Nothing moves, and no hit-stop or shake time
-    /// passes, while the inventory, the pause menu or the editor is open.
+    /// passes, while the title, the inventory, the pause menu or the editor is open.
     ///
     /// Right after a hit, enemies and the boss stand still for the hit-stop time; the player
     /// and the camera carry on.

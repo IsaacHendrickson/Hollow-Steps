@@ -27,7 +27,7 @@ pub use seed::{seed_label, seed_origin, SEED_FONT_SIZE};
 pub enum PauseItem {
     Unpause,
     Settings,
-    /// Ends the program for now; later it will return to the main menu.
+    /// Returns to the title screen (`GameState::exit_to_title`).
     Exit,
     /// Leaves the settings screen.
     Back,
@@ -150,7 +150,7 @@ impl PauseScreen {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PauseOutcome {
     Continue,
-    /// The program should end.
+    /// The game should go back to the title screen.
     Exit,
     /// The keybinds should go back to the shipped keys (`GameState` does it and saves).
     ResetKeybinds,
@@ -176,6 +176,8 @@ pub struct PauseMenu {
     /// A one-line message for the Settings screen: what a rebind swapped, why a key was
     /// refused, or that saving failed.
     note: Option<String>,
+    /// Settings was opened on its own, from the title: leaving it closes the menu.
+    settings_only: bool,
     /// A run is going, so the main screen lists Abandon run. Set before the menu opens
     /// (`set_in_run`) and forgotten when it closes.
     in_run: bool,
@@ -241,6 +243,21 @@ impl PauseMenu {
         self.note = note;
     }
 
+    /// Opens the Settings screen with no main screen behind it: Back and Escape close the menu.
+    pub fn open_settings_only(&mut self) {
+        self.close();
+        self.show(PauseScreen::Settings, PauseItem::Back);
+        self.settings_only = true;
+    }
+
+    fn leave_settings(&mut self) {
+        if self.settings_only {
+            self.close();
+        } else {
+            self.show(self.main_screen(), PauseItem::Settings);
+        }
+    }
+
     /// Chooses which main screen the menu shows: with Abandon run while a run is going.
     pub fn set_in_run(&mut self, in_run: bool) {
         self.in_run = in_run;
@@ -270,7 +287,7 @@ impl PauseMenu {
         match self.screen {
             None => self.show(self.main_screen(), PauseItem::Unpause),
             Some(PauseScreen::Main | PauseScreen::RunMain) => self.close(),
-            Some(PauseScreen::Settings) => self.show(self.main_screen(), PauseItem::Settings),
+            Some(PauseScreen::Settings) => self.leave_settings(),
             Some(PauseScreen::Confirm) => self.show(PauseScreen::RunMain, PauseItem::AbandonRun),
         }
     }
@@ -347,7 +364,7 @@ impl PauseMenu {
         match item {
             PauseItem::Unpause => self.close(),
             PauseItem::Settings => self.show(PauseScreen::Settings, PauseItem::Back),
-            PauseItem::Back => self.show(self.main_screen(), PauseItem::Settings),
+            PauseItem::Back => self.leave_settings(),
             PauseItem::Exit => return PauseOutcome::Exit,
             // The safe button starts selected, so a stray Enter keeps the run.
             PauseItem::AbandonRun => self.show(PauseScreen::Confirm, PauseItem::KeepPlaying),
@@ -390,6 +407,7 @@ impl PauseMenu {
     /// Closes the menu from outside (the result screen takes over); the same as pressing Unpause.
     pub fn close(&mut self) {
         self.screen = None;
+        self.settings_only = false;
         self.in_run = false;
         self.slot = Slot::default();
         self.listening = None;

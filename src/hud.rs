@@ -339,7 +339,7 @@ fn draw_pause_seed(label: &str, view: Vec2) {
     );
 }
 
-fn draw_pause_button(rect: Rect, selected: bool) {
+pub(crate) fn draw_pause_button(rect: Rect, selected: bool) {
     let (fill, border) = if selected {
         (Color::from_rgba(70, 78, 120, 255), GOLD)
     } else {
@@ -481,7 +481,7 @@ fn fit_text(text: &str, max_width: f32, font_size: u16) -> String {
 }
 
 /// `text` centered in `rect`.
-fn draw_text_centered(text: &str, rect: Rect, font_size: u16, color: Color) {
+pub(crate) fn draw_text_centered(text: &str, rect: Rect, font_size: u16, color: Color) {
     let width = measure_text(text, None, font_size, 1.0).width;
     draw_text(
         text,
