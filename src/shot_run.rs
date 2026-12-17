@@ -73,7 +73,7 @@ fn save(frame: &RenderTarget, file: &Path) -> Result<(), String> {
     let mut picture = frame.texture.get_texture_data();
     // Translucent drawing leaves the target's alpha below full, and the window shows the target
     // over black (`present`), so the file gets the same blend.
-    for pixel in picture.bytes.chunks_exact_mut(4) {
+    for pixel in picture.bytes.as_chunks_mut::<4>().0 {
         let alpha = u16::from(pixel[3]);
         for channel in &mut pixel[..3] {
             *channel = ((u16::from(*channel) * alpha + 127) / 255) as u8;
