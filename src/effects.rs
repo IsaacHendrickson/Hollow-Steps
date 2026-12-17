@@ -9,15 +9,20 @@ mod sound_bank;
 use std::path::{Path, PathBuf};
 
 use hollow_steps::events::LocatedEvent;
-use hollow_steps::particles::{Particle, ParticleConfig, ParticleSystem};
-use hollow_steps::sound::{SoundConfig, SOUND_DIR};
+use hollow_steps::particles::{Particle, ParticleConfig, ParticleSystem, Rng};
+use hollow_steps::sound::{SoundConfig, Spreads, SOUND_DIR};
 use macroquad::prelude::*;
 use sound_bank::SoundBank;
+
+/// Where the sound variation's generator starts.
+const SOUND_SEED: u64 = 1;
 
 pub struct Effects {
     assets: PathBuf,
     particles: ParticleSystem,
     sound_config: SoundConfig,
+    spreads: Spreads,
+    sound_random: Rng,
     sounds: SoundBank,
 }
 
@@ -30,15 +35,17 @@ impl Effects {
             errors.push(error);
             ParticleConfig::default()
         });
-        let sound_config = SoundConfig::load(assets).unwrap_or_else(|error| {
+        let (sound_config, spreads) = SoundConfig::load_varied(assets).unwrap_or_else(|error| {
             errors.push(error);
-            SoundConfig::default()
+            SoundConfig::default_varied()
         });
         let effects = Self {
             assets: assets.to_owned(),
             particles: ParticleSystem::new(particle_config),
-            sounds: SoundBank::load(&sound_config, &assets.join(SOUND_DIR)),
+            sounds: SoundBank::load(&sound_config, &spreads, &assets.join(SOUND_DIR)),
             sound_config,
+            spreads,
+            sound_random: Rng::new(SOUND_SEED),
         };
         let error = (!errors.is_empty()).then(|| errors.join("\n"));
         (effects, error)
@@ -47,10 +54,11 @@ impl Effects {
     /// Re-reads the settings and sound files. Nothing changes if the settings fail to load.
     pub fn reload(&mut self) -> Result<(), String> {
         let particle_config = ParticleConfig::load(&self.assets)?;
-        let sound_config = SoundConfig::load(&self.assets)?;
+        let (sound_config, spreads) = SoundConfig::load_varied(&self.assets)?;
         self.particles.set_config(particle_config);
-        self.sounds = SoundBank::load(&sound_config, &self.assets.join(SOUND_DIR));
+        self.sounds = SoundBank::load(&sound_config, &spreads, &self.assets.join(SOUND_DIR));
         self.sound_config = sound_config;
+        self.spreads = spreads;
         Ok(())
     }
 
@@ -60,9 +68,12 @@ impl Effects {
         for located in events {
             self.particles.handle(located.event, located.at);
         }
-        let plays = self
-            .sound_config
-            .plan_scaled(events.iter().map(|located| located.event), volume);
+        let plays = self.sound_config.plan_varied(
+            &self.spreads,
+            events.iter().map(|located| located.event),
+            volume,
+            &mut self.sound_random,
+        );
         self.sounds.play(&plays);
     }
 

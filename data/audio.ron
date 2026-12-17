@@ -8,14 +8,17 @@
     //           assets/audio/<sound>.wav (or .ogg) if that file exists and quietly plays
     //           nothing if it does not
     //   volume  0.0 to 1.0
+    //   volume_spread  optional, 0.0 to 0.5: each play is up to this fraction louder or quieter
+    //   pitch_spread   optional, 0.0 to 0.2: each play is normal, or this fraction lower or
+    //                  higher (16-bit WAV only; OGG always plays at normal pitch)
     cues: [
-        (on: PlayerJumped, sound: "jump", volume: 0.6),
-        (on: PlayerLanded, sound: "land", volume: 0.5),
-        (on: PlayerDashed, sound: "dash", volume: 0.6),
-        (on: PlayerAttacked, sound: "swing", volume: 0.7),
-        (on: EnemyHit, sound: "hit", volume: 0.8),
-        (on: EnemyDied, sound: "enemy_die", volume: 0.9),
-        (on: PlayerDamaged, sound: "hurt", volume: 1.0),
+        (on: PlayerJumped, sound: "jump", volume: 0.6, volume_spread: 0.1, pitch_spread: 0.05),
+        (on: PlayerLanded, sound: "land", volume: 0.5, volume_spread: 0.1, pitch_spread: 0.05),
+        (on: PlayerDashed, sound: "dash", volume: 0.6, volume_spread: 0.1, pitch_spread: 0.05),
+        (on: PlayerAttacked, sound: "swing", volume: 0.7, volume_spread: 0.1, pitch_spread: 0.05),
+        (on: EnemyHit, sound: "hit", volume: 0.8, volume_spread: 0.1, pitch_spread: 0.05),
+        (on: EnemyDied, sound: "enemy_die", volume: 0.9, volume_spread: 0.1, pitch_spread: 0.05),
+        (on: PlayerDamaged, sound: "hurt", volume: 1.0, volume_spread: 0.1, pitch_spread: 0.05),
         (on: CoinCollected, sound: "coin", volume: 0.6),
         (on: ItemPickedUp, sound: "pickup", volume: 0.7),
         (on: RoomEntered, sound: "room_enter", volume: 0.5),

@@ -2,8 +2,9 @@
 //!
 //! Pure rules, no audio device. `data/audio.ron` maps events to sound names (an
 //! `assets/audio.ron` replaces it whole); the front end turns a name into a file in
-//! `assets/audio/` and plays it. An event with no cue is silent, and a cue whose file is
-//! missing plays nothing, so the game runs with no sound files at all.
+//! `assets/audio/` (or one of its numbered takes) and plays it. An event with no cue is
+//! silent, and a cue whose file is missing plays nothing, so the game runs with no sound
+//! files at all.
 
 use std::path::{Path, PathBuf};
 
@@ -11,6 +12,13 @@ use serde::Deserialize;
 
 use crate::assets::read_override;
 use crate::events::GameEvent;
+
+mod takes;
+mod variation;
+mod wav;
+pub use takes::{find_takes, load_takes, TakePicker, MAX_TAKES};
+pub use variation::{Pitch, Spread, Spreads, Varied, MAX_PITCH_SPREAD, MAX_VOLUME_SPREAD};
+pub use wav::repitch_wav;
 
 /// Name of the optional file in the assets folder that replaces the embedded defaults.
 pub const FILE_NAME: &str = "audio.ron";
@@ -22,8 +30,7 @@ pub const EXTENSIONS: [&str; 2] = ["wav", "ogg"];
 pub const MAX_NAME_LEN: usize = 32;
 
 /// One mapping: when `on` happens, play `sound` at `volume`.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Cue {
     pub on: GameEvent,
     /// File name without extension (lowercase letters, digits, underscores).
@@ -39,9 +46,9 @@ pub struct Play<'a> {
     pub volume: f32,
 }
 
-/// Sound tunables, from the embedded `data/audio.ron`.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// Sound tunables, from the embedded `data/audio.ron`. Each cue's variation is read with them
+/// but kept apart, in `Spreads`.
+#[derive(Clone, Debug, PartialEq)]
 pub struct SoundConfig {
     /// 0.0 (silent) to 1.0; multiplies every cue's volume.
     pub master_volume: f32,
@@ -50,24 +57,78 @@ pub struct SoundConfig {
 
 impl Default for SoundConfig {
     fn default() -> Self {
-        Self::from_ron(include_str!("../data/audio.ron")).expect("valid audio defaults")
+        Self::default_varied().0
     }
+}
+
+/// `audio.ron` as written.
+#[derive(Deserialize)]
+#[serde(rename = "SoundConfig", deny_unknown_fields)]
+struct AudioFile {
+    master_volume: f32,
+    cues: Vec<FileCue>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename = "Cue", deny_unknown_fields)]
+struct FileCue {
+    on: GameEvent,
+    sound: String,
+    volume: f32,
+    #[serde(default)]
+    volume_spread: f32,
+    #[serde(default)]
+    pitch_spread: f32,
 }
 
 impl SoundConfig {
     pub fn from_ron(text: &str) -> Result<Self, String> {
-        let config: Self = ron::from_str(text).map_err(|error| format!("audio: {error}"))?;
+        Self::from_ron_varied(text).map(|(config, _)| config)
+    }
+
+    /// The config and each cue's `volume_spread` and `pitch_spread`, 0 where not written.
+    pub fn from_ron_varied(text: &str) -> Result<(Self, Spreads), String> {
+        let file: AudioFile = ron::from_str(text).map_err(|error| format!("audio: {error}"))?;
+        let mut cues = Vec::new();
+        let mut spreads = Vec::new();
+        for cue in file.cues {
+            let spread = Spread {
+                volume: cue.volume_spread,
+                pitch: cue.pitch_spread,
+            };
+            spread.validate(cue.on)?;
+            spreads.push((cue.on, spread));
+            cues.push(Cue {
+                on: cue.on,
+                sound: cue.sound,
+                volume: cue.volume,
+            });
+        }
+        let config = Self {
+            master_volume: file.master_volume,
+            cues,
+        };
         config.validate()?;
-        Ok(config)
+        Ok((config, Spreads(spreads)))
+    }
+
+    /// The embedded `data/audio.ron` with its spreads.
+    pub fn default_varied() -> (Self, Spreads) {
+        Self::from_ron_varied(include_str!("../data/audio.ron")).expect("valid audio defaults")
     }
 
     /// The `audio.ron` in `assets` if there is one (it replaces the defaults whole),
     /// otherwise the embedded `data/audio.ron`.
     pub fn load(assets: &Path) -> Result<Self, String> {
+        Self::load_varied(assets).map(|(config, _)| config)
+    }
+
+    /// Like `load`, with each cue's spread.
+    pub fn load_varied(assets: &Path) -> Result<(Self, Spreads), String> {
         match read_override(assets, FILE_NAME)? {
-            Some(text) => Self::from_ron(&text)
+            Some(text) => Self::from_ron_varied(&text)
                 .map_err(|error| format!("{}: {error}", assets.join(FILE_NAME).display())),
-            None => Ok(Self::default()),
+            None => Ok(Self::default_varied()),
         }
     }
 
@@ -161,9 +222,14 @@ pub fn find_sound_file(dir: &Path, name: &str) -> Option<PathBuf> {
     if !is_valid_name(name) {
         return None;
     }
+    find_file(dir, name)
+}
+
+/// `<stem>.wav`, else `<stem>.ogg`, in `dir`. The caller has checked the sound name.
+fn find_file(dir: &Path, stem: &str) -> Option<PathBuf> {
     EXTENSIONS
         .iter()
-        .map(|extension| dir.join(format!("{name}.{extension}")))
+        .map(|extension| dir.join(format!("{stem}.{extension}")))
         .find(|path| path.is_file())
 }
 

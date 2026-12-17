@@ -1,5 +1,8 @@
 use super::*;
 
+mod takes;
+mod variation;
+
 const FIXTURE: &str = r#"(
     master_volume: 0.5,
     cues: [
