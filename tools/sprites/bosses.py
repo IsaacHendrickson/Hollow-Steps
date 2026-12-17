@@ -24,7 +24,7 @@ def _embers(g, seeds, step, rise=3):
 
 def _gauntlet(g, x, y, claw="d"):
     part = Grid(g.w, g.h)
-    part.ellipse(x, y, 5.0, 4.4)
+    part.ellipse(x, y, 4.4, 4.0)
     part.line((x - 3, y - 2), (x + 2, y - 2), "D")
     # Three hooked fingers with burning tips.
     for dx in (-3, 0, 3):
@@ -51,8 +51,8 @@ def _warden(
     lean=0,
     hem=0,
     trail=0,
-    back=(9, 29),
-    front=(39, 29),
+    back=(12, 30),
+    front=(36, 30),
     eye="d",
     core="d",
     knuckle="d",
@@ -117,14 +117,14 @@ def _warden(
             y = anchor[1] + (hand[1] - 4 - anchor[1]) * k / 4
             g.put(int(round(x)), int(round(y)), "D")
         _gauntlet(g, hand[0], hand[1], knuckle)
-    _embers(g, [(5, 39), (43, 37), (3, 26), (45, 22), (15, 13), (34, 11)], embers)
+    _embers(g, [(9, 39), (39, 37), (8, 24), (40, 21), (15, 13), (34, 11)], embers)
     return g.finish()
 
 
 def _warden_idle(i):
     bob = (0, 0, 1, 1, 1, 0)[i]
     hands = (0, -1, -1, 0, 1, 1)[i]
-    return _warden(bob=bob, hem=i, back=(9, 29 + hands), front=(39, 29 - hands), embers=i)
+    return _warden(bob=bob, hem=i, back=(12, 30 + hands), front=(36, 30 - hands), embers=i)
 
 
 def _warden_windup(i):
@@ -133,8 +133,8 @@ def _warden_windup(i):
     return _warden(
         bob=-1,
         hem=i,
-        back=(7, 11 - lift),
-        front=(41, 11 - lift),
+        back=(11, 11 - lift),
+        front=(37, 11 - lift),
         eye=hot,
         core=hot,
         knuckle=hot,
@@ -145,7 +145,7 @@ def _warden_windup(i):
 
 
 def _warden_slam(i):
-    g = _warden(squash=4, lean=3, hem=i, back=(14, 35), front=(40, 35), spread=1, embers=i)
+    g = _warden(squash=4, lean=3, hem=i, back=(15, 35), front=(37, 35), spread=1, embers=i)
     for k, x in enumerate((8, 20, 33, 46)):
         height = 3 + (k + i) % 3
         g.line((x, 39), (x + (-2 if x < 24 else 2), 39 - height), "d")
@@ -154,7 +154,7 @@ def _warden_slam(i):
 
 
 def _warden_dash(i):
-    g = _warden(lean=7, trail=4 + i, hem=i * 2, back=(5 + i, 24), front=(41, 25), spread=1, embers=i)
+    g = _warden(lean=7, trail=4 + i, hem=i * 2, back=(10 + i, 24), front=(37, 25), spread=1, embers=i)
     for y, x, length in ((12, 4, 7), (19, 1, 6), (33, 0, 5)):
         for k in range(length):
             if g.get(x + k + i, y) == ".":
@@ -168,7 +168,7 @@ def ash_warden():
     idle = [_warden_idle(i) for i in range(6)]
     sheet.add("idle", 200, idle)
     move = [
-        _warden(lean=2, trail=2, hem=i, bob=(0, 1, 0, -1)[i], back=(7, 29 + (i % 2)), front=(38, 29), embers=i)
+        _warden(lean=2, trail=2, hem=i, bob=(0, 1, 0, -1)[i], back=(11, 29 + (i % 2)), front=(35, 30), embers=i)
         for i in range(4)
     ]
     sheet.add("move", 100, move)
@@ -178,7 +178,7 @@ def ash_warden():
     sheet.add("windup", 80, windup)
     sheet.add("ash_warden_slam", 60, [_warden_slam(0), _warden_slam(1)], loops=False)
     sheet.add("ash_warden_dash", 60, [_warden_dash(0), _warden_dash(1)], loops=False)
-    hurt = [_warden(lean=-4, trail=-1, eye="shut", back=(6, 22), front=(34, 24), spread=2)]
+    hurt = [_warden(lean=-4, trail=-1, eye="shut", back=(11, 22), front=(34, 24), spread=2)]
     sheet.add("ash_warden_hurt", 150, hurt, loops=False)
     sheet.add("hurt", 150, hurt, loops=False)
     sheet.add("death", 100, shatter(idle[0], 8, 12), loops=False)
@@ -211,6 +211,14 @@ def _hound_leg(g, points, lit=False, claws=False):
     g.layer(part, lit)
 
 
+def _narrow(x):
+    return 24 + (x - 27.5) * 0.8
+
+
+def _squeeze(points):
+    return [(int(round(_narrow(x))), y) for x, y in points]
+
+
 def _hound(
     hips=(18.0, 22.0, 6.5, 5.5),
     chest=(29.0, 21.0, 6.5, 6.5),
@@ -227,6 +235,13 @@ def _hound(
     claws=False,
     arch=0,
 ):
+    # Poses are authored long and drawn narrower, centered on the canvas.
+    hips = (_narrow(hips[0]), hips[1], hips[2] * 0.9, hips[3])
+    chest = (_narrow(chest[0]), chest[1], chest[2] * 0.9, chest[3])
+    head, flame = _squeeze([head, flame])
+    far_legs = [_squeeze(leg) for leg in far_legs]
+    near_legs = [_squeeze(leg) for leg in near_legs]
+    mane, tail = _squeeze(mane), _squeeze(tail)
     g = Grid(48, 32)
     for leg in far_legs:
         _hound_leg(g, leg)
@@ -259,16 +274,16 @@ def _hound(
     # Ears, then the long muzzle and the lower jaw.
     skull.poly([(hx - 5, hy - 2), (hx - 7 - ears, hy - 9 + ears * 3), (hx - 1, hy - 3)])
     skull.poly([(hx - 1, hy - 3), (hx + 0 - ears * 2, hy - 9 + ears * 3), (hx + 3, hy - 3)])
-    skull.poly([(hx + 1, hy - 3), (hx + 10, hy), (hx + 9, hy + 2), (hx + 1, hy + 2)])
-    skull.poly([(hx - 1, hy + 2), (hx + 8, hy + 2 + jaws * 2), (hx + 7, hy + 4 + jaws * 2), (hx - 1, hy + 4)])
+    skull.poly([(hx + 1, hy - 3), (hx + 8, hy), (hx + 7, hy + 2), (hx + 1, hy + 2)])
+    skull.poly([(hx - 1, hy + 2), (hx + 7, hy + 2 + jaws * 2), (hx + 6, hy + 4 + jaws * 2), (hx - 1, hy + 4)])
     g.layer(skull)
     if jaws:
-        for k in (3, 4, 8):
+        for k in (3, 4, 6):
             g.put(hx + k, hy + 2, "y")
-        g.put(hx + 6, hy + 2 + max(1, int(round(jaws * 1.5))), "y")
+        g.put(hx + 5, hy + 2 + max(1, int(round(jaws * 1.5))), "y")
         g.line((hx + 1, hy + 3), (hx + 4, hy + 3 + jaws // 2), "D")
     else:
-        g.line((hx + 2, hy + 2), (hx + 8, hy + 2), "D")
+        g.line((hx + 2, hy + 2), (hx + 6, hy + 2), "D")
     if eye == "shut":
         g.line((hx + 1, hy - 1), (hx + 3, hy - 1), "D")
     else:
