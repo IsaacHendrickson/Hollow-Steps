@@ -464,3 +464,14 @@ fn shipped_rooms_render_in_the_room_preview() {
         assert_eq!(load::parse_id(&assets, "hub"), Ok(hub));
     }
 }
+
+#[test]
+fn every_sound_the_shipped_audio_mapping_names_has_a_file() {
+    let config = hollow_steps::sound::SoundConfig::load(&assets())
+        .expect("shipped audio mapping must load and validate");
+    let dir = assets().join(hollow_steps::sound::SOUND_DIR);
+    for name in config.sound_names() {
+        let file = dir.join(format!("{name}.wav"));
+        assert!(file.is_file(), "no {name}.wav ships for the audio mapping");
+    }
+}

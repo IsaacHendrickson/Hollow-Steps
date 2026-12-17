@@ -7,6 +7,46 @@ batch of events into a list of sounds to start. `src/effects/sound_bank.rs` load
 files and plays them with Macroquad. A cue whose file is missing plays nothing, so the
 game runs with no sound files.
 
+### How to hear it
+
+    sudo apt-get install -y libasound2-dev   # Linux only, once
+    cargo run --features audio
+
+The `audio` feature stays off by default: on Linux it links the system ALSA library, which
+the default build, the tests and CI do not otherwise need (details below). A default build
+is silent and prints one line saying that it found the sound files but has no audio.
+
+F5 in the running game reloads the sound files and the mapping (not while the room editor is
+open). So after changing a recipe, run `cargo run --example make_sounds`, then press F5.
+
+### The shipped sounds
+
+The eleven `.wav` files in `assets/audio/` are synthesized from the recipes in
+`src/sound_synth.rs` (22,050 Hz, 16-bit, mono) and written by `examples/make_sounds.rs`. A
+recipe is a list of layers, one line each: wave (sine, square, triangle or noise), start,
+length, pitch at the start and end, attack and level. The pitch sweeps evenly by ear. Each
+layer rises in a straight line over its attack and then decays in a curve to silence. Noise
+comes from a generator with a fixed seed, filtered to the band between the pitch and a
+quarter of it. The layers are added, and a limiter leaves peaks up to 0.75 of full scale
+alone and keeps louder ones under 0.98, so nothing clips. `data/audio.ron` still sets how
+loud each event plays.
+
+| Sound | Seconds | How it is built |
+|---|---|---|
+| `jump` | 0.16 | triangle sweeping up, 250 to 700 Hz |
+| `land` | 0.12 | sine thud falling 180 to 60 Hz, with a little dull noise |
+| `dash` | 0.28 | noise swelling and opening (600 to 4500 Hz) over a faint rising sine |
+| `swing` | 0.11 | bright noise closing down, 6500 to 1400 Hz |
+| `hit` | 0.08 | square falling 340 to 130 Hz, with a 0.04 s noise crack |
+| `enemy_die` | 0.36 | three square steps (660, 440, then 290 to 130 Hz), noise under the last |
+| `hurt` | 0.34 | two squares slightly out of tune falling about 300 to 90 Hz, noisy start |
+| `coin` | 0.22 | two short triangle notes, 1320 then 1980 Hz |
+| `pickup` | 0.42 | three sine notes climbing: 523, 698, 880 Hz |
+| `room_enter` | 0.45 | slow swell of two sines, 196 to 220 Hz and 294 to 330 Hz |
+| `boss_defeated` | 1.40 | triangle chord C E G C entering 0.16 s apart, low square under the top |
+
+Known limits: there is no music, and a sound has no variation (every jump sounds the same).
+
 ### Decision: audio is an opt-in cargo feature
 
 Macroquad's `audio` feature is off in this project (Macroquad's own default), and without
@@ -34,8 +74,8 @@ It is not on by default because of what turning it on does (checked against Macr
   file header first (`sound::check_format`) and loads under `catch_unwind`, so a bad file
   is skipped with a line on stderr instead.
 
-Without the feature the sound bank is empty and plays nothing; if sound files exist it
-prints one line saying the build has no audio.
+Without the feature the sound bank is empty and plays nothing; if sound files exist (they
+ship now) it prints one line saying the build has no audio.
 
 ### The player's volume setting
 
