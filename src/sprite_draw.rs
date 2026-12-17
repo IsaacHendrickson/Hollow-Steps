@@ -3,11 +3,8 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use hollow_steps::sprite::{Clip, SheetMeta, ART_PIXEL};
+use hollow_steps::sprite::{Clip, SheetMeta, ART_PIXEL, FOLDER};
 use macroquad::prelude::*;
-
-/// Folder of the built sheets inside the assets folder.
-const FOLDER: &str = "sprites";
 
 pub struct Sheet {
     pub meta: SheetMeta,

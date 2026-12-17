@@ -2,6 +2,7 @@
 //! built from them, and frame timing. Pure; see docs/sprites.md.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
@@ -9,6 +10,28 @@ pub mod anim;
 
 /// World pixels covered by one art pixel.
 pub const ART_PIXEL: f32 = 2.0;
+
+/// Folder of the built sheets inside the assets folder.
+pub const FOLDER: &str = "sprites";
+
+/// Whether the assets folder holds a built sheet called `name`.
+pub fn has_sheet(assets: &Path, name: &str) -> bool {
+    assets.join(FOLDER).join(format!("{name}.ron")).is_file()
+}
+
+/// The names of the built sheets, sorted; empty without the folder.
+pub fn sheet_names(assets: &Path) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(assets.join(FOLDER)) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = entries
+        .filter_map(|entry| Some(entry.ok()?.path()))
+        .filter(|path| path.extension().is_some_and(|x| x == "ron"))
+        .filter_map(|path| Some(path.file_stem()?.to_str()?.to_owned()))
+        .collect();
+    names.sort();
+    names
+}
 
 /// The letter for an empty pixel; it needs no palette entry.
 const EMPTY: char = '.';
@@ -317,6 +340,21 @@ mod tests {
         assert_eq!(clip.frame_at_progress(1.0), 1);
         clip.loops = true;
         assert_eq!(clip.frame_at_progress(1.0), 1, "the end never wraps");
+    }
+
+    #[test]
+    fn built_sheets_are_listed_by_name_and_a_missing_folder_lists_none() {
+        let root = std::env::temp_dir().join(format!("hollow-steps-sheets-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        assert!(sheet_names(&root).is_empty());
+        std::fs::create_dir_all(root.join(FOLDER)).unwrap();
+        for file in ["b.ron", "a.ron", "a.png", "notes.txt"] {
+            std::fs::write(root.join(FOLDER).join(file), "").unwrap();
+        }
+        assert_eq!(sheet_names(&root), ["a", "b"]);
+        assert!(has_sheet(&root, "a"));
+        assert!(!has_sheet(&root, "notes"));
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

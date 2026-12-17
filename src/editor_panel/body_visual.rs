@@ -3,6 +3,8 @@ use super::property::PropertyUi;
 use super::widgets::{panel_button, panel_input, pose_dropdown, probe, section};
 use super::EditorSession;
 use egui_macroquad::egui;
+use hollow_steps::assets::assets_root;
+use hollow_steps::sprite::{has_sheet, sheet_names};
 
 /// The Body visual section: template choice, damage pose, scale, colors and template motion.
 pub(crate) fn draw_body_visual(ui: &mut egui::Ui, editor: &mut EditorSession, p: &mut PropertyUi) {
@@ -30,6 +32,7 @@ pub(crate) fn draw_body_visual(ui: &mut egui::Ui, editor: &mut EditorSession, p:
                 }
             });
         if let Some(body) = &mut p.body {
+            draw_sprite_choice(ui, &mut body.sprite);
             section(ui, "Damage pose", |ui| {
                 let names = editor.content.poses.keys().cloned().collect::<Vec<_>>();
                 let mut pose = body.hurt.pose.clone().unwrap_or_default();
@@ -85,6 +88,39 @@ pub(crate) fn draw_body_visual(ui: &mut egui::Ui, editor: &mut EditorSession, p:
             }
         }
     });
+}
+
+/// The sprite sheet a body is drawn from. Its shapes and colors below are only used without one.
+fn draw_sprite_choice(ui: &mut egui::Ui, sprite: &mut Option<String>) {
+    const NONE: &str = "None (shapes)";
+    ui.horizontal(|ui| {
+        ui.label("Sprite sheet");
+        let response = egui::ComboBox::from_id_salt("body sprite")
+            .selected_text(sprite.as_deref().unwrap_or(NONE))
+            .show_ui(ui, |ui| {
+                let none = ui.selectable_label(sprite.is_none(), NONE);
+                probe(ui, || (egui::Id::new("body sprite none"), none.rect));
+                if none.clicked() {
+                    *sprite = None;
+                }
+                // Read only while the list is open.
+                for name in sheet_names(&assets_root()) {
+                    let chosen = sprite.as_deref() == Some(name.as_str());
+                    if ui.selectable_label(chosen, &name).clicked() {
+                        *sprite = Some(name);
+                    }
+                }
+            });
+        probe(ui, || {
+            (egui::Id::new("body sprite"), response.response.rect)
+        });
+    });
+    if let Some(name) = sprite {
+        if !has_sheet(&assets_root(), name) {
+            let text = format!("No sheet named {name:?}: the shapes are drawn instead.");
+            ui.colored_label(egui::Color32::LIGHT_RED, text);
+        }
+    }
 }
 
 /// The Pose assets section: every pose's offsets, and creating a new pose.

@@ -212,10 +212,15 @@ def _limb(g, hip, knee, foot, toe=1):
 
 
 def _blade(g, hilt, tip):
-    """A short sword of light: white core, cyan edge."""
-    g.line((hilt[0], hilt[1] + 1), (tip[0], tip[1] + 1), "C")
+    """A short sword of light: two pixels wide, behind a dark crossguard so it never reads as
+    part of the scarf."""
+    dx, dy = tip[0] - hilt[0], tip[1] - hilt[1]
+    ox, oy = (0, 1) if abs(dx) >= abs(dy) else (1, 0)
+    short = (tip[0] - (dx > 0) + (dx < 0), tip[1] - (dy > 0) + (dy < 0))
+    g.line((hilt[0] + ox, hilt[1] + oy), (short[0] + ox, short[1] + oy), "c")
     g.line(hilt, tip, "e")
-    g.put(*tip, "c")
+    for step in (-2, -1, 1, 2, 3):
+        g.put(hilt[0] + ox * step, hilt[1] + oy * step, "#")
 
 
 def _arm(g, shoulder, hand):
@@ -340,10 +345,10 @@ def _attack_forward():
     _limb(a, (13, 25), (11, 28), (10, 30), -1)
     _limb(a, (18, 25), (20, 28), (20, 30))
     a.poly([(11, 15), (20, 15), (23, 27), (8, 27)])
-    _arm(a, (13, 20), (8, 19))
+    _arm(a, (13, 20), (8, 17))
     _head(a, -1, 0, eyes="squint")
-    _scarf(a, 16, 9, [(6, 18), (4, 22), (3, 25)])
-    _blade(a, (7, 18), (2, 13))
+    _scarf(a, 16, 9, [(7, 19), (5, 21)])
+    _blade(a, (7, 15), (2, 7))
 
     # Strike: lunge, blade out.
     b = Grid(32, 32)
@@ -381,7 +386,7 @@ def _attack_up():
         g.poly([(11, 15), (21, 15), (23, 27), (9, 27)])
         _head(g, 0, dy, eyes="squint", look=-1)
         _arm(g, (20 if hand[0] > 16 else 12, 20), hand)
-        _scarf(g, 16 + dy, 10, [(7, 19), (5, 22), (2, 24)])
+        _scarf(g, 16 + dy, 10, [(7, 19), (5, 21)])
         _blade(g, hilt, tip)
         frames.append(g.finish())
     return frames
