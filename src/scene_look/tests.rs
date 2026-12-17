@@ -21,15 +21,23 @@ fn the_sky_runs_top_to_middle_to_bottom() {
 }
 
 #[test]
-fn layers_take_the_palette_color_of_their_depth_and_keep_their_alpha() {
+fn solid_layers_take_the_palette_color_of_their_depth() {
+    let look = SceneLook::parse(TEXT).unwrap();
+    let backdrop = *look.backdrop("plain");
+    let authored = (9, 9, 9, 255);
+    assert_eq!(look.layer_color(&backdrop, authored, 0.0), (0, 0, 0, 255));
+    assert_eq!(
+        look.layer_color(&backdrop, authored, 1.0),
+        (255, 255, 255, 255)
+    );
+}
+
+#[test]
+fn see_through_layers_keep_their_own_color() {
     let look = SceneLook::parse(TEXT).unwrap();
     let backdrop = *look.backdrop("plain");
     let authored = (9, 9, 9, 40);
-    assert_eq!(look.layer_color(&backdrop, authored, 0.0), (0, 0, 0, 40));
-    assert_eq!(
-        look.layer_color(&backdrop, authored, 1.0),
-        (255, 255, 255, 40)
-    );
+    assert_eq!(look.layer_color(&backdrop, authored, 0.5), authored);
 }
 
 #[test]

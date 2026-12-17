@@ -9,6 +9,7 @@ use hollow_steps::item::ITEM_SIZE;
 use hollow_steps::player_body::PlayerBody;
 use hollow_steps::room::Room;
 use hollow_steps::room_charms::CHARM_SIZE;
+use hollow_steps::scene_look::{Backdrop, SceneLook};
 use hollow_steps::terrain_style::{RoomInputs, TerrainLook};
 use macroquad::prelude::*;
 
@@ -30,8 +31,9 @@ pub fn draw_scene(
     let bounds = game.world_bounds();
     let player = game.player();
 
-    clear_background(Color::from_rgba(16, 18, 31, 255));
-    draw_background(room, camera_view);
+    let backdrop = cast.look.backdrop(&room.terrain_style.preset);
+    draw_sky(backdrop, camera_view);
+    draw_background(room, &cast.look, backdrop, camera_view);
     // The boundary and the solids come from one draw list, rebuilt only when the room, its
     // solids or its look change.
     let inputs = RoomInputs {
@@ -216,8 +218,30 @@ fn draw_flat_floor(room: &Room, floor_y: f32) {
     );
 }
 
-/// Draws the room's background layers back to front, each moved by its parallax offset.
-fn draw_background(room: &Room, camera_view: Rect) {
+/// The sky's gradient in flat bands two art pixels high, fixed to the screen. It reaches past the
+/// view on every side so screen shake never shows an edge.
+fn draw_sky(backdrop: &Backdrop, camera_view: Rect) {
+    const BAND: f32 = 4.0;
+    const MARGIN: f32 = 64.0;
+    let [red, green, blue] = backdrop.sky(0.0);
+    clear_background(Color::from_rgba(red, green, blue, 255));
+    let mut y = -MARGIN;
+    while y < camera_view.h + MARGIN {
+        let [red, green, blue] = backdrop.sky((y + BAND / 2.0) / camera_view.h);
+        draw_rectangle(
+            camera_view.x - MARGIN,
+            camera_view.y + y,
+            camera_view.w + MARGIN * 2.0,
+            BAND,
+            Color::from_rgba(red, green, blue, 255),
+        );
+        y += BAND;
+    }
+}
+
+/// Draws the room's background layers back to front, each moved by its parallax offset and tinted
+/// toward the preset's palette.
+fn draw_background(room: &Room, scene_look: &SceneLook, backdrop: &Backdrop, camera_view: Rect) {
     for layer in &room.background {
         let offset = background::parallax_offset(
             camera_view.point(),
@@ -225,7 +249,7 @@ fn draw_background(room: &Room, camera_view: Rect) {
             camera_view.size(),
             layer.depth,
         );
-        let (red, green, blue, alpha) = layer.color;
+        let (red, green, blue, alpha) = scene_look.layer_color(backdrop, layer.color, layer.depth);
         let color = Color::from_rgba(red, green, blue, alpha);
         for shape in &layer.shapes {
             match *shape {

@@ -118,15 +118,19 @@ impl SceneLook {
     }
 
     /// A background layer's color: its authored one moved toward the palette, far layers
-    /// (depth near 0) toward `far` and near ones toward `near`. Alpha is kept.
+    /// (depth near 0) toward `far` and near ones toward `near`. A see-through layer is light,
+    /// glow or fog and keeps its own color.
     pub fn layer_color(
         &self,
         backdrop: &Backdrop,
         authored: (u8, u8, u8, u8),
         depth: f32,
     ) -> (u8, u8, u8, u8) {
-        let target = mix(backdrop.far, backdrop.near, depth.clamp(0.0, 1.0));
         let (red, green, blue, alpha) = authored;
+        if alpha < u8::MAX {
+            return authored;
+        }
+        let target = mix(backdrop.far, backdrop.near, depth.clamp(0.0, 1.0));
         let [red, green, blue] = mix([red, green, blue], target, self.layer_blend);
         (red, green, blue, alpha)
     }
