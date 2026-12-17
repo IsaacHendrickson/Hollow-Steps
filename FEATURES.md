@@ -40,6 +40,7 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Parallax background layers per room (procedural shapes, depth), drawn behind terrain; `src/background.rs`; `tests/background.rs`, manual
 - Sound hooks: `data/audio.ron` maps events to sound names and volumes, missing files skipped; `src/sound.rs`; `src/sound/tests.rs`, manual
 - Synthesized sounds: `cargo run --example make_sounds` writes the eleven .wav files; `src/sound_synth.rs`; `src/sound_synth/tests.rs`, manual
+- Sound takes: `swing_1` to `swing_8` replace `swing`, never the same twice running; `src/sound/takes.rs`; `src/sound/tests.rs`, manual
 - Collectible Dash (facing, duration, cooldown, one air dash); `src/item.rs`, `src/player.rs`; `tests/items.rs`
 - Collectible Double Jump: one air jump, refilled on landing; tuned in Player panel and F4; `src/player/air_jump.rs`; `src/player/air_jump_tests.rs`
 - Collectible Wall Jump: slide down a wall, kick off it; four numbers in Player panel and F4; `src/player/wall_jump.rs`; `src/player/wall_jump_tests.rs`

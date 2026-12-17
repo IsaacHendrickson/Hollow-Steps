@@ -2,8 +2,9 @@
 //!
 //! Pure rules, no audio device. `data/audio.ron` maps events to sound names (an
 //! `assets/audio.ron` replaces it whole); the front end turns a name into a file in
-//! `assets/audio/` and plays it. An event with no cue is silent, and a cue whose file is
-//! missing plays nothing, so the game runs with no sound files at all.
+//! `assets/audio/` (or one of its numbered takes) and plays it. An event with no cue is
+//! silent, and a cue whose file is missing plays nothing, so the game runs with no sound
+//! files at all.
 
 use std::path::{Path, PathBuf};
 
@@ -11,6 +12,9 @@ use serde::Deserialize;
 
 use crate::assets::read_override;
 use crate::events::GameEvent;
+
+mod takes;
+pub use takes::{find_takes, load_takes, TakePicker, MAX_TAKES};
 
 /// Name of the optional file in the assets folder that replaces the embedded defaults.
 pub const FILE_NAME: &str = "audio.ron";
@@ -161,9 +165,14 @@ pub fn find_sound_file(dir: &Path, name: &str) -> Option<PathBuf> {
     if !is_valid_name(name) {
         return None;
     }
+    find_file(dir, name)
+}
+
+/// `<stem>.wav`, else `<stem>.ogg`, in `dir`. The caller has checked the sound name.
+fn find_file(dir: &Path, stem: &str) -> Option<PathBuf> {
     EXTENSIONS
         .iter()
-        .map(|extension| dir.join(format!("{name}.{extension}")))
+        .map(|extension| dir.join(format!("{stem}.{extension}")))
         .find(|path| path.is_file())
 }
 
