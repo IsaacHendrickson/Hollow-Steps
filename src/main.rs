@@ -1,8 +1,7 @@
 use hollow_steps::assets;
-use hollow_steps::camera::{Camera, CameraConfig};
 use hollow_steps::editor::{EditorSession, Selection};
 use hollow_steps::editor_guard::{GuardStep, GuardedAction};
-use hollow_steps::game::{GameState, TitleOutcome, VIEW_HEIGHT, VIEW_WIDTH};
+use hollow_steps::game::{TitleOutcome, VIEW_HEIGHT, VIEW_WIDTH};
 use hollow_steps::keybinds::{self, Action, Keybinds};
 use hollow_steps::pause_menu::PauseOutcome;
 use hollow_steps::player::PlayerInput;
@@ -11,7 +10,7 @@ use hollow_steps::profile;
 use hollow_steps::search::SearchList;
 use hollow_steps::seed::SeedSource;
 use hollow_steps::settings;
-use hollow_steps::terrain_style::TerrainLook;
+use hollow_steps::shot;
 use hollow_steps::timestep::{FixedStep, InputLatch};
 use macroquad::prelude::*;
 mod body_draw;
@@ -31,12 +30,14 @@ mod hud_shop;
 mod pause_input;
 mod player_panel;
 mod postfx_pass;
+mod presentation;
 mod scene;
 mod scene_hazards;
 mod scene_locks;
 mod scene_puzzles;
 mod scene_shop;
 mod shop_input;
+mod shot_run;
 mod startup;
 mod terrain_canvas;
 mod terrain_draw;
@@ -44,7 +45,8 @@ mod title_screen;
 mod tuning_panel;
 mod upgrade_panel;
 use editor_ui::{draw_editor, EditorUi};
-use startup::{present, screen_camera};
+use presentation::Presentation;
+use startup::present;
 
 /// Where this launch's run seeds start: the system clock in nanoseconds (0 if the clock is set
 /// before 1970). The only place the game reads the clock for a seed.
@@ -66,25 +68,31 @@ fn window_conf() -> Conf {
 
 #[macroquad::main(window_conf)]
 async fn main() {
+    // `--shot` pictures one frame and exits before any config file is named (`shot_run`).
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match shot::parse(&args) {
+        Ok(None) => {}
+        Ok(Some(request)) => {
+            if let Err(error) = shot_run::run(&request).await {
+                eprintln!("{error}");
+                std::process::exit(1);
+            }
+            return;
+        }
+        Err(error) => {
+            eprintln!("{error}");
+            std::process::exit(2);
+        }
+    }
     // The world and HUD are drawn at the virtual resolution into this target, which is
     // then scaled to the window with letterboxing.
     let view = vec2(VIEW_WIDTH, VIEW_HEIGHT);
     let screen = render_target(VIEW_WIDTH as u32, VIEW_HEIGHT as u32);
     screen.texture.set_filter(FilterMode::Linear);
     let mut game = startup::load_game(&screen, view).await;
-    // Invalid effect settings are shown like a failed reload.
-    let (mut effects, effects_error) = effects::Effects::load(&assets::assets_root());
-    let mut reload_result = effects_error.map(Err);
-    // The health and mana bars' settings; an invalid file is shown the same way.
-    let (mut hud, hud_error) = hud::Hud::load(&assets::assets_root(), effects.particle_config());
-    if let Some(error) = hud_error {
-        reload_result = Some(Err(error));
-    }
-    // Vignette and glow over the world picture; a settings or shader error is shown the same way.
-    let (mut post_pass, post_error) = postfx_pass::PostPass::load(&assets::assets_root(), view);
-    if let Some(error) = post_error {
-        reload_result = Some(Err(error));
-    }
+    // A drawing settings file or player body that cannot be used is shown like a failed reload.
+    let (mut presentation, error) = Presentation::load(&game, screen, view);
+    let mut reload_result = error.map(Err);
     // The saved keybinds live in the user's config folder; a file that cannot be used is shown
     // like a failed reload and the shipped keys apply.
     if let Some(path) = keybinds::default_path() {
@@ -114,16 +122,6 @@ async fn main() {
     game.use_seed_source(SeedSource::new(clock_start()));
     // The game opens on the title screen; a new `GameState` on its own starts in play.
     game.open_title();
-    // The solids' draw list, rebuilt only when the room, its solids or its palette change.
-    let mut terrain_look = TerrainLook::default();
-    // The player's body; a load error is shown like a failed reload and keeps the plain box.
-    let mut player_body = match PlayerBody::load(&assets::assets_root()) {
-        Ok(body) => body,
-        Err(error) => {
-            reload_result = Some(Err(error));
-            None
-        }
-    };
     let mut reload_scroll = 0;
     let mut editor_ui = EditorUi::default();
     let mut body_debug = false;
@@ -133,9 +131,6 @@ async fn main() {
     let body_debug_overlay = body_draw::BodyDebugOverlay::new();
     let mut fixed_step = FixedStep::default();
     let mut input_latch = InputLatch::default();
-    let camera_config = CameraConfig::default();
-    let mut camera = new_camera(&game, camera_config, view);
-    let mut camera_room = game.room().id;
     // Whether a room from the editor was being played last frame.
     let mut testing = false;
     // Whether the editor was open last frame (a test room parks it, so it counts as closed).
@@ -206,21 +201,18 @@ async fn main() {
             testing = game.testing_room();
             if testing {
                 // The player wears the editor's unsaved look for the test.
-                player_body = game.test_player_body();
+                presentation.player_body = game.test_player_body();
             }
-            effects.clear();
-            hud.clear();
+            presentation.restart(&game);
             fixed_step.reset();
             input_latch.clear();
-            camera = new_camera(&game, camera_config, view);
-            camera_room = game.room().id;
         }
         let editing = game.editor().is_some();
         if was_editing && !editing && !testing {
             // The editor closed: the player has the look on disk again (a Save wrote it,
             // a Discard dropped the unsaved one).
             match PlayerBody::load(&assets::assets_root()) {
-                Ok(body) => player_body = body,
+                Ok(body) => presentation.player_body = body,
                 Err(error) => reload_result = Some(Err(error)),
             }
         }
@@ -241,16 +233,7 @@ async fn main() {
             tuning_panel.toggle();
         }
         if is_key_pressed(KeyCode::F5) {
-            reload_result = Some(
-                game.reload_rooms()
-                    .and_then(|()| effects.reload())
-                    .and_then(|()| hud.reload(&assets::assets_root(), effects.particle_config()))
-                    .and_then(|()| post_pass.reload(&assets::assets_root()))
-                    .and_then(|()| {
-                        player_body = PlayerBody::load(&assets::assets_root())?;
-                        Ok(())
-                    }),
-            );
+            reload_result = Some(game.reload_rooms().and_then(|()| presentation.reload()));
             reload_scroll = 0;
         }
         if game.title_open() {
@@ -284,12 +267,9 @@ async fn main() {
                 hud_run::handle_result_input(&mut game, !ui_wants_keyboard, !ui_wants_pointer);
             if exit || left_result {
                 // Back in the hub: the world changed under the effects and the camera.
-                effects.clear();
-                hud.clear();
+                presentation.restart(&game);
                 fixed_step.reset();
                 input_latch.clear();
-                camera = new_camera(&game, camera_config, view);
-                camera_room = game.room().id;
             }
         }
         // Edge input is latched until a tick consumes it; only the first tick of a frame
@@ -302,89 +282,13 @@ async fn main() {
             read_player_input(game.keybinds())
         });
         for _ in 0..fixed_step.advance(frame_seconds) {
-            game.update(input_latch.take_tick(), fixed_step.step_seconds());
-            if !game.is_paused() {
-                effects.update(fixed_step.step_seconds());
-                hud.update(fixed_step.step_seconds());
-                if let Some(body) = &mut player_body {
-                    let player = game.player();
-                    body.update(
-                        player.is_grounded(),
-                        player.velocity(),
-                        player.strike_hitbox().is_some(),
-                        fixed_step.step_seconds(),
-                    );
-                }
-            }
-            if game.room().id == camera_room {
-                let player = game.player();
-                camera.update(
-                    player.position(),
-                    player.facing(),
-                    game.camera_bounds(),
-                    view,
-                    fixed_step.step_seconds(),
-                );
-            } else {
-                camera_room = game.room().id;
-                camera = new_camera(&game, camera_config, view);
-            }
+            let input = input_latch.take_tick();
+            presentation.tick(&mut game, input, fixed_step.step_seconds());
         }
-        let events = game.take_located_events();
-        effects.handle(&events, game.settings().volume_factor());
-        hud.handle(
-            &events,
-            view,
-            game.vitals().max_health(),
-            game.base_max_health(),
-        );
+        let volume = game.settings().volume_factor();
+        presentation.deliver_events(&mut game, volume);
 
-        // Screen shake moves only the picture, not the camera that follows the player.
-        let world_view = camera.view_rect_shaken(view, game.shake_offset());
-        set_camera(&screen_camera(world_view, Some(screen.clone())));
-        scene::draw_scene(
-            &game,
-            player_body.as_ref(),
-            &mut terrain_look,
-            camera.view_rect(view),
-        );
-        effects.draw();
-        // The HUD is drawn after the post-process pass so the vignette never dims it.
-        let frame = post_pass.process(&screen, view);
-        set_camera(&screen_camera(
-            Rect::new(0.0, 0.0, view.x, view.y),
-            Some(frame.clone()),
-        ));
-        if game.title_open() {
-            title_screen::draw(&game, view);
-        } else {
-            hud::draw_hud(&game, &hud, view);
-            // The health bar's damage particles, in screen space on top of the HUD.
-            hud.draw_particles();
-            if game.testing_room() {
-                hud::draw_test_banner(view);
-            }
-            if game.inventory_open() {
-                hud::draw_inventory(&game, view);
-            }
-            if game.map_open() {
-                hud_map::draw_map(&game, view);
-            }
-            if game.shop_open() {
-                hud_shop::draw_shop(&game, view);
-            }
-        }
-        let pause_seed = game.pause_seed_label();
-        hud::draw_pause_menu(
-            game.pause_menu(),
-            game.keybinds(),
-            game.settings(),
-            pause_seed.as_deref(),
-            view,
-        );
-        if !game.title_open() {
-            hud_run::draw_result(&game, view);
-        }
+        let (frame, world_view) = presentation.draw(&game, get_time() as f32);
         if let Some(result) = &reload_result {
             hud::draw_reload_result(
                 result,
@@ -432,17 +336,6 @@ fn apply_fullscreen(wanted: bool, current: &mut bool) {
     if !wanted && !cfg!(target_os = "macos") {
         request_new_screen_size(VIEW_WIDTH, VIEW_HEIGHT);
     }
-}
-
-fn new_camera(game: &GameState, config: CameraConfig, view: Vec2) -> Camera {
-    let player = game.player();
-    Camera::new(
-        config,
-        player.position(),
-        player.facing(),
-        game.camera_bounds(),
-        view,
-    )
 }
 
 /// This frame's keys as the player's intent, through the current keybinds.

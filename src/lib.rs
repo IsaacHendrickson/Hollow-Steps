@@ -97,6 +97,7 @@ pub mod search;
 pub mod seed;
 pub mod settings;
 pub mod shop_menu;
+pub mod shot;
 pub mod snapshot_history;
 pub mod sound;
 pub mod sound_synth;
