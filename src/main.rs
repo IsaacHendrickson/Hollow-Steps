@@ -2,7 +2,7 @@ use hollow_steps::assets;
 use hollow_steps::camera::{Camera, CameraConfig};
 use hollow_steps::editor::{EditorSession, Selection};
 use hollow_steps::editor_guard::{GuardStep, GuardedAction};
-use hollow_steps::game::{GameState, VIEW_HEIGHT, VIEW_WIDTH};
+use hollow_steps::game::{GameState, TitleOutcome, VIEW_HEIGHT, VIEW_WIDTH};
 use hollow_steps::keybinds::{self, Action, Keybinds};
 use hollow_steps::pause_menu::PauseOutcome;
 use hollow_steps::player::PlayerInput;
@@ -10,6 +10,7 @@ use hollow_steps::player_body::PlayerBody;
 use hollow_steps::profile;
 use hollow_steps::search::SearchList;
 use hollow_steps::seed::SeedSource;
+use hollow_steps::settings;
 use hollow_steps::terrain_style::TerrainLook;
 use hollow_steps::timestep::{FixedStep, InputLatch};
 use macroquad::prelude::*;
@@ -39,6 +40,7 @@ mod shop_input;
 mod startup;
 mod terrain_canvas;
 mod terrain_draw;
+mod title_screen;
 mod tuning_panel;
 mod upgrade_panel;
 use editor_ui::{draw_editor, EditorUi};
@@ -98,9 +100,20 @@ async fn main() {
             reload_result = Some(Err(error));
         }
     }
+    // Volume, fullscreen and screen shake; a file that cannot be used is set aside as
+    // settings.ron.bak and the defaults apply, shown like a failed reload.
+    if let Some(path) = settings::default_path() {
+        if let Err(error) = game.use_settings_file(path) {
+            reload_result = Some(Err(error));
+        }
+    }
+    // The window starts windowed; `apply_fullscreen` keeps it in step with the setting.
+    let mut fullscreen = false;
     // The run seeds start from the system clock, read here and nowhere else, so a test (which
     // never calls this) is never random. A fresh start every launch, the same seed on request.
     game.use_seed_source(SeedSource::new(clock_start()));
+    // The game opens on the title screen; a new `GameState` on its own starts in play.
+    game.open_title();
     // The solids' draw list, rebuilt only when the room, its solids or its palette change.
     let mut terrain_look = TerrainLook::default();
     // The player's body; a load error is shown like a failed reload and keeps the plain box.
@@ -139,9 +152,14 @@ async fn main() {
             game.abandon_run_on_exit();
             break;
         }
+        apply_fullscreen(game.settings().fullscreen, &mut fullscreen);
+        if let Some(error) = game.take_settings_error() {
+            reload_result = Some(Err(error));
+        }
         let frame_seconds = get_frame_time();
-        // F2 does nothing while the pause menu is open: unpause first.
-        let f2_pressed = is_key_pressed(KeyCode::F2) && !game.pause_menu().is_open();
+        // F2 does nothing on the title or while the pause menu is open: unpause first.
+        let f2_pressed =
+            is_key_pressed(KeyCode::F2) && !game.pause_menu().is_open() && !game.title_open();
         if is_key_pressed(KeyCode::F3) {
             body_debug = !body_debug;
         }
@@ -235,38 +253,50 @@ async fn main() {
             );
             reload_scroll = 0;
         }
-        if !ui_wants_keyboard {
-            if is_key_pressed(KeyCode::Escape) {
-                // Closes the inventory or the map, else opens or closes the pause menu (or
-                // backs out of its Settings screen).
-                game.press_escape();
-            } else if game.keybinds().triggered(Action::Inventory, is_key_pressed) {
-                game.toggle_inventory();
-            } else if game.keybinds().triggered(Action::Map, is_key_pressed) {
-                game.toggle_map();
+        if game.title_open() {
+            // The title takes all the input; the world behind it stands still.
+            if title_screen::handle(&mut game, view, !ui_wants_keyboard) == TitleOutcome::Quit {
+                break;
             }
-        }
-        charm_input::handle(&mut game, view, !ui_wants_keyboard);
-        shop_input::handle(&mut game, view, !ui_wants_keyboard, !ui_wants_pointer);
-        if pause_input::handle(&mut game, view, !ui_wants_keyboard) == PauseOutcome::Exit {
-            // For now Exit ends the program; later it will return to the main menu. A run in
-            // progress is banked as abandoned first.
-            game.abandon_run_on_exit();
-            break;
-        }
-        if hud_run::handle_result_input(&mut game, !ui_wants_keyboard, !ui_wants_pointer) {
-            // Back in the hub: the world changed under the effects and the camera.
-            effects.clear();
-            hud.clear();
-            fixed_step.reset();
-            input_latch.clear();
-            camera = new_camera(&game, camera_config, view);
-            camera_room = game.room().id;
+        } else {
+            if !ui_wants_keyboard {
+                if is_key_pressed(KeyCode::Escape) {
+                    // Closes the inventory or the map, else opens or closes the pause menu
+                    // (or backs out of its Settings screen).
+                    game.press_escape();
+                } else if game.keybinds().triggered(Action::Inventory, is_key_pressed) {
+                    game.toggle_inventory();
+                } else if game.keybinds().triggered(Action::Map, is_key_pressed) {
+                    game.toggle_map();
+                }
+            }
+            charm_input::handle(&mut game, view, !ui_wants_keyboard);
+            shop_input::handle(&mut game, view, !ui_wants_keyboard, !ui_wants_pointer);
+            let exit = pause_input::handle(&mut game, view, !ui_wants_keyboard);
+            let exit = exit == PauseOutcome::Exit;
+            if exit {
+                // Exit gives up a run in progress and goes back to the title screen.
+                if let Err(error) = game.exit_to_title() {
+                    reload_result = Some(Err(error));
+                }
+            }
+            let left_result =
+                hud_run::handle_result_input(&mut game, !ui_wants_keyboard, !ui_wants_pointer);
+            if exit || left_result {
+                // Back in the hub: the world changed under the effects and the camera.
+                effects.clear();
+                hud.clear();
+                fixed_step.reset();
+                input_latch.clear();
+                camera = new_camera(&game, camera_config, view);
+                camera_room = game.room().id;
+            }
         }
         // Edge input is latched until a tick consumes it; only the first tick of a frame
         // sees it, while held input applies to every tick. Nothing reaches the player while
         // the pause menu is open.
-        input_latch.record(if ui_wants_keyboard || game.pause_menu().is_open() {
+        let menu_open = game.pause_menu().is_open() || game.title_open();
+        input_latch.record(if ui_wants_keyboard || menu_open {
             PlayerInput::default()
         } else {
             read_player_input(game.keybinds())
@@ -301,7 +331,7 @@ async fn main() {
             }
         }
         let events = game.take_located_events();
-        effects.handle(&events);
+        effects.handle(&events, game.settings().volume_factor());
         hud.handle(
             &events,
             view,
@@ -325,29 +355,36 @@ async fn main() {
             Rect::new(0.0, 0.0, view.x, view.y),
             Some(frame.clone()),
         ));
-        hud::draw_hud(&game, &hud, view);
-        // The health bar's damage particles, in screen space on top of the HUD.
-        hud.draw_particles();
-        if game.testing_room() {
-            hud::draw_test_banner(view);
-        }
-        if game.inventory_open() {
-            hud::draw_inventory(&game, view);
-        }
-        if game.map_open() {
-            hud_map::draw_map(&game, view);
-        }
-        if game.shop_open() {
-            hud_shop::draw_shop(&game, view);
+        if game.title_open() {
+            title_screen::draw(&game, view);
+        } else {
+            hud::draw_hud(&game, &hud, view);
+            // The health bar's damage particles, in screen space on top of the HUD.
+            hud.draw_particles();
+            if game.testing_room() {
+                hud::draw_test_banner(view);
+            }
+            if game.inventory_open() {
+                hud::draw_inventory(&game, view);
+            }
+            if game.map_open() {
+                hud_map::draw_map(&game, view);
+            }
+            if game.shop_open() {
+                hud_shop::draw_shop(&game, view);
+            }
         }
         let pause_seed = game.pause_seed_label();
         hud::draw_pause_menu(
             game.pause_menu(),
             game.keybinds(),
+            game.settings(),
             pause_seed.as_deref(),
             view,
         );
-        hud_run::draw_result(&game, view);
+        if !game.title_open() {
+            hud_run::draw_result(&game, view);
+        }
         if let Some(result) = &reload_result {
             hud::draw_reload_result(
                 result,
@@ -380,6 +417,20 @@ async fn main() {
             );
         }
         next_frame().await;
+    }
+}
+
+/// Switches the window to or from fullscreen when the setting `wanted` differs from what the
+/// window was last told (`current`).
+fn apply_fullscreen(wanted: bool, current: &mut bool) {
+    if wanted == *current {
+        return;
+    }
+    *current = wanted;
+    set_fullscreen(wanted);
+    // macOS restores the old window size itself; elsewhere it would stay screen-sized.
+    if !wanted && !cfg!(target_os = "macos") {
+        request_new_screen_size(VIEW_WIDTH, VIEW_HEIGHT);
     }
 }
 

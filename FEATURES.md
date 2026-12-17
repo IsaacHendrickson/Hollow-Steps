@@ -57,6 +57,10 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Inventory screen with paused gameplay; `src/game.rs`, `src/main.rs`; `src/game.rs` unit tests, manual
 - Pause menu: Escape opens it, the world stands still, Unpause / Settings / Exit by keys and mouse; `src/pause_menu.rs`; `src/pause_menu/tests.rs`, manual
 - Keybinds: Settings rebinds each action with a primary and alternate key, saved to a file; `src/keybinds.rs`; `src/keybinds/tests.rs`, manual
+- Settings file: `settings.ron` holds volume, fullscreen and shake 0-100, staged save, bad file kept as `.bak`; `src/settings.rs`; `src/settings/tests.rs`
+- Volume scales every sound cue; shake percent only the camera shake, not hit-stop; `src/game/settings_link.rs`; `src/game/settings_tests.rs`
+- Settings screen: Volume and Screen shake sliders, Fullscreen toggle, saved on leave; `src/pause_menu.rs`; `src/game/settings_screen_tests.rs`
+- Title screen: Play, Settings, Quit, world still behind it; pause Exit abandons a run and returns to it; `src/title_menu.rs`; `src/game/title_tests.rs`, manual
 - Three rooms, directional exits, spawns, persistent contents; `src/room.rs`; `tests/rooms.rs`
 - Keyboard controls, world rendering, melee visual, health bars; `src/main.rs`; manual
 - F5 atomic reload of rooms and definitions with scrollable errors; `src/game.rs`, `src/room.rs`; `tests/reloading.rs`

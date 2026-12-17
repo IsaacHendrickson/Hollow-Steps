@@ -12,11 +12,12 @@ use hollow_steps::hud_layout::{boss_caption, boss_fill};
 use hollow_steps::keybinds::{hint_line, key_label, Action, Keybinds, Slot};
 use hollow_steps::particles::ParticleConfig;
 use hollow_steps::pause_menu::{
-    button_rects, panel_rect, seed_origin, slot_rects, status_rect, title_baseline, PauseItem,
-    PauseMenu, PauseScreen, SEED_FONT_SIZE,
+    button_rects, panel_rect, seed_origin, setting_rects, slot_rects, status_rect, title_baseline,
+    value_rect, PauseItem, PauseMenu, PauseScreen, SEED_FONT_SIZE,
 };
 use hollow_steps::room::Room;
 use hollow_steps::room_name::room_title;
+use hollow_steps::settings::{Settings, MAX_PERCENT};
 use macroquad::prelude::*;
 
 use crate::effects::draw_particles;
@@ -267,7 +268,13 @@ pub fn draw_inventory(game: &GameState, view: Vec2) {
 /// the open screen with the selected one lit. Draws nothing while the menu is closed. The
 /// layout comes from `pause_menu`, which the mouse hit-testing uses too. `seed` is the run's
 /// seed line (`GameState::pause_seed_label`), drawn small in the corner on every screen.
-pub fn draw_pause_menu(menu: &PauseMenu, binds: &Keybinds, seed: Option<&str>, view: Vec2) {
+pub fn draw_pause_menu(
+    menu: &PauseMenu,
+    binds: &Keybinds,
+    settings: &Settings,
+    seed: Option<&str>,
+    view: Vec2,
+) {
     let Some(screen) = menu.screen() else { return };
     draw_rectangle(0.0, 0.0, view.x, view.y, Color::from_rgba(0, 0, 0, 180));
     let panel = panel_rect(screen, view);
@@ -291,8 +298,12 @@ pub fn draw_pause_menu(menu: &PauseMenu, binds: &Keybinds, seed: Option<&str>, v
     // The Settings screen lists many rows, so its text is smaller.
     let font_size = match screen {
         PauseScreen::Main | PauseScreen::RunMain | PauseScreen::Confirm => 28,
-        PauseScreen::Settings => 22,
+        PauseScreen::Settings => 20,
     };
+    for (item, rect) in setting_rects(screen, view) {
+        let selected = menu.selected_item() == Some(item);
+        draw_setting_row(settings, item, rect, selected, font_size);
+    }
     for (item, rect) in button_rects(screen, view) {
         let selected = menu.selected_item() == Some(item);
         match item {
@@ -328,7 +339,7 @@ fn draw_pause_seed(label: &str, view: Vec2) {
     );
 }
 
-fn draw_pause_button(rect: Rect, selected: bool) {
+pub(crate) fn draw_pause_button(rect: Rect, selected: bool) {
     let (fill, border) = if selected {
         (Color::from_rgba(70, 78, 120, 255), GOLD)
     } else {
@@ -379,6 +390,45 @@ fn draw_bind_row(
     }
 }
 
+/// One value row of the Settings screen: its name on the left and, on the right, a slider's
+/// filled track with its percent, or the Fullscreen button.
+fn draw_setting_row(
+    settings: &Settings,
+    item: PauseItem,
+    row: Rect,
+    selected: bool,
+    font_size: u16,
+) {
+    draw_text(
+        item.label(),
+        row.x + 8.0,
+        centered_baseline(row.center().y, font_size),
+        f32::from(font_size),
+        if selected { GOLD } else { WHITE },
+    );
+    let value = value_rect(row);
+    draw_pause_button(value, selected);
+    let text = match item.slider() {
+        Some(slider) => {
+            let percent = settings.percent(slider);
+            let filled = value.w * percent as f32 / MAX_PERCENT as f32;
+            draw_rectangle(
+                value.x,
+                value.y,
+                filled,
+                value.h,
+                Color::from_rgba(120, 104, 48, 255),
+            );
+            let border = if selected { GOLD } else { GRAY };
+            draw_rectangle_lines(value.x, value.y, value.w, value.h, 2.0, border);
+            format!("{percent}%")
+        }
+        None if settings.fullscreen => "On".to_owned(),
+        None => "Off".to_owned(),
+    };
+    draw_text_centered(&text, value, font_size, WHITE);
+}
+
 /// The Settings screen's message line: the message if there is one, else what to do next.
 fn draw_settings_status(menu: &PauseMenu, view: Vec2) {
     let area = status_rect(view);
@@ -395,10 +445,14 @@ fn draw_settings_status(menu: &PauseMenu, view: Vec2) {
                 WHITE,
             )
         }
-        (None, None) => (
-            "Enter or click to rebind a key. Left/Right switch keys.".to_owned(),
-            LIGHTGRAY,
-        ),
+        (None, None) => {
+            let hint = match menu.selected_item() {
+                Some(item) if item.slider().is_some() => "Left/Right or drag to change.",
+                Some(PauseItem::Fullscreen) => "Enter or click to switch.",
+                _ => "Enter or click to rebind a key. Left/Right switch keys.",
+            };
+            (hint.to_owned(), LIGHTGRAY)
+        }
     };
     let text = fit_text(&text, area.w, 18);
     draw_text(
@@ -427,7 +481,7 @@ fn fit_text(text: &str, max_width: f32, font_size: u16) -> String {
 }
 
 /// `text` centered in `rect`.
-fn draw_text_centered(text: &str, rect: Rect, font_size: u16, color: Color) {
+pub(crate) fn draw_text_centered(text: &str, rect: Rect, font_size: u16, color: Color) {
     let width = measure_text(text, None, font_size, 1.0).width;
     draw_text(
         text,

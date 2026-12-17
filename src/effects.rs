@@ -54,14 +54,15 @@ impl Effects {
         Ok(())
     }
 
-    /// Reacts to the events of one frame, oldest first: spawns particles and starts sounds.
-    pub fn handle(&mut self, events: &[LocatedEvent]) {
+    /// Reacts to the events of one frame, oldest first: spawns particles and starts sounds, at
+    /// `volume` (the player's setting, 0.0 to 1.0) of the audio config's volume.
+    pub fn handle(&mut self, events: &[LocatedEvent], volume: f32) {
         for located in events {
             self.particles.handle(located.event, located.at);
         }
         let plays = self
             .sound_config
-            .plan(events.iter().map(|located| located.event));
+            .plan_scaled(events.iter().map(|located| located.event), volume);
         self.sounds.play(&plays);
     }
 

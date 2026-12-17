@@ -174,8 +174,10 @@ impl GameState {
     }
 
     /// The program is closing: a run in progress is banked as Abandoned first. A test room is
-    /// ended first, so the run it parked is the one that is banked.
+    /// ended first, so the run it parked is the one that is banked. Settings changed on a screen
+    /// that was never left are saved too.
     pub fn abandon_run_on_exit(&mut self) {
+        self.save_settings_if_changed();
         if self.testing_room() {
             let _ = self.end_test_room();
         }

@@ -22,6 +22,7 @@ use macroquad::input::KeyCode;
 use serde::{Deserialize, Serialize};
 
 use super::{key_from_name, key_name, Action, Keybinds, Slot};
+use crate::config_file::{self, describe};
 
 pub const FILE_NAME: &str = "keybinds.ron";
 
@@ -77,10 +78,6 @@ impl Keybinds {
     }
 }
 
-fn describe(path: &Path, error: impl std::fmt::Display) -> String {
-    format!("{}: {error}", path.display())
-}
-
 /// Reads the bindings at `path`. A missing file is not an error: it means the shipped keys.
 pub fn load(path: &Path) -> Result<Keybinds, String> {
     match std::fs::read_to_string(path) {
@@ -93,14 +90,7 @@ pub fn load(path: &Path) -> Result<Keybinds, String> {
 /// Writes the bindings to `path`, creating its folder, through a temporary file moved into
 /// place so a failed write leaves the previous file untouched.
 pub fn save(path: &Path, binds: &Keybinds) -> Result<(), String> {
-    let text = binds.to_ron()?;
-    if let Some(folder) = path
-        .parent()
-        .filter(|folder| !folder.as_os_str().is_empty())
-    {
-        std::fs::create_dir_all(folder).map_err(|error| describe(folder, error))?;
-    }
-    crate::tuning::write_staged(path, &text)
+    config_file::write(path, &binds.to_ron()?)
 }
 
 /// Deletes the file at `path`; a file that is not there is already gone. Resetting the keybinds

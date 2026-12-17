@@ -83,6 +83,8 @@ Gameplay modules (pure rules, no rendering):
 - `src/variety*`, `mirror`, `dungeon_gen`, `game/generate_link`, `dungeon_preview`: flips, runs, side locks, loops; `docs/variety.md`, `dungeon-gen.md`
 - `src/editor_variety.rs`, `editor_panel/variety_fields`, `editor_panel/flippable_field`: enemy group and chance, room Flippable box; `docs/variety.md`
 - `src/pause_menu.rs` (+ `pause_menu/`), `shop_menu` (+ `shop_menu/`), `keybinds` (+ `keybinds/`): pause menu, hub shop, rebindable controls; `docs/keybinds.md`
+- `src/settings.rs`, `config_file`, `game/settings_link`: settings.ron (volume, fullscreen, shake), shared config-file helpers; `docs/settings.md`
+- `src/title_menu.rs`, `title_screen`, `game/title_link`: title screen (Play, Settings, Quit), pause Exit returns to it; `docs/settings.md`
 - `src/room.rs`, `door_exit`, `ability`, `exit_lock`, `exit_link`, `exit_arrival`: rooms, door exits, abilities, locked exits, exit links; `docs/door-exits.md`
 - `src/reach.rs`, `reach/span`, `reach/editor`, `reach/text`: reach envelope per ability measured on the real `Player`, preview, text; `docs/reach.md`
 - `src/room_preview.rs` (+ `room_preview/`), `examples/room_preview.rs`, `tests/support/path.rs`: room picture, path replay, gate sweep; `docs/room-tools.md`

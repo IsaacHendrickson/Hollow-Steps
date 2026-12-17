@@ -20,7 +20,9 @@ use crate::player::{Player, PlayerInput, WorldBounds};
 use crate::player_editor::PlayerDraft;
 use crate::room::{Room, RoomId};
 use crate::run::RunConfig;
+use crate::settings::Settings;
 use crate::shop_menu::ShopMenu;
+use crate::title_menu::TitleMenu;
 use crate::tuning::TuningConfig;
 use crate::upgrades::UpgradeCatalog;
 use crate::vitals::{VitalsConfig, VitalsState};
@@ -94,6 +96,11 @@ mod run_tests;
 mod seed_link;
 #[cfg(test)]
 mod seed_tests;
+mod settings_link;
+#[cfg(test)]
+mod settings_screen_tests;
+#[cfg(test)]
+mod settings_tests;
 mod shop_link;
 #[cfg(test)]
 mod shop_tests;
@@ -106,6 +113,9 @@ mod tests;
 mod tier_link;
 #[cfg(test)]
 mod tier_tests;
+mod title_link;
+#[cfg(test)]
+mod title_tests;
 mod upgrade_editor_link;
 #[cfg(test)]
 mod upgrade_tests;
@@ -124,6 +134,7 @@ mod world_puzzles;
 
 pub use crate::room::FLOOR_Y;
 pub use charm_editor_link::CharmsSaved;
+pub use title_link::TitleOutcome;
 
 pub const VIEW_WIDTH: f32 = 960.0;
 pub const VIEW_HEIGHT: f32 = 540.0;
@@ -146,11 +157,21 @@ pub struct GameState {
     inventory_open: bool,
     /// The pause menu; while it is open nothing in the world advances (see `pause_link`).
     pause_menu: PauseMenu,
+    /// The title screen; while it is open nothing in the world advances either (see
+    /// `title_link`).
+    title_open: bool,
+    title_menu: TitleMenu,
     /// The keys that do each action, and the file they are saved to after every change (none
     /// until `use_keybinds_file`, so tests never touch a real config folder; see
     /// `keybind_link`).
     keybinds: Keybinds,
     keybinds_path: Option<PathBuf>,
+    /// Volume, fullscreen and screen shake, and the file they are saved to (none until
+    /// `use_settings_file`, so tests never touch a real config folder; see `settings_link`).
+    settings: Settings,
+    settings_path: Option<PathBuf>,
+    settings_unsaved: bool,
+    settings_error: Option<String>,
     special_attack_timer: f32,
     last_special_hit: Option<u64>,
     /// The room being tried out from the editor, if any.
@@ -228,8 +249,14 @@ impl GameState {
             coin_count: 0,
             inventory_open: false,
             pause_menu: PauseMenu::default(),
+            title_open: false,
+            title_menu: TitleMenu::default(),
             keybinds: Keybinds::default(),
             keybinds_path: None,
+            settings: Settings::default(),
+            settings_path: None,
+            settings_unsaved: false,
+            settings_error: None,
             special_attack_timer: 0.0,
             last_special_hit: None,
             test_run: None,
@@ -261,12 +288,13 @@ impl GameState {
         &self.feel
     }
 
-    /// How far to shift the camera for screen shake. Zero while the game is paused.
+    /// How far to shift the camera for screen shake, scaled by the player's screen-shake
+    /// setting. Zero while the game is paused.
     pub fn shake_offset(&self) -> Vec2 {
         if self.is_paused() || self.editor.is_some() {
             Vec2::ZERO
         } else {
-            self.feel.shake_offset()
+            self.feel.shake_offset() * self.settings.shake_factor()
         }
     }
 
@@ -322,10 +350,11 @@ impl GameState {
         self.inventory_open
     }
 
-    /// Opens or closes the inventory. Ignored while the pause menu is open or a run's result
-    /// shows. An old charm refusal is not kept for the next time.
+    /// Opens or closes the inventory. Ignored on the title, while the pause menu is open or a
+    /// run's result shows. An old charm refusal is not kept for the next time.
     pub fn toggle_inventory(&mut self) {
-        if self.pause_menu.is_open()
+        if self.title_open
+            || self.pause_menu.is_open()
             || self.showing_result()
             || self.shop.is_open()
             || self.map.open
@@ -406,7 +435,7 @@ impl GameState {
     }
 
     /// Advances the game by one fixed tick. Nothing moves, and no hit-stop or shake time
-    /// passes, while the inventory, the pause menu or the editor is open.
+    /// passes, while the title, the inventory, the pause menu or the editor is open.
     ///
     /// Right after a hit, enemies and the boss stand still for the hit-stop time; the player
     /// and the camera carry on.

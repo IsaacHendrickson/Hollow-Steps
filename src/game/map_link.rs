@@ -43,12 +43,13 @@ impl GameState {
     }
 
     /// The Map key: opens the map over the frozen world, or closes it. It does not open while
-    /// the editor, a test room, the pause menu, the inventory, the shop or a run's result is up
+    /// the title, the editor, a test room, the pause menu, the inventory, the shop or a run's result is up
     /// (closing is always allowed).
     pub fn toggle_map(&mut self) {
         if self.map.open {
             self.map.open = false;
         } else if self.editor.is_none()
+            && !self.title_open
             && self.test_run.is_none()
             && !self.inventory_open
             && !self.pause_menu.is_open()

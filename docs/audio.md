@@ -37,6 +37,13 @@ It is not on by default because of what turning it on does (checked against Macr
 Without the feature the sound bank is empty and plays nothing; if sound files exist it
 prints one line saying the build has no audio.
 
+### The player's volume setting
+
+`settings.ron` has a `master_volume` (0 to 100, `docs/settings.md`). `main.rs` passes its
+factor to `effects.handle`, which uses `sound::plan_scaled(events, level)`: each cue's volume
+is its own volume times the `master_volume` of `audio.ron` times that level, so 0 plays
+every cue at volume 0. The plan is the same with the `audio` feature off.
+
 ### Making sound the default later
 
 Change `Cargo.toml` to `default = ["audio"]` under `[features]`, and add

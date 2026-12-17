@@ -4,13 +4,13 @@
 use hollow_steps::camera::Letterbox;
 use hollow_steps::game::GameState;
 use hollow_steps::keybinds;
-use hollow_steps::pause_menu::{item_at, slot_at, PauseOutcome};
+use hollow_steps::pause_menu::{item_at, setting_at, slot_at, PauseOutcome};
 use macroquad::prelude::*;
 
 /// Feeds this frame's input to the pause menu when it is open: Up/Down (or W/S) move the
-/// selection, Left/Right (or A/D) pick the primary or alternate key of a keybind row, Enter
-/// presses the selection, the mouse selects a button by resting on it and presses it by
-/// clicking. While a keybind row waits for a key, the next bindable key pressed becomes the
+/// selection, Left/Right (or A/D) move a slider or pick the primary or alternate key of a
+/// keybind row, Enter presses the selection, the mouse selects a button by resting on it,
+/// presses it by clicking and drags a slider by its track. While a keybind row waits for a key, the next bindable key pressed becomes the
 /// binding (Delete or Backspace empty an alternate key) and the menu's own keys do nothing.
 /// Escape is not handled here (`GameState::press_escape`). `keyboard` is false while a text box
 /// of another window has the keys. Returns `Exit` when Exit was pressed.
@@ -46,6 +46,12 @@ pub fn handle(game: &mut GameState, view: Vec2, keyboard: bool) -> PauseOutcome 
     // The same fit the frame is drawn with, so the mouse lands on what is on screen.
     let letterbox = Letterbox::fit(vec2(screen_width(), screen_height()), view);
     let mouse = letterbox.window_to_virtual(Vec2::from(mouse_position()));
+    // A slider that has the mouse keeps it, so dragging across other rows does not select them.
+    let pressed = is_mouse_button_pressed(MouseButton::Left);
+    let held = is_mouse_button_down(MouseButton::Left);
+    if game.pause_slider_pointer(view, mouse, pressed, held) {
+        return PauseOutcome::Continue;
+    }
     // A key button of a keybind row is its own target; the rest of the row presses the row.
     if let Some((action, slot)) = slot_at(screen, view, mouse) {
         if mouse_delta_position() != Vec2::ZERO {
@@ -56,7 +62,7 @@ pub fn handle(game: &mut GameState, view: Vec2, keyboard: bool) -> PauseOutcome 
         }
         return PauseOutcome::Continue;
     }
-    let hovered = item_at(screen, view, mouse);
+    let hovered = setting_at(screen, view, mouse).or_else(|| item_at(screen, view, mouse));
     if let Some(item) = hovered {
         // Only a moving mouse selects, so a mouse left resting on a button does not undo
         // the keyboard's choice.

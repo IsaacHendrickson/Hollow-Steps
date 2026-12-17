@@ -1,6 +1,8 @@
 ## Keybinds: design note
 
-The player's keys can be changed in the pause menu: `Esc`, **Settings**. Each action
+The player's keys can be changed in the pause menu: `Esc`, **Settings** (or **Settings** on
+the title screen). The same screen also holds Volume, Screen shake and Fullscreen above the
+key rows; they are in `settings.ron`, not `keybinds.ron` (see `docs/settings.md`). Each action
 (move left, move right, jump, attack, dash, heal, up, down, inventory, map) has a **primary**
 key, which is always set, and an optional **alternate** key. Press a row's key button (or
 select it and press Enter), then press the new key. Left/Right (or A/D) switch between a
@@ -22,6 +24,9 @@ Shipped keys: move `A`/`Left` and `D`/`Right`, jump `Space`/`Z`, attack `X`, das
   (editor, debug and reload keys), the Super keys, and a few keys with no stable meaning
   (Menu, Pause, Print Screen, Scroll Lock, Num Lock). The list is `BINDABLE` in
   `src/keybinds/keys.rs`, which also gives every key its one name.
+- On the Settings screen the setting rows come first, then the key rows, Reset keybinds
+  and Back, so Up/Down passes through them in that order. Left/Right on a slider row change
+  the value, not a key slot.
 - The pause menu itself always answers to Up/Down/W/S, Left/Right/A/D, Enter and `Esc`,
   whatever the keybinds are, so a bad binding can never lock the menu.
 - The editor (F2) and the other function keys keep their fixed keys.
