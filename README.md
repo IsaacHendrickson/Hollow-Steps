@@ -21,9 +21,9 @@ Then run:
 cargo run
 ```
 
-Sound is optional: no sound files ship, and the game runs without them. To hear
-sounds, add files named in `assets/audio/README.md` and run
-`cargo run --features audio` (see `docs/audio.md` for why audio is opt-in).
+Sound is optional. Synthesized sound effects ship in `assets/audio/`; to hear them run
+`cargo run --features audio` (on Linux first install `libasound2-dev`). A default build
+is silent; `docs/audio.md` says why audio is opt-in.
 
 The game finds its `assets` folder in this order: the `HOLLOW_STEPS_ASSETS`
 environment variable, an `assets` folder next to the executable, then the
