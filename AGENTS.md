@@ -112,6 +112,7 @@ Composition and front end:
 - `src/editor_panel/room_name_field.rs`, `editor_panel/name_dialog`, `editor_panel/link_dialog`, `editor_panel/link_panel`: room name, New room, exit-link UI
 - `src/editor_visuals.rs`, `terrain_canvas`, `terrain_draw`, `body_draw`, `scene`, `effects`, `postfx_pass`: Macroquad drawing: canvas, terrain, bodies, effects
 - `src/player_panel.rs` (+ `player_panel/`), `tuning_panel`, `tuning_panel/run`, `upgrade_panel` (+ `upgrade_panel/`), `game/upgrade_editor_link`: panels, F4
+- `src/presentation.rs`, `shot`, `shot_run`, `game/shot_link`: one tick and draw for play and `--shot` screenshots; `tools/shots.sh`
 - `src/pause_input.rs`, `startup`, `main`: pause menu input, start-up and load errors, window and frame loop; `main.rs` stays thin, no gameplay rules
 
 The library target (`src/lib.rs`) exposes reusable gameplay modules. Integration
@@ -250,10 +251,16 @@ Agents should be able to verify almost everything without a window.
 - Do not weaken or delete an existing test to make a change pass. If a test
   is wrong, say why in the handoff.
 
-What agents cannot verify: how movement feels, how the game looks, and whether
-rendering is correct. For anything touching `src/main.rs` or visuals, list a
-short manual check for the owner in the handoff (for example, "run the game,
-press Space, confirm the player jumps and lands on the floor").
+Agents can see the game. `tools/shots.sh` renders every screen, terrain preset,
+enemy and boss into `shots/` (git-ignored); one picture:
+`cargo run -- --shot <what> <file.png>` (options in `src/shot.rs`; on Linux with
+no display, prefix `xvfb-run -a`). A visual task takes before and after shots
+and looks at them.
+
+What agents cannot verify: how movement feels, motion and timing on screen, and
+input in a real window. For a change to any of those, list a short manual check
+for the owner in the handoff (for example, "run the game, press Space, confirm
+the player jumps and lands on the floor").
 
 ## Design guidelines
 

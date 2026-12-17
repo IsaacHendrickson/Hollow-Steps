@@ -16,12 +16,13 @@ use crate::{body_draw, scene_hazards, scene_locks, scene_puzzles, scene_shop, te
 
 /// Draws the world. `terrain_look` keeps the room's terrain draw list (boundary and solids)
 /// between frames. `camera_view` is the rectangle the camera shows before screen shake, which
-/// the background layers use to work out their parallax.
+/// the background layers use to work out their parallax. `clock` (seconds) times the hazards.
 pub fn draw_scene(
     game: &GameState,
     player_body: Option<&PlayerBody>,
     terrain_look: &mut TerrainLook,
     camera_view: Rect,
+    clock: f32,
 ) {
     let room = game.room();
     let bounds = game.world_bounds();
@@ -59,7 +60,7 @@ pub fn draw_scene(
             Color::from_rgba(62, 70, 103, 255),
         );
     }
-    scene_hazards::draw_hazards(&room.hazards, camera_view, get_time() as f32);
+    scene_hazards::draw_hazards(&room.hazards, camera_view, clock);
     scene_puzzles::draw_puzzles(&room.puzzles, camera_view);
     for exit in &room.exits {
         let zone = exit.zone(room.bounds);

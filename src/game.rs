@@ -104,6 +104,7 @@ mod settings_tests;
 mod shop_link;
 #[cfg(test)]
 mod shop_tests;
+mod shot_link;
 #[cfg(test)]
 mod strike_tests;
 mod terrain_link;

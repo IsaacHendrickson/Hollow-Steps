@@ -215,7 +215,7 @@ impl GameState {
         self.events.push(GameEvent::RoomEntered);
     }
 
-    fn room_index(&self, id: RoomId) -> Option<usize> {
+    pub(super) fn room_index(&self, id: RoomId) -> Option<usize> {
         self.rooms.iter().position(|room| room.id == id)
     }
 
@@ -327,8 +327,24 @@ impl GameState {
         Ok(())
     }
 
+    /// For a screenshot (`shot_link`): the rooms as a run with `seed` would build them at the
+    /// profile's tier, unflipped.
+    pub(super) fn stage_rooms_for_run(&mut self, seed: u64) -> Result<(), String> {
+        self.reset_run_state(self.profile_layer().with_seed(seed), None)
+    }
+
+    /// For a screenshot: the phase that goes with the room the player was just put in, so the
+    /// next tick neither starts nor ends a run.
+    pub(super) fn stage_phase(&mut self, in_hub: bool) {
+        self.run.phase = if in_hub {
+            RunPhase::Hub
+        } else {
+            RunPhase::Running
+        };
+    }
+
     /// Moves the player into room `target` at `spawn`.
-    fn enter_room(&mut self, target: usize, spawn: Vec2) {
+    pub(super) fn enter_room(&mut self, target: usize, spawn: Vec2) {
         self.current = target;
         self.player.place_at(spawn, self.world_bounds());
         self.reset_crumbles();

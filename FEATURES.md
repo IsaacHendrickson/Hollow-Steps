@@ -239,6 +239,7 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - CI: fmt, test, Clippy on Linux and Windows for PRs and `main`; `.github/workflows/ci.yml`
 - MIT `LICENSE` and a minimum Rust version (`rust-version` in `Cargo.toml`, named in the README); no test
 - Room preview: a room as text with the real reach ruler, a table and a legend; `src/room_preview.rs`; `tests/room_preview.rs`, `tests/shipped_content.rs`
+- Screenshots: `--shot` pictures a screen or room without touching config; `src/shot.rs`, `tools/shots.sh`; `src/game/shot_link.rs` tests
 - Path replay: an input script on the real Player in a room: reaches, blocked, needs an ability or key; `tests/support/path.rs`; `tests/path_replay.rs`
 - Designed start-pool pieces `room_109` First Steps, `room_110` First Spikes, `room_111` Ash Court; path scripts for each; `assets/rooms/`; `tests/shipped_content/pieces_start_pool.rs`
 - Designed corridor pieces `room_112` Long Drop, `room_113` The Watched Ledge, `room_114` Low Roof; `tests/shipped_content/pieces_corridors.rs`
