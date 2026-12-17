@@ -169,67 +169,44 @@ fn blend(color: Color, tint: (f32, f32, f32), strength: f32) -> Color {
     )
 }
 
-pub fn draw_enemy_attacks(enemy: &Enemy) {
-    draw_attacks(
-        enemy.position(),
-        enemy.behavior().warning(enemy.size()),
-        enemy.behavior().projectiles(),
-        enemy.behavior().projectile_feedback().tint,
-    );
+/// The outline of the area an enemy's warned attack will hit.
+pub fn draw_enemy_warning(enemy: &Enemy) {
+    draw_warning(enemy.position(), enemy.behavior().warning(enemy.size()));
 }
 
-pub fn draw_boss_attacks(boss: &hollow_steps::boss_special::BossSpecials) {
-    draw_attacks(
-        boss.position(),
-        boss.warning(),
-        boss.projectiles(),
-        boss.projectile_feedback().tint,
-    );
+pub fn draw_boss_warning(boss: &hollow_steps::boss_special::BossSpecials) {
+    draw_warning(boss.position(), boss.warning());
 }
 
-fn draw_attacks(
-    origin: Vec2,
-    warning: Option<hollow_steps::enemy_attack::AttackWarning>,
-    projectiles: &[hollow_steps::enemy_attack::Projectile],
-    tint: (f32, f32, f32),
-) {
-    if let Some(warning) = warning {
-        let center = warning.attack.center(origin);
-        let size = Vec2::from(warning.attack.size);
-        let feedback = warning.feedback;
-        let color = Color::new(
-            feedback.tint.0,
-            feedback.tint.1,
-            feedback.tint.2,
-            feedback.outline_alpha,
-        );
-        match warning.attack.shape {
-            hollow_steps::enemy_attack::AttackShape::Rect => draw_rectangle_lines(
-                center.x - size.x / 2.0,
-                center.y - size.y / 2.0,
-                size.x,
-                size.y,
-                feedback.outline_width,
-                color,
-            ),
-            hollow_steps::enemy_attack::AttackShape::Circle => draw_circle_lines(
-                center.x,
-                center.y,
-                size.x / 2.0,
-                feedback.outline_width,
-                color,
-            ),
-        }
-    }
-    for projectile in projectiles {
-        let top_left = projectile.position - projectile.size / 2.0;
-        draw_rectangle(
-            top_left.x,
-            top_left.y,
-            projectile.size.x,
-            projectile.size.y,
-            Color::new(tint.0, tint.1, tint.2, 1.0),
-        );
+fn draw_warning(origin: Vec2, warning: Option<hollow_steps::enemy_attack::AttackWarning>) {
+    let Some(warning) = warning else {
+        return;
+    };
+    let center = warning.attack.center(origin);
+    let size = Vec2::from(warning.attack.size);
+    let feedback = warning.feedback;
+    let color = Color::new(
+        feedback.tint.0,
+        feedback.tint.1,
+        feedback.tint.2,
+        feedback.outline_alpha,
+    );
+    match warning.attack.shape {
+        hollow_steps::enemy_attack::AttackShape::Rect => draw_rectangle_lines(
+            center.x - size.x / 2.0,
+            center.y - size.y / 2.0,
+            size.x,
+            size.y,
+            feedback.outline_width,
+            color,
+        ),
+        hollow_steps::enemy_attack::AttackShape::Circle => draw_circle_lines(
+            center.x,
+            center.y,
+            size.x / 2.0,
+            feedback.outline_width,
+            color,
+        ),
     }
 }
 

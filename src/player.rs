@@ -134,6 +134,8 @@ pub struct Player {
     air_jump_used: bool,
     /// Seconds left of a wall kick's lock (`wall_jump`).
     wall_lock_remaining: f32,
+    /// The last step slowed a fall against a wall (`wall_jump`).
+    wall_sliding: bool,
     health: Health,
     attack: Attack,
     coyote_remaining: f32,
@@ -163,6 +165,7 @@ impl Player {
             air_dash_used: false,
             air_jump_used: false,
             wall_lock_remaining: 0.0,
+            wall_sliding: false,
             health: Health::new(config.max_health, config.invincibility_seconds),
             attack: Attack::default(),
             coyote_remaining: 0.0,
@@ -339,6 +342,7 @@ impl Player {
             0.0
         };
         self.health.update(delta_seconds);
+        self.wall_sliding = false;
         let move_axis = if input.move_axis.is_finite() {
             input.move_axis.clamp(-1.0, 1.0)
         } else {
@@ -566,6 +570,7 @@ mod dash_tests;
 #[cfg(test)]
 mod event_tests;
 mod inventory;
+mod pose_state;
 mod ride;
 mod run_reset;
 #[cfg(test)]

@@ -29,7 +29,7 @@
                         outline_alpha: 0.9,
                         outline_width: 3.0,
                         flash_cycles: 3.0,
-                        tint: (1.0, 0.45, 0.1),
+                        tint: (1.0, 0.31, 0.43),
                     ),
                     telegraph_pose: Some("windup"),
                     active_pose: Some("recoil"),

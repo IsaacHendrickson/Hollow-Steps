@@ -22,6 +22,16 @@ pub fn present(screen: &RenderTarget, view: Vec2) -> Letterbox {
     set_default_camera();
     clear_background(BLACK);
     let letterbox = Letterbox::fit(vec2(screen_width(), screen_height()), view);
+    // A whole-number fit (a window of 960x540, 1920x1080...) keeps pixel edges sharp; any other
+    // is smoothed so pixels do not come out uneven.
+    let zoom = letterbox.size.x / view.x;
+    screen
+        .texture
+        .set_filter(if (zoom - zoom.round()).abs() < 0.001 {
+            FilterMode::Nearest
+        } else {
+            FilterMode::Linear
+        });
     draw_texture_ex(
         &screen.texture,
         letterbox.offset.x,

@@ -81,6 +81,7 @@ impl Player {
             && self.wall_on(move_axis.signum(), bounds, terrain);
         if sliding {
             self.velocity.y = self.velocity.y.min(self.config.wall_slide_speed.max(0.0));
+            self.wall_sliding = self.velocity.y > 0.0;
         }
     }
 

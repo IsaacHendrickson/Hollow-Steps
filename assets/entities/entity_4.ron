@@ -19,6 +19,7 @@
         accent: (0.86, 0.76, 0.2, 1.0),
         eye: (1.0, 0.36, 0.22, 1.0),
         scale: 1.0,
+        sprite: Some("spitter"),
     )),
     death_secs: 0.4,
 )

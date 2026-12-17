@@ -9,6 +9,7 @@
         accent: (0.95, 0.72, 0.3, 1.0),
         eye: (1.0, 1.0, 0.85, 1.0),
         scale: 1.0,
+        sprite: Some("player"),
     ),
     idle_pose: "wanderer_idle",
     run_pose: "wanderer_run",

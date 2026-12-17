@@ -69,5 +69,6 @@
         accent: (0.98, 0.45, 0.14, 1.0),
         eye: (1.0, 0.86, 0.5, 1.0),
         scale: 1.0,
+        sprite: Some("ash_warden"),
     )),
 )
