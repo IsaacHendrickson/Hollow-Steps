@@ -284,6 +284,7 @@ the player jumps and lands on the floor").
   window.
 - Use original names and assets. Do not copy Hollow Knight code or proprietary
   assets.
+- Visual work follows `docs/art-direction.md`.
 - If a requested feature needs a choice that changes the architecture (for
   example, a physics library, ECS, or save format), document the decision in
   a file in `docs/` or a short design note before implementing it.
