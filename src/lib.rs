@@ -99,6 +99,7 @@ pub mod settings;
 pub mod shop_menu;
 pub mod snapshot_history;
 pub mod sound;
+pub mod sound_synth;
 pub mod terrain;
 pub mod terrain_style;
 pub mod terrain_styles;
