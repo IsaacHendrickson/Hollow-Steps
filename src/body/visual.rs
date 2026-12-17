@@ -15,6 +15,10 @@ pub struct BodyVisual {
     pub eye: (f32, f32, f32, f32),
     #[serde(default = "unit_scale")]
     pub scale: f32,
+    /// The sprite sheet in `assets/sprites/` drawn instead of the body's shapes. Poses, hurt
+    /// and warnings pick its animations; the hitbox never changes. See docs/sprites.md.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sprite: Option<String>,
 }
 
 fn unit_scale() -> f32 {
@@ -34,6 +38,9 @@ impl BodyVisual {
         self.hurt
             .validate()
             .map_err(|e| format!("hurt feedback: {e}"))?;
+        if let Some(sprite) = &self.sprite {
+            crate::pose::validate_name(sprite).map_err(|e| format!("sprite sheet: {e}"))?;
+        }
         if self.template.trim().is_empty() {
             return Err("missing body template name".into());
         }

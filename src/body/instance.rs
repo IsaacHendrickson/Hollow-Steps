@@ -26,6 +26,10 @@ pub struct BodyInstance {
     hurt_remaining: f32,
     flash_remaining: f32,
     pose_catalog: crate::pose::Poses,
+    /// Seconds `pose_name` has been held, and the last zero-length strike with the seconds
+    /// since; both only time the drawn picture.
+    pose_age: f32,
+    echo: Option<(String, f32)>,
 }
 
 impl BodyInstance {
@@ -51,6 +55,8 @@ impl BodyInstance {
             hurt_remaining: 0.0,
             flash_remaining: 0.0,
             pose_catalog: crate::pose::Poses::new(),
+            pose_age: 0.0,
+            echo: None,
             template,
             visual,
         };
@@ -101,6 +107,7 @@ impl BodyInstance {
             self.pose_points = pose.resolve(&self.template).into_keys().collect();
             pose.apply(self);
             self.pose_name = Some(name.to_owned());
+            self.pose_age = 0.0;
         }
     }
 
@@ -152,7 +159,23 @@ impl BodyInstance {
         if self.hurt_remaining > 0.0 {
             return;
         }
+        self.echo = self.pose_name.clone().map(|name| (name, 0.0));
         self.integrate_pose(self.template.pose_motion.instant_strike_secs);
+    }
+
+    /// True while the hurt feedback still holds the body.
+    pub fn is_hurt(&self) -> bool {
+        self.hurt_remaining > 0.0
+    }
+
+    /// The pose held now and for how many seconds.
+    pub fn held_pose(&self) -> Option<(&str, f32)> {
+        Some((self.pose_name.as_deref()?, self.pose_age))
+    }
+
+    /// The last zero-length strike pose and the seconds since it played.
+    pub fn echo(&self) -> Option<(&str, f32)> {
+        self.echo.as_ref().map(|(name, age)| (name.as_str(), *age))
     }
 
     pub fn snap_to_targets(&mut self) {
@@ -203,6 +226,10 @@ impl BodyInstance {
             return;
         }
         self.flash_remaining = (self.flash_remaining - delta_seconds).max(0.0);
+        self.pose_age += delta_seconds;
+        if let Some((_, age)) = &mut self.echo {
+            *age += delta_seconds;
+        }
         let hurt_dt = delta_seconds.min(self.hurt_remaining);
         if hurt_dt > 0.0 {
             self.step_motion(hurt_dt);

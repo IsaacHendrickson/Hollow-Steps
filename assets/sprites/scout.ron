@@ -1,0 +1,77 @@
+// Built from assets/sprite_src/scout.ron by `cargo run --example make_sprites`.
+(
+    size: (24, 28),
+    anchor: (12, 28),
+    top: 3,
+    animations: {
+        "crouch": (
+            row: 0,
+            ms: [
+                80,
+                80,
+            ],
+            loops: true,
+        ),
+        "death": (
+            row: 1,
+            ms: [
+                100,
+                100,
+                100,
+                100,
+            ],
+            loops: false,
+        ),
+        "hurt": (
+            row: 2,
+            ms: [
+                150,
+            ],
+            loops: false,
+        ),
+        "idle": (
+            row: 3,
+            ms: [
+                200,
+                200,
+                200,
+                200,
+            ],
+            loops: true,
+        ),
+        "leap": (
+            row: 4,
+            ms: [
+                60,
+                60,
+            ],
+            loops: false,
+        ),
+        "move": (
+            row: 5,
+            ms: [
+                100,
+                100,
+                100,
+                100,
+            ],
+            loops: true,
+        ),
+        "stomp": (
+            row: 6,
+            ms: [
+                60,
+                60,
+            ],
+            loops: false,
+        ),
+        "windup": (
+            row: 7,
+            ms: [
+                80,
+                80,
+            ],
+            loops: true,
+        ),
+    },
+)

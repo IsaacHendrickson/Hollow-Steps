@@ -1,0 +1,92 @@
+// Built from assets/sprite_src/ash_warden.ron by `cargo run --example make_sprites`.
+(
+    size: (48, 40),
+    anchor: (24, 40),
+    top: 2,
+    animations: {
+        "ash_warden_dash": (
+            row: 0,
+            ms: [
+                60,
+                60,
+            ],
+            loops: false,
+        ),
+        "ash_warden_hurt": (
+            row: 1,
+            ms: [
+                150,
+            ],
+            loops: false,
+        ),
+        "ash_warden_slam": (
+            row: 2,
+            ms: [
+                60,
+                60,
+            ],
+            loops: false,
+        ),
+        "ash_warden_windup": (
+            row: 3,
+            ms: [
+                80,
+                80,
+                80,
+            ],
+            loops: true,
+        ),
+        "death": (
+            row: 4,
+            ms: [
+                100,
+                100,
+                100,
+                100,
+                100,
+                100,
+                100,
+                100,
+            ],
+            loops: false,
+        ),
+        "hurt": (
+            row: 5,
+            ms: [
+                150,
+            ],
+            loops: false,
+        ),
+        "idle": (
+            row: 6,
+            ms: [
+                200,
+                200,
+                200,
+                200,
+                200,
+                200,
+            ],
+            loops: true,
+        ),
+        "move": (
+            row: 7,
+            ms: [
+                100,
+                100,
+                100,
+                100,
+            ],
+            loops: true,
+        ),
+        "windup": (
+            row: 8,
+            ms: [
+                80,
+                80,
+                80,
+            ],
+            loops: true,
+        ),
+    },
+)

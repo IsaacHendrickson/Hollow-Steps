@@ -22,6 +22,7 @@ mod catalog;
 mod death;
 mod definition;
 mod flap;
+mod look;
 mod movement;
 mod tier;
 mod variety;
@@ -74,6 +75,8 @@ pub struct Enemy {
     group: Option<u8>,
     chance: u8,
     identity: u64,
+    /// Whether the last update moved it sideways; only picks the walking picture.
+    moving: bool,
 }
 
 impl Enemy {
@@ -217,6 +220,7 @@ impl Enemy {
             group: None,
             chance: crate::variety::FULL_CHANCE,
             identity: 0,
+            moving: false,
         })
     }
 
@@ -433,25 +437,25 @@ impl Enemy {
         self.step_behavior(player_position, player_size, delta_seconds, bounds);
         // An enemy already inside a solid (authored overlap) is left alone
         // rather than being pushed out unpredictably.
-        if terrain.is_empty()
+        if !(terrain.is_empty()
             || self.movement.is_flying()
             || self.position == previous
-            || terrain.overlaps_body(previous, self.size)
+            || terrain.overlaps_body(previous, self.size))
         {
-            return;
+            let mut position = previous;
+            terrain.move_body(
+                &mut position,
+                self.size,
+                self.position - previous,
+                crate::terrain::Limits {
+                    left: bounds.left,
+                    right: bounds.right,
+                    floor_y: bounds.floor_y,
+                },
+            );
+            self.position = position;
         }
-        let mut position = previous;
-        terrain.move_body(
-            &mut position,
-            self.size,
-            self.position - previous,
-            crate::terrain::Limits {
-                left: bounds.left,
-                right: bounds.right,
-                floor_y: bounds.floor_y,
-            },
-        );
-        self.position = position;
+        self.moving = (self.position.x - previous.x).abs() > 0.001;
     }
 
     /// A defeated enemy runs no behavior and does not move or animate: only its death clock

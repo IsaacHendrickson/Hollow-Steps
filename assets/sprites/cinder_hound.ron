@@ -1,0 +1,100 @@
+// Built from assets/sprite_src/cinder_hound.ron by `cargo run --example make_sprites`.
+(
+    size: (48, 32),
+    anchor: (24, 32),
+    top: 6,
+    animations: {
+        "crouch": (
+            row: 0,
+            ms: [
+                80,
+                80,
+            ],
+            loops: true,
+        ),
+        "death": (
+            row: 1,
+            ms: [
+                100,
+                100,
+                100,
+                100,
+                100,
+                100,
+                100,
+                100,
+            ],
+            loops: false,
+        ),
+        "flare": (
+            row: 2,
+            ms: [
+                80,
+                80,
+            ],
+            loops: true,
+        ),
+        "hurt": (
+            row: 3,
+            ms: [
+                150,
+            ],
+            loops: false,
+        ),
+        "idle": (
+            row: 4,
+            ms: [
+                200,
+                200,
+                200,
+                200,
+                200,
+                200,
+            ],
+            loops: true,
+        ),
+        "leap": (
+            row: 5,
+            ms: [
+                60,
+                60,
+            ],
+            loops: false,
+        ),
+        "move": (
+            row: 6,
+            ms: [
+                100,
+                100,
+                100,
+                100,
+            ],
+            loops: true,
+        ),
+        "stomp": (
+            row: 7,
+            ms: [
+                60,
+                60,
+            ],
+            loops: false,
+        ),
+        "strike": (
+            row: 8,
+            ms: [
+                60,
+                60,
+            ],
+            loops: false,
+        ),
+        "windup": (
+            row: 9,
+            ms: [
+                80,
+                80,
+                80,
+            ],
+            loops: true,
+        ),
+    },
+)

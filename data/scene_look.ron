@@ -1,0 +1,21 @@
+// How sprites and the backdrop are drawn. An assets/scene_look.ron replaces this file whole;
+// F5 reads it again. Colors follow docs/art-direction.md.
+(
+    // How much of an attack's warning tint is laid over a sprite, on top of its warning
+    // frames: 0 shows the frames alone.
+    warning_overlay: 0.2,
+    // A dying sprite starts to fade this far through its death (0 to 1).
+    death_fade_from: 0.6,
+    // How far a room's background shapes move from their authored color to the palette's
+    // layer color (0 keeps the room's own color).
+    layer_blend: 0.85,
+    // Used by a room whose terrain preset has no entry below.
+    default_backdrop: "stone",
+    // Per terrain preset: the sky gradient, and the colors of far and near shapes.
+    backdrops: {
+        "cave": (top: "262a58", middle: "4a5a92", bottom: "32406e", far: "39457a", near: "272f5c"),
+        "stone": (top: "252a33", middle: "5d6878", bottom: "3b4452", far: "495363", near: "2c333f"),
+        "mossy": (top: "162e27", middle: "3f6b55", bottom: "27483b", far: "315643", near: "1c3a2e"),
+        "ruins": (top: "2e2530", middle: "7a6470", bottom: "51414d", far: "64505d", near: "392d38"),
+    },
+)

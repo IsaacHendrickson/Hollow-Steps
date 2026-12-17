@@ -12,6 +12,7 @@ use hollow_steps::room_charms::CHARM_SIZE;
 use hollow_steps::terrain_style::{RoomInputs, TerrainLook};
 use macroquad::prelude::*;
 
+use crate::scene_actors::Cast;
 use crate::{body_draw, scene_hazards, scene_locks, scene_puzzles, scene_shop, terrain_draw};
 
 /// Draws the world. `terrain_look` keeps the room's terrain draw list (boundary and solids)
@@ -19,6 +20,7 @@ use crate::{body_draw, scene_hazards, scene_locks, scene_puzzles, scene_shop, te
 /// the background layers use to work out their parallax. `clock` (seconds) times the hazards.
 pub fn draw_scene(
     game: &GameState,
+    cast: &Cast,
     player_body: Option<&PlayerBody>,
     terrain_look: &mut TerrainLook,
     camera_view: Rect,
@@ -27,8 +29,6 @@ pub fn draw_scene(
     let room = game.room();
     let bounds = game.world_bounds();
     let player = game.player();
-    let player_position = player.position();
-    let player_size = player.size();
 
     clear_background(Color::from_rgba(16, 18, 31, 255));
     draw_background(room, camera_view);
@@ -156,10 +156,10 @@ pub fn draw_scene(
             YELLOW,
         );
     }
-    for enemy in &game.room().enemies {
+    for (index, enemy) in game.room().enemies.iter().enumerate() {
         if enemy.is_dead() {
             // A dying enemy only fades: its attacks, blasts and health bar are gone.
-            body_draw::draw_enemy_body(enemy);
+            cast.enemy(enemy, index);
             continue;
         }
         for blast in enemy
@@ -171,49 +171,29 @@ pub fn draw_scene(
             let color = if blast.exploded { RED } else { ORANGE };
             draw_circle_lines(blast.position.x, blast.position.y, blast.radius, 2.0, color);
         }
-        // The health bar sits over the drawn picture, not the hitbox.
-        let (size, top_left) = (
-            enemy.visual_size(),
-            enemy.visual_center() - enemy.visual_size() / 2.0,
+        let top = cast.enemy(enemy, index);
+        body_draw::draw_enemy_warning(enemy);
+        cast.projectiles(
+            enemy.behavior().projectiles(),
+            enemy.behavior().projectile_feedback().tint,
         );
-        body_draw::draw_enemy_body(enemy);
-        body_draw::draw_enemy_attacks(enemy);
-        draw_rectangle(top_left.x, top_left.y - 8.0, size.x, 4.0, DARKGRAY);
+        // The health bar sits over the drawn picture, not the hitbox.
+        let size = enemy.visual_size();
+        let left = enemy.visual_center().x - size.x / 2.0;
+        draw_rectangle(left, top - 8.0, size.x, 4.0, DARKGRAY);
         draw_rectangle(
-            top_left.x,
-            top_left.y - 8.0,
+            left,
+            top - 8.0,
             size.x * f32::from(enemy.health()) / f32::from(enemy.max_health()),
             4.0,
             RED,
         );
     }
     if let Some(boss) = &room.boss_special {
-        draw_boss_special(boss, bounds.floor_y);
+        draw_boss_special(cast, boss, bounds.floor_y);
     }
-    if let Some(hitbox) = player.strike_hitbox() {
-        draw_rectangle(
-            hitbox.x,
-            hitbox.y,
-            hitbox.w,
-            hitbox.h,
-            Color::from_rgba(255, 231, 160, 150),
-        );
-        draw_rectangle_lines(hitbox.x, hitbox.y, hitbox.w, hitbox.h, 2.0, GOLD);
-    }
-    match player_body {
-        Some(body) => body_draw::draw_player(body, player),
-        None => draw_rectangle(
-            player_position.x - player_size.x / 2.0,
-            player_position.y - player_size.y / 2.0,
-            player_size.x,
-            player_size.y,
-            if player.health().flash_on() {
-                WHITE
-            } else {
-                Color::from_rgba(110, 160, 230, 255)
-            },
-        ),
-    }
+    cast.player(game, player_body);
+    cast.slash(game);
 }
 
 /// The floor strip drawn when the room has no boundary: a flat fill under the floor line and
@@ -266,9 +246,10 @@ fn draw_background(room: &Room, camera_view: Rect) {
     }
 }
 
-fn draw_boss_special(boss: &BossSpecials, floor_y: f32) {
+fn draw_boss_special(cast: &Cast, boss: &BossSpecials, floor_y: f32) {
     if !boss.is_defeated() {
-        body_draw::draw_boss_attacks(boss);
+        body_draw::draw_boss_warning(boss);
+        cast.projectiles(boss.projectiles(), boss.projectile_feedback().tint);
         if let Some((target_x, radius)) = boss.landing_preview() {
             draw_rectangle(target_x - radius, floor_y - 12.0, radius * 2.0, 12.0, RED);
         }
@@ -282,7 +263,9 @@ fn draw_boss_special(boss: &BossSpecials, floor_y: f32) {
                 color,
             );
         }
-        if boss.body().is_some() {
+        if cast.boss(boss) {
+            // Drawn from its sprite sheet.
+        } else if boss.body().is_some() {
             body_draw::draw_boss_body(boss);
         } else {
             // Drawn in the visual box; the hitbox (`boss.size()`) is only gameplay.
@@ -299,7 +282,7 @@ fn draw_boss_special(boss: &BossSpecials, floor_y: f32) {
                 },
             );
         }
-    } else if boss.is_death_effect_active() {
+    } else if boss.is_death_effect_active() && !cast.boss(boss) {
         draw_circle(
             boss.visual_center().x,
             boss.visual_center().y,
