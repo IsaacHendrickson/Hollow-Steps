@@ -89,7 +89,7 @@ pub fn parse(args: &[String]) -> Result<Option<Shot>, String> {
                 }
                 wanted = Some((value()?, value()?));
             }
-            "--at" => at = Some(point(value()?).map_err(&fail)?),
+            "--at" => at = Some(point(value()?).map_err(fail)?),
             "--attack" => {
                 attack = Some(match value()?.as_str() {
                     "side" => Swing::Side,
