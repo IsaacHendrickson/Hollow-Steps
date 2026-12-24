@@ -1,7 +1,9 @@
 //! The shipped sprite sheets: built files match their sources, and every body that names a
 //! sheet has one.
 use hollow_steps::boss_definition::BossDefinition;
+use hollow_steps::charms::CharmCatalog;
 use hollow_steps::definition_editor::DefinitionDraft;
+use hollow_steps::item::Item;
 use hollow_steps::player_body::PlayerBody;
 use hollow_steps::sprite::{has_sheet, sheet_names, SheetMeta, SheetSource};
 use macroquad::prelude::{Image, ImageFormat};
@@ -59,5 +61,34 @@ fn every_shipped_body_that_names_a_sprite_sheet_can_draw_it() {
         let path = assets.join("sprites").join(format!("{name}.ron"));
         let meta = SheetMeta::parse(&read(&path)).unwrap();
         assert!(meta.animations.contains_key("idle"), "{name} has no idle");
+    }
+}
+
+#[test]
+fn every_item_and_shipped_charm_has_its_own_picture() {
+    let assets = assets();
+    let meta = |name: &str| {
+        let path = assets.join("sprites").join(format!("{name}.ron"));
+        SheetMeta::parse(&read(&path)).unwrap()
+    };
+    let items = meta("items");
+    for item in Item::ALL {
+        let name = match item {
+            Item::AmberShard => "shard".to_owned(),
+            Item::Dash => "dash".to_owned(),
+            Item::DoubleJump => "double_jump".to_owned(),
+            Item::WallJump => "wall_jump".to_owned(),
+            Item::Key(id) => format!("key{id}"),
+        };
+        assert!(items.animations.contains_key(&name), "no picture {name}");
+    }
+    let charms = meta("charms");
+    let catalog = CharmCatalog::load(&assets, f32::MAX).expect("the shipped charms");
+    for charm in catalog.charms() {
+        let id = &charm.id;
+        assert!(charms.animations.contains_key(id), "no picture for {id}");
+    }
+    for name in ["coin", "glint", "burst"] {
+        assert!(meta(name).animations.contains_key("idle"), "{name}");
     }
 }

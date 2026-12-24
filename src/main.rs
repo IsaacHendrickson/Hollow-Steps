@@ -36,6 +36,7 @@ mod scene;
 mod scene_actors;
 mod scene_hazards;
 mod scene_locks;
+mod scene_pickups;
 mod scene_puzzles;
 mod scene_shop;
 mod shop_input;

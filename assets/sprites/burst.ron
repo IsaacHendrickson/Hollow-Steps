@@ -1,0 +1,19 @@
+// Built from assets/sprite_src/burst.ron by `cargo run --example make_sprites`.
+(
+    size: (24, 24),
+    anchor: (12, 24),
+    top: 4,
+    animations: {
+        "idle": (
+            row: 0,
+            ms: [
+                80,
+                80,
+                80,
+                80,
+                80,
+            ],
+            loops: false,
+        ),
+    },
+)

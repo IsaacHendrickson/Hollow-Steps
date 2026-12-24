@@ -27,6 +27,7 @@ impl GameState {
             .filter_map(|lying| {
                 let charm = self.charms.get(&lying.charm)?;
                 Some(LyingCharm {
+                    id: lying.charm.clone(),
                     position: lying.position,
                     color: charm.color,
                     name: charm.name.clone(),

@@ -114,7 +114,7 @@ Composition and front end:
 - `src/editor_panel/room_name_field.rs`, `editor_panel/name_dialog`, `editor_panel/link_dialog`, `editor_panel/link_panel`: room name, New room, exit-link UI
 - `src/editor_visuals.rs`, `terrain_canvas`, `terrain_draw`, `body_draw`, `scene`, `effects`, `postfx_pass`: Macroquad drawing: canvas, terrain, bodies, effects
 - `src/player_panel.rs` (+ `player_panel/`), `tuning_panel`, `tuning_panel/run`, `upgrade_panel` (+ `upgrade_panel/`), `game/upgrade_editor_link`: panels, F4
-- `src/scene_actors.rs`, `sprite_draw`: draw characters, slash and shots from `assets/sprites/`; `docs/sprites.md`
+- `src/scene_actors.rs`, `scene_pickups`, `sprite_draw`: characters, slash, shots, pickups from `assets/sprites/`; `docs/sprites.md`
 - `src/presentation.rs`, `shot`, `shot_run`, `game/shot_link`: one tick and draw for play and `--shot` screenshots; `tools/shots.sh`
 - `src/pause_input.rs`, `startup`, `main`: pause menu input, start-up and load errors, window and frame loop; `main.rs` stays thin, no gameplay rules
 

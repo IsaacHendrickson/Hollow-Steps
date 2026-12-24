@@ -30,6 +30,11 @@ SHEETS = {
     "projectile": ("sprites.enemies", "projectile"),
     "ash_warden": ("sprites.bosses", "ash_warden"),
     "cinder_hound": ("sprites.bosses", "cinder_hound"),
+    "coin": ("sprites.pickups", "coin"),
+    "items": ("sprites.pickups", "items"),
+    "charms": ("sprites.pickups", "charms"),
+    "glint": ("sprites.pickups", "glint"),
+    "burst": ("sprites.pickups", "burst"),
 }
 
 

@@ -1,0 +1,78 @@
+// Built from assets/sprite_src/charms.ron by `cargo run --example make_sprites`.
+(
+    size: (14, 14),
+    anchor: (7, 14),
+    top: 2,
+    animations: {
+        "gleaning_sack": (
+            row: 0,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "heart": (
+            row: 1,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "hush_veil": (
+            row: 2,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "mending_knot": (
+            row: 3,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "other": (
+            row: 4,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "sharp": (
+            row: 5,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "still_pool": (
+            row: 6,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "swift": (
+            row: 7,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "ward": (
+            row: 8,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "wisp_lantern": (
+            row: 9,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+    },
+)

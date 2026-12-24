@@ -22,6 +22,11 @@ The look itself is `docs/art-direction.md`. This is how it is drawn.
 - `slash` (`forward`, `up`, `down`) is stretched over the swing's real hit area. `projectile`
   has `fly`, tinted with the attack's color, and `core`, drawn white over it.
 
+Pickups (`src/scene_pickups.rs`): `coin` (`idle`, the spin), `items` (one animation per item,
+`key1` to `key8`), `charms` (one per charm id; `other` for a charm without one), `glint` and
+`burst` (white, tinted by the game). They bob and glint in the picture only; a burst starts
+where something stopped lying since the last frame.
+
 ## Which animation shows
 
 Enemies and bosses, first match wins (`src/sprite/anim.rs`): `death` (spread over the death

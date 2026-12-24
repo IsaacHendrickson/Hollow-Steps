@@ -112,6 +112,7 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 
 - Pixel sprites for the player, enemies, bosses, slash and shots; sheets built from text; `src/sprite.rs`, `src/sprite_draw.rs`; `tests/shipped_content.rs`, manual
 - Animation follows death, hurt, pose, warning, movement and the player's actions; `src/sprite/anim.rs`, `src/scene_actors.rs`; `src/sprite/anim/tests.rs`, manual
+- Pickup sprites (coin, shard, ability items, numbered keys, one icon per charm) that bob, glint and burst when taken; `src/scene_pickups.rs`; its tests, `tests/shipped_content.rs`
 - Editor Sprite sheet list in Body visual; shapes are drawn without a sheet; `src/editor_panel/body_visual.rs`; `src/editor_panel/panel_tests/entity.rs`
 - Sky gradient and layer colors per terrain preset, in `data/scene_look.ron`; `src/scene_look.rs`; `src/scene_look/tests.rs`, manual
 

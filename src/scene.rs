@@ -3,12 +3,9 @@
 
 use hollow_steps::background::{self, Shape};
 use hollow_steps::boss_special::BossSpecials;
-use hollow_steps::coin::COIN_RADIUS;
 use hollow_steps::game::GameState;
-use hollow_steps::item::ITEM_SIZE;
 use hollow_steps::player_body::PlayerBody;
 use hollow_steps::room::Room;
-use hollow_steps::room_charms::CHARM_SIZE;
 use hollow_steps::scene_look::{Backdrop, SceneLook};
 use hollow_steps::terrain_style::{RoomInputs, TerrainLook};
 use hollow_steps::terrain_tiles::TileLook;
@@ -16,6 +13,7 @@ use macroquad::prelude::*;
 
 use crate::backdrop_draw::Pictures;
 use crate::scene_actors::Cast;
+use crate::scene_pickups::Pickups;
 use crate::tile_draw::TileSheets;
 use crate::{body_draw, scene_hazards, scene_locks, scene_puzzles, scene_shop, terrain_draw};
 
@@ -26,6 +24,8 @@ pub struct Ground {
     pub tiles: TileLook,
     pub shapes: TerrainLook,
     pub pictures: Pictures,
+    /// Remembers what lay in the room, to burst what has just been taken.
+    pub pickups: Pickups,
 }
 
 /// Draws the world. `ground` keeps the room's terrain (boundary and solids) between frames. `camera_view` is the rectangle the camera shows before screen shake, which
@@ -40,7 +40,6 @@ pub fn draw_scene(
 ) {
     let room = game.room();
     let bounds = game.world_bounds();
-    let player = game.player();
 
     let theme = if game.run_config().hub_room == Some(room.id) {
         "hub"
@@ -146,72 +145,7 @@ pub fn draw_scene(
         draw_door_prompt(door.zone(room.bounds), room.bounds);
     }
     scene_shop::draw_shop(game);
-    for item in game.items() {
-        let nearby = item.can_pick_up(player);
-        let top_left = item.position - ITEM_SIZE / 2.0;
-        draw_rectangle(
-            top_left.x,
-            top_left.y,
-            ITEM_SIZE.x,
-            ITEM_SIZE.y,
-            if nearby { YELLOW } else { GOLD },
-        );
-        if nearby {
-            draw_rectangle_lines(
-                top_left.x - 3.0,
-                top_left.y - 3.0,
-                ITEM_SIZE.x + 6.0,
-                ITEM_SIZE.y + 6.0,
-                2.0,
-                WHITE,
-            );
-            draw_text(
-                format!("Up: pick up {}", item.item.name()),
-                top_left.x - 80.0,
-                top_left.y - 16.0,
-                20.0,
-                WHITE,
-            );
-        }
-    }
-    for charm in game.room_charms() {
-        let top_left = charm.position - CHARM_SIZE / 2.0;
-        let [r, g, b, a] = charm.color;
-        draw_rectangle(
-            top_left.x,
-            top_left.y,
-            CHARM_SIZE.x,
-            CHARM_SIZE.y,
-            Color::from_rgba(r, g, b, a),
-        );
-        draw_rectangle_lines(
-            top_left.x,
-            top_left.y,
-            CHARM_SIZE.x,
-            CHARM_SIZE.y,
-            if charm.in_reach { 3.0 } else { 1.0 },
-            WHITE,
-        );
-        if charm.in_reach {
-            draw_text(
-                format!("Up: pick up {}", charm.name),
-                top_left.x - 80.0,
-                top_left.y - 16.0,
-                20.0,
-                WHITE,
-            );
-        }
-    }
-    for coin in game.coins() {
-        draw_circle(coin.position.x, coin.position.y, COIN_RADIUS, GOLD);
-        draw_circle_lines(
-            coin.position.x,
-            coin.position.y,
-            COIN_RADIUS - 2.0,
-            1.0,
-            YELLOW,
-        );
-    }
+    ground.pickups.draw(game, cast.sprites(), clock);
     for (index, enemy) in game.room().enemies.iter().enumerate() {
         if enemy.is_dead() {
             // A dying enemy only fades: its attacks, blasts and health bar are gone.
@@ -250,6 +184,7 @@ pub fn draw_scene(
     }
     cast.player(game, player_body);
     cast.slash(game);
+    ground.pickups.draw_bursts(cast.sprites(), clock);
 }
 
 /// The soft light around what glows in the room, drawn before those things.
