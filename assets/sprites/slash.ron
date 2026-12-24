@@ -1,0 +1,35 @@
+// Built from assets/sprite_src/slash.ron by `cargo run --example make_sprites`.
+(
+    size: (20, 19),
+    anchor: (10, 10),
+    top: 0,
+    animations: {
+        "down": (
+            row: 0,
+            ms: [
+                40,
+                40,
+                40,
+            ],
+            loops: false,
+        ),
+        "forward": (
+            row: 1,
+            ms: [
+                40,
+                40,
+                40,
+            ],
+            loops: false,
+        ),
+        "up": (
+            row: 2,
+            ms: [
+                40,
+                40,
+                40,
+            ],
+            loops: false,
+        ),
+    },
+)

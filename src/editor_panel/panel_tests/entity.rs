@@ -190,6 +190,39 @@ fn body_settings_survive_entity_edits_and_invalid_collapsed_settings_block_save(
 }
 
 #[test]
+fn the_sprite_sheet_list_can_go_back_to_shapes() {
+    let mut game = editor();
+    let editor = game.editor_mut().unwrap();
+    let path = editor.content.entity_path("chase").unwrap();
+    let mut body = hollow_steps::body::BodyVisual::for_template("small");
+    body.sprite = Some("no_such_sheet".into());
+    editor.content.entities.get_mut(&path).unwrap().body = Some(body);
+    let mut state = EditorUi {
+        properties: true,
+        property: PropertyUi::for_entity(editor, Some(path.clone())),
+        ..Default::default()
+    };
+    let ctx = egui::Context::default();
+    let size = egui::vec2(960.0, 3000.0);
+    frame(&ctx, size, vec![], editor, &mut state);
+    let probed = |name: &'static str| -> egui::Rect {
+        ctx.data(|data| data.get_temp(egui::Id::new(name)).unwrap())
+    };
+    click(
+        &ctx,
+        size,
+        probed("body sprite").center(),
+        editor,
+        &mut state,
+    );
+    frame(&ctx, size, vec![], editor, &mut state);
+    let none = probed("body sprite none").center();
+    click(&ctx, size, none, editor, &mut state);
+    let body = editor.content.entities[&path].body.as_ref().unwrap();
+    assert_eq!(body.sprite, None);
+}
+
+#[test]
 fn body_motion_controls_add_remove_overrides_and_idle_and_block_invalid_saves() {
     let mut game = editor();
     let editor = game.editor_mut().unwrap();

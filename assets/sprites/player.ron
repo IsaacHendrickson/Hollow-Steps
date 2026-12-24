@@ -1,0 +1,107 @@
+// Built from assets/sprite_src/player.ron by `cargo run --example make_sprites`.
+(
+    size: (32, 32),
+    anchor: (16, 32),
+    top: 6,
+    animations: {
+        "attack_down": (
+            row: 0,
+            ms: [
+                40,
+                40,
+                40,
+            ],
+            loops: false,
+        ),
+        "attack_forward": (
+            row: 1,
+            ms: [
+                40,
+                40,
+                40,
+            ],
+            loops: false,
+        ),
+        "attack_up": (
+            row: 2,
+            ms: [
+                40,
+                40,
+                40,
+            ],
+            loops: false,
+        ),
+        "dash": (
+            row: 3,
+            ms: [
+                100,
+                100,
+            ],
+            loops: false,
+        ),
+        "fall": (
+            row: 4,
+            ms: [
+                100,
+                100,
+            ],
+            loops: true,
+        ),
+        "heal": (
+            row: 5,
+            ms: [
+                150,
+                150,
+                150,
+                150,
+            ],
+            loops: true,
+        ),
+        "hurt": (
+            row: 6,
+            ms: [
+                150,
+                150,
+            ],
+            loops: false,
+        ),
+        "idle": (
+            row: 7,
+            ms: [
+                200,
+                200,
+                200,
+                120,
+            ],
+            loops: true,
+        ),
+        "jump": (
+            row: 8,
+            ms: [
+                100,
+                100,
+            ],
+            loops: false,
+        ),
+        "run": (
+            row: 9,
+            ms: [
+                80,
+                80,
+                80,
+                80,
+                80,
+                80,
+            ],
+            loops: true,
+        ),
+        "wall_slide": (
+            row: 10,
+            ms: [
+                100,
+                100,
+            ],
+            loops: true,
+        ),
+    },
+)

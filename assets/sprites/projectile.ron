@@ -1,0 +1,24 @@
+// Built from assets/sprite_src/projectile.ron by `cargo run --example make_sprites`.
+(
+    size: (12, 12),
+    anchor: (6, 6),
+    top: 3,
+    animations: {
+        "core": (
+            row: 0,
+            ms: [
+                80,
+                80,
+            ],
+            loops: true,
+        ),
+        "fly": (
+            row: 1,
+            ms: [
+                80,
+                80,
+            ],
+            loops: true,
+        ),
+    },
+)

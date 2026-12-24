@@ -73,6 +73,7 @@ Gameplay modules (pure rules, no rendering):
 - `src/enemy_attack.rs` (+ `enemy_attack/`), `boss_definition`, `boss_editor`, `boss_special`, `boss_special/body_link`: attacks, bosses, mini-bosses, editing
 - `src/assets.rs`, `events`, `timestep`, `camera`, `game/camera_bounds`, `search`: asset paths, `GameEvent` queue, fixed 120 Hz step, follow camera, list filter
 - `src/sound.rs`, `sound_synth`, `particles`, `feel`, `background`, `postfx`: sound cues and recipes, particles, hit-stop, shake, parallax, glow
+- `src/sprite.rs` (+ `sprite/`), `scene_look`, `enemy/look`, `player/pose_state`: sheets, animation choice, backdrop colors; `docs/sprites.md`
 - `src/item.rs`, `coin`, `charms`, `room_charms`, `editor_charms`, `charm_editor`, `charm_history`: items, coins, 7 charm effects, charms in rooms, Charms edits
 - `src/profile.rs`, `run`, `run/screen`, `upgrades`, `upgrade_editor`, `snapshot_history`: profile.ron, run loop, upgrades; `docs/run-and-profile.md`
 - `src/difficulty.rs`: difficulty tiers: rules and data/difficulty.ron, scale(tier); `docs/run-and-profile.md`
@@ -112,6 +113,7 @@ Composition and front end:
 - `src/editor_panel/room_name_field.rs`, `editor_panel/name_dialog`, `editor_panel/link_dialog`, `editor_panel/link_panel`: room name, New room, exit-link UI
 - `src/editor_visuals.rs`, `terrain_canvas`, `terrain_draw`, `body_draw`, `scene`, `effects`, `postfx_pass`: Macroquad drawing: canvas, terrain, bodies, effects
 - `src/player_panel.rs` (+ `player_panel/`), `tuning_panel`, `tuning_panel/run`, `upgrade_panel` (+ `upgrade_panel/`), `game/upgrade_editor_link`: panels, F4
+- `src/scene_actors.rs`, `sprite_draw`: draw characters, slash and shots from `assets/sprites/`; `docs/sprites.md`
 - `src/presentation.rs`, `shot`, `shot_run`, `game/shot_link`: one tick and draw for play and `--shot` screenshots; `tools/shots.sh`
 - `src/pause_input.rs`, `startup`, `main`: pause menu input, start-up and load errors, window and frame loop; `main.rs` stays thin, no gameplay rules
 

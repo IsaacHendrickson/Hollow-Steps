@@ -1,0 +1,85 @@
+// Built from assets/sprite_src/swooper.ron by `cargo run --example make_sprites`.
+(
+    size: (32, 24),
+    anchor: (16, 24),
+    top: 4,
+    animations: {
+        "crouch": (
+            row: 0,
+            ms: [
+                200,
+                200,
+            ],
+            loops: true,
+        ),
+        "death": (
+            row: 1,
+            ms: [
+                100,
+                100,
+                100,
+                100,
+            ],
+            loops: false,
+        ),
+        "fly_down": (
+            row: 2,
+            ms: [
+                100,
+                100,
+            ],
+            loops: true,
+        ),
+        "fly_up": (
+            row: 3,
+            ms: [
+                100,
+                100,
+            ],
+            loops: true,
+        ),
+        "hurt": (
+            row: 4,
+            ms: [
+                150,
+            ],
+            loops: false,
+        ),
+        "idle": (
+            row: 5,
+            ms: [
+                200,
+                200,
+                200,
+                200,
+            ],
+            loops: true,
+        ),
+        "move": (
+            row: 6,
+            ms: [
+                100,
+                100,
+                100,
+                100,
+            ],
+            loops: true,
+        ),
+        "strike": (
+            row: 7,
+            ms: [
+                60,
+                60,
+            ],
+            loops: false,
+        ),
+        "windup": (
+            row: 8,
+            ms: [
+                80,
+                80,
+            ],
+            loops: true,
+        ),
+    },
+)

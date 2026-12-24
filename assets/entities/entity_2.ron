@@ -19,6 +19,7 @@
         accent: (0.98, 0.46, 0.28, 1.0),
         eye: (1.0, 0.95, 0.55, 1.0),
         scale: 1.1,
+        sprite: Some("swooper"),
     )),
     death_secs: 0.4,
 )

@@ -160,6 +160,11 @@ impl Attack {
         self.strike
     }
 
+    /// Seconds the current swing's hitbox has left; 0 between swings.
+    pub fn active_remaining(&self) -> f32 {
+        self.active_remaining
+    }
+
     /// The active hitbox using the shipped `StrikeConfig`.
     pub fn hitbox(&self, position: Vec2, size: Vec2) -> Option<Rect> {
         self.hitbox_with(position, size, &StrikeConfig::default())

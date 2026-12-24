@@ -195,7 +195,7 @@ impl AttackRuntime {
     }
 
     pub fn windup_progress(&self) -> Option<f32> {
-        (self.elapsed < self.telegraph).then(|| (self.elapsed / self.telegraph) as f32)
+        (self.elapsed < self.telegraph).then_some((self.elapsed / self.telegraph) as f32)
     }
 }
 

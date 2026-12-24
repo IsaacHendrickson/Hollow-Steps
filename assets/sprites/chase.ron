@@ -1,0 +1,61 @@
+// Built from assets/sprite_src/chase.ron by `cargo run --example make_sprites`.
+(
+    size: (24, 24),
+    anchor: (12, 24),
+    top: 4,
+    animations: {
+        "death": (
+            row: 0,
+            ms: [
+                100,
+                100,
+                100,
+                100,
+            ],
+            loops: false,
+        ),
+        "hurt": (
+            row: 1,
+            ms: [
+                150,
+            ],
+            loops: false,
+        ),
+        "idle": (
+            row: 2,
+            ms: [
+                200,
+                200,
+                200,
+                200,
+            ],
+            loops: true,
+        ),
+        "move": (
+            row: 3,
+            ms: [
+                100,
+                100,
+                100,
+                100,
+            ],
+            loops: true,
+        ),
+        "strike": (
+            row: 4,
+            ms: [
+                60,
+                60,
+            ],
+            loops: false,
+        ),
+        "windup": (
+            row: 5,
+            ms: [
+                80,
+                80,
+            ],
+            loops: true,
+        ),
+    },
+)

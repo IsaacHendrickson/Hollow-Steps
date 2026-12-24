@@ -11,12 +11,16 @@ use hollow_steps::room::RoomId;
 use hollow_steps::terrain_style::TerrainLook;
 use macroquad::prelude::*;
 
+use crate::scene_actors::Cast;
+use crate::sprite_draw::snap;
 use crate::startup::screen_camera;
 use crate::{effects, hud, hud_map, hud_run, hud_shop, postfx_pass, scene, title_screen};
 
 pub struct Presentation {
     /// The player's body; `None` draws the plain box.
     pub player_body: Option<PlayerBody>,
+    /// The sprite sheets and what draws the characters with them.
+    cast: Cast,
     effects: effects::Effects,
     hud: hud::Hud,
     post_pass: postfx_pass::PostPass,
@@ -43,8 +47,10 @@ impl Presentation {
             Ok(body) => (body, None),
             Err(error) => (None, Some(error)),
         };
+        let (cast, cast_error) = Cast::load();
         let presentation = Self {
             player_body,
+            cast,
             effects,
             hud,
             post_pass,
@@ -54,7 +60,11 @@ impl Presentation {
             camera: new_camera(game, view),
             camera_room: game.room().id,
         };
-        let error = body_error.or(post_error).or(hud_error).or(effects_error);
+        let error = cast_error
+            .or(body_error)
+            .or(post_error)
+            .or(hud_error)
+            .or(effects_error);
         (presentation, error)
     }
 
@@ -64,6 +74,7 @@ impl Presentation {
         self.effects.reload()?;
         self.hud.reload(&root, self.effects.particle_config())?;
         self.post_pass.reload(&root)?;
+        self.cast.reload()?;
         self.player_body = PlayerBody::load(&root)?;
         Ok(())
     }
@@ -85,6 +96,11 @@ impl Presentation {
     pub fn tick(&mut self, game: &mut GameState, input: PlayerInput, step: f32) {
         game.update(input, step);
         if !game.is_paused() {
+            let run_speed = self
+                .player_body
+                .as_ref()
+                .map_or(0.0, |body| body.look().run_speed);
+            self.cast.tick(game, run_speed, step);
             self.effects.update(step);
             self.hud.update(step);
             if let Some(body) = &mut self.player_body {
@@ -129,10 +145,14 @@ impl Presentation {
     pub fn draw(&mut self, game: &GameState, clock: f32) -> (RenderTarget, Rect) {
         let view = self.view;
         // Screen shake moves only the picture, not the camera that follows the player.
-        let world_view = self.camera.view_rect_shaken(view, game.shake_offset());
+        let mut world_view = self.camera.view_rect_shaken(view, game.shake_offset());
+        // The camera rests on whole art pixels, so sprites never shimmer against the world.
+        world_view.x = snap(world_view.x);
+        world_view.y = snap(world_view.y);
         set_camera(&screen_camera(world_view, Some(self.screen.clone())));
         scene::draw_scene(
             game,
+            &self.cast,
             self.player_body.as_ref(),
             &mut self.terrain_look,
             self.camera.view_rect(view),

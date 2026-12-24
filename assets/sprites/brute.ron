@@ -1,0 +1,69 @@
+// Built from assets/sprite_src/brute.ron by `cargo run --example make_sprites`.
+(
+    size: (40, 44),
+    anchor: (20, 44),
+    top: 3,
+    animations: {
+        "crouch": (
+            row: 0,
+            ms: [
+                200,
+                200,
+            ],
+            loops: true,
+        ),
+        "death": (
+            row: 1,
+            ms: [
+                100,
+                100,
+                100,
+                100,
+            ],
+            loops: false,
+        ),
+        "hurt": (
+            row: 2,
+            ms: [
+                150,
+            ],
+            loops: false,
+        ),
+        "idle": (
+            row: 3,
+            ms: [
+                200,
+                200,
+                200,
+                200,
+            ],
+            loops: true,
+        ),
+        "move": (
+            row: 4,
+            ms: [
+                100,
+                100,
+                100,
+                100,
+            ],
+            loops: true,
+        ),
+        "stomp": (
+            row: 5,
+            ms: [
+                60,
+                60,
+            ],
+            loops: false,
+        ),
+        "windup": (
+            row: 6,
+            ms: [
+                80,
+                80,
+            ],
+            loops: true,
+        ),
+    },
+)

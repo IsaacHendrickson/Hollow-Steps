@@ -108,6 +108,13 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - F3 body debug overlay (dots, lines, hitboxes, nearest-point labels); `src/body_debug.rs`, `src/body_draw.rs`; `tests/body_debug.rs`, manual
 - F3 legend shows nearest body's current pose; `src/body_debug.rs`; `tests/body_debug.rs`, manual
 
+## Sprites and backdrop
+
+- Pixel sprites for the player, enemies, bosses, slash and shots; sheets built from text; `src/sprite.rs`, `src/sprite_draw.rs`; `tests/shipped_content.rs`, manual
+- Animation follows death, hurt, pose, warning, movement and the player's actions; `src/sprite/anim.rs`, `src/scene_actors.rs`; `src/sprite/anim/tests.rs`, manual
+- Editor Sprite sheet list in Body visual; shapes are drawn without a sheet; `src/editor_panel/body_visual.rs`; `src/editor_panel/panel_tests/entity.rs`
+- Sky gradient and layer colors per terrain preset, in `data/scene_look.ron`; `src/scene_look.rs`; `src/scene_look/tests.rs`, manual
+
 ## Room and definition editor
 
 - F2 paused room editor: placement, move, delete, entity list, spawn/exit editing, atomic RON saves, custom rooms; `src/editor.rs`; `tests/editor.rs`

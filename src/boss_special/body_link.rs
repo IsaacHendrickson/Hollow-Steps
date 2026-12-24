@@ -16,6 +16,8 @@ pub(super) struct BossBody {
     poses: Arc<Poses>,
     /// Seconds the pose steps already advanced the body this update.
     stepped: f32,
+    /// Whether the last update moved it sideways; only picks the walking picture.
+    moving: bool,
 }
 
 impl BossBody {
@@ -28,6 +30,7 @@ impl BossBody {
             instance: BodyInstance::new(visual, templates)?,
             poses,
             stepped: 0.0,
+            moving: false,
         })
     }
 }
@@ -40,6 +43,11 @@ impl BossSpecials {
 
     pub fn facing_left(&self) -> bool {
         self.facing_left
+    }
+
+    /// Whether the last update moved a boss with a body sideways.
+    pub fn is_moving(&self) -> bool {
+        self.body.as_ref().is_some_and(|body| body.moving)
     }
 
     /// Drawing opacity: `1` while alive, fading to `0` as the death effect plays out.
@@ -132,6 +140,7 @@ impl BossSpecials {
         // until the boss is idle and has arrived; then it returns to the idle pose.
         let settled = self.active.is_none() && self.position == self.target_position;
         if let Some(body) = &mut self.body {
+            body.moving = self.position.x != previous_x;
             if settled {
                 body.instance.clear_pose();
             }

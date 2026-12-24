@@ -36,6 +36,8 @@ mod pieces_start_pool;
 mod pieces_swoop_gallery;
 #[path = "shipped_content/pieces_watched_ledge.rs"]
 mod pieces_watched_ledge;
+#[path = "shipped_content/sprites.rs"]
+mod sprites;
 mod support;
 
 fn assets() -> PathBuf {
