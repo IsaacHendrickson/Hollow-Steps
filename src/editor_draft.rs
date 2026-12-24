@@ -18,6 +18,7 @@ impl RoomDraft {
     pub fn new_room(template: &RoomLayout) -> Self {
         let mut layout = template.clone();
         layout.name = None; // named by whoever creates it, not by the template
+        layout.mirrored = false;
         layout.terrain.clear(); // empty: only size, floor, spawn, background, look carry over
         layout.hazards.clear();
         layout.clear_puzzles();
@@ -347,6 +348,7 @@ impl RoomDraft {
             puzzles: Default::default(),
             terrain_style: Default::default(),
             background: Vec::new(),
+            mirrored: false,
             gates: Vec::new(),
             map_cell: None,
             piece: None,

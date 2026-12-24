@@ -493,3 +493,18 @@ fn shipped_tile_sets_load_with_every_tile_for_every_preset() {
         }
     }
 }
+
+#[test]
+fn shipped_backgrounds_have_every_picture_they_name() {
+    let look = hollow_steps::scene_look::SceneLook::load(&assets()).unwrap();
+    for layer in look.all_layers() {
+        let file = assets()
+            .join("backdrops")
+            .join(format!("{}.png", layer.image));
+        assert!(file.is_file(), "{}", file.display());
+    }
+    for prop in hollow_steps::background::Prop::ALL {
+        let file = assets().join("props").join(format!("{}.png", prop.file()));
+        assert!(file.is_file(), "{}", file.display());
+    }
+}

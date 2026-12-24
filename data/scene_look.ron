@@ -17,5 +17,31 @@
         "stone": (top: "252a33", middle: "5d6878", bottom: "3b4452", far: "495363", near: "2c333f"),
         "mossy": (top: "162e27", middle: "3f6b55", bottom: "27483b", far: "315643", near: "1c3a2e"),
         "ruins": (top: "2e2530", middle: "7a6470", bottom: "51414d", far: "64505d", near: "392d38"),
+        // The hub, whatever its terrain preset.
+        "hub": (top: "2a2440", middle: "6a5a7c", bottom: "483e5c", far: "56496c", near: "342c4a"),
+    },
+    // Per theme: tileable layers from assets/backdrops/ (tools/draw_backdrops.py), back to
+    // front. The first of a list takes the far color, the rest the near color by depth.
+    layers: {
+        "cave": [
+            (image: "cave_far", depth: 0.15, tile_up: true),
+            (image: "cave_near", depth: 0.4),
+        ],
+        "stone": [
+            (image: "stone_far", depth: 0.15, tile_up: true),
+            (image: "stone_near", depth: 0.4),
+        ],
+        "mossy": [
+            (image: "mossy_far", depth: 0.15, tile_up: true),
+            (image: "mossy_near", depth: 0.4),
+        ],
+        "ruins": [
+            (image: "ruins_far", depth: 0.15, tile_up: true),
+            (image: "ruins_near", depth: 0.4),
+        ],
+        "hub": [
+            (image: "hub_far", depth: 0.15, tile_up: true),
+            (image: "hub_near", depth: 0.4),
+        ],
     },
 )

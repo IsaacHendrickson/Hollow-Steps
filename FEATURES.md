@@ -267,3 +267,4 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - `generator.loops` adds two-way links between far rooms, never past a lock or gate; 0 leaves plans as before; `tests/dungeon_loops.rs`
 - A generated run's loop is walked both ways and drawn two-way on the map and preview; `generate_tests/loop_tests.rs`
 - Terrain tile set per preset, clipped to solids, same every load, recolored by room overrides, shown on the editor canvas; `src/terrain_tiles.rs`; `src/terrain_tiles/tests.rs`
+- Tileable theme layers per terrain preset and the hub, landmark sprites in room layers, both mirrored in flipped rooms; `src/backdrop_draw.rs`, `src/background.rs`; `tests/background.rs`

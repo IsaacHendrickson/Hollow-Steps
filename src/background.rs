@@ -33,6 +33,63 @@ pub enum Shape {
         b: (f32, f32),
         c: (f32, f32),
     },
+    /// A landmark sprite from `assets/props/`, centered on `(x, y)`. It keeps its own colors.
+    Prop {
+        art: Prop,
+        x: f32,
+        y: f32,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        flip: bool,
+    },
+}
+
+/// The landmark sprites a layer can place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Prop {
+    Moon,
+    MoonWindow,
+    ShrineWindow,
+    TallWindow,
+    Skylight,
+    Lantern,
+    Banner,
+    Gong,
+    Spout,
+    Hearth,
+    EmberSun,
+}
+
+impl Prop {
+    pub const ALL: [Prop; 11] = [
+        Self::Moon,
+        Self::MoonWindow,
+        Self::ShrineWindow,
+        Self::TallWindow,
+        Self::Skylight,
+        Self::Lantern,
+        Self::Banner,
+        Self::Gong,
+        Self::Spout,
+        Self::Hearth,
+        Self::EmberSun,
+    ];
+
+    /// The picture's name in `assets/props/`.
+    pub fn file(self) -> &'static str {
+        match self {
+            Self::Moon => "moon",
+            Self::MoonWindow => "moon_window",
+            Self::ShrineWindow => "shrine_window",
+            Self::TallWindow => "tall_window",
+            Self::Skylight => "skylight",
+            Self::Lantern => "lantern",
+            Self::Banner => "banner",
+            Self::Gong => "gong",
+            Self::Spout => "spout",
+            Self::Hearth => "hearth",
+            Self::EmberSun => "ember_sun",
+        }
+    }
 }
 
 /// One background layer. Layers are drawn in the order they are listed, first at the back.
@@ -57,6 +114,7 @@ impl Shape {
             Self::Triangle { a, b, c } => [a, b, c]
                 .iter()
                 .all(|point| in_reach(point.0) && in_reach(point.1)),
+            Self::Prop { x, y, .. } => in_reach(x) && in_reach(y),
         };
         if ok {
             Ok(())
@@ -86,6 +144,49 @@ impl BackgroundLayer {
         }
         Ok(())
     }
+}
+
+/// The layers of a room with `bounds` seen in a mirror, on a screen `view_width` wide. A layer
+/// that slides with parallax is mirrored about its own line, so each thing in it shows up on the
+/// screen exactly opposite where it did. Mirroring twice gives the layers back.
+pub fn mirrored(layers: &[BackgroundLayer], bounds: Rect, view_width: f32) -> Vec<BackgroundLayer> {
+    layers
+        .iter()
+        .map(|layer| {
+            let depth = layer.depth.clamp(0.0, 1.0);
+            let width = bounds.w.min(view_width) + (bounds.w - view_width).max(0.0) * depth;
+            let sum = 2.0 * bounds.x + width;
+            let mut layer = layer.clone();
+            for shape in &mut layer.shapes {
+                match shape {
+                    Shape::Rect { x, w, .. } => *x = sum - *x - *w,
+                    Shape::Circle { x, .. } => *x = sum - *x,
+                    Shape::Triangle { a, b, c } => {
+                        for point in [a, b, c] {
+                            point.0 = sum - point.0;
+                        }
+                    }
+                    Shape::Prop { x, flip, .. } => {
+                        *x = sum - *x;
+                        *flip = !*flip;
+                    }
+                }
+            }
+            layer
+        })
+        .collect()
+}
+
+/// Where the first copy of a sideways-tiling theme layer starts, in screen pixels: it slides
+/// `depth` as far as the camera travels (`travel` out of `furthest`), the other way round in a
+/// mirrored room. The result is in `-width..=0`.
+pub fn tile_start(travel: f32, furthest: f32, depth: f32, width: f32, mirrored: bool) -> f32 {
+    let slid = if mirrored {
+        (furthest - travel) * depth
+    } else {
+        -travel * depth
+    };
+    slid.rem_euclid(width) - width
 }
 
 /// Checks a room's layers, naming the first one that is wrong.

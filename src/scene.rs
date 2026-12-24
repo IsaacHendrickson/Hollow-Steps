@@ -14,6 +14,7 @@ use hollow_steps::terrain_style::{RoomInputs, TerrainLook};
 use hollow_steps::terrain_tiles::TileLook;
 use macroquad::prelude::*;
 
+use crate::backdrop_draw::Pictures;
 use crate::scene_actors::Cast;
 use crate::tile_draw::TileSheets;
 use crate::{body_draw, scene_hazards, scene_locks, scene_puzzles, scene_shop, terrain_draw};
@@ -24,6 +25,7 @@ pub struct Ground {
     pub sheets: TileSheets,
     pub tiles: TileLook,
     pub shapes: TerrainLook,
+    pub pictures: Pictures,
 }
 
 /// Draws the world. `ground` keeps the room's terrain (boundary and solids) between frames. `camera_view` is the rectangle the camera shows before screen shake, which
@@ -40,9 +42,30 @@ pub fn draw_scene(
     let bounds = game.world_bounds();
     let player = game.player();
 
-    let backdrop = cast.look.backdrop(&room.terrain_style.preset);
+    let theme = if game.run_config().hub_room == Some(room.id) {
+        "hub"
+    } else {
+        &room.terrain_style.preset
+    };
+    let backdrop = cast.look.backdrop(theme);
     draw_sky(backdrop, camera_view);
-    draw_background(room, &cast.look, backdrop, camera_view);
+    let furthest = vec2(
+        (room.bounds.w - camera_view.w).max(0.0),
+        (room.bounds.h - camera_view.h).max(0.0),
+    );
+    let travel = vec2(
+        (camera_view.x - room.bounds.x).clamp(0.0, furthest.x),
+        (camera_view.y - room.bounds.y).clamp(0.0, furthest.y),
+    );
+    ground.pictures.draw_theme(
+        cast.look.theme_layers(theme),
+        backdrop,
+        camera_view,
+        travel,
+        furthest,
+        room.mirrored,
+    );
+    draw_background(room, &cast.look, backdrop, camera_view, &ground.pictures);
     // The boundary and the solids come from one draw list, rebuilt only when the room, its
     // solids or its look change.
     let inputs = RoomInputs {
@@ -268,9 +291,15 @@ fn draw_sky(backdrop: &Backdrop, camera_view: Rect) {
     }
 }
 
-/// Draws the room's background layers back to front, each moved by its parallax offset and tinted
+/// Draws the room's own background layers back to front, each moved by its parallax offset and tinted
 /// toward the preset's palette.
-fn draw_background(room: &Room, scene_look: &SceneLook, backdrop: &Backdrop, camera_view: Rect) {
+fn draw_background(
+    room: &Room,
+    scene_look: &SceneLook,
+    backdrop: &Backdrop,
+    camera_view: Rect,
+    pictures: &Pictures,
+) {
     for layer in &room.background {
         let offset = background::parallax_offset(
             camera_view.point(),
@@ -294,6 +323,9 @@ fn draw_background(room: &Room, scene_look: &SceneLook, backdrop: &Backdrop, cam
                     vec2(c.0, c.1) + offset,
                     color,
                 ),
+                Shape::Prop { art, x, y, flip } => {
+                    pictures.draw_prop(art, vec2(x, y) + offset, flip)
+                }
             }
         }
     }

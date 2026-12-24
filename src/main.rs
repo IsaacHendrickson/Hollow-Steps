@@ -13,6 +13,7 @@ use hollow_steps::settings;
 use hollow_steps::shot;
 use hollow_steps::timestep::{FixedStep, InputLatch};
 use macroquad::prelude::*;
+mod backdrop_draw;
 mod body_draw;
 mod charm_input;
 mod charm_panel;

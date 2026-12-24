@@ -36,6 +36,18 @@ impl Backdrop {
     }
 }
 
+/// One tileable theme layer from `assets/backdrops/`, tinted with the far or near color.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ThemeLayer {
+    pub image: String,
+    /// As a room layer's: 0 stays on the screen, 1 moves with the world.
+    pub depth: f32,
+    /// Also repeat upward, for layers that join themselves top to bottom.
+    #[serde(default)]
+    pub tile_up: bool,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct SceneLook {
     pub warning_overlay: f32,
@@ -43,6 +55,7 @@ pub struct SceneLook {
     pub layer_blend: f32,
     default_backdrop: Backdrop,
     backdrops: BTreeMap<String, Backdrop>,
+    layers: BTreeMap<String, Vec<ThemeLayer>>,
 }
 
 #[derive(Deserialize)]
@@ -53,6 +66,8 @@ struct File {
     layer_blend: f32,
     default_backdrop: String,
     backdrops: BTreeMap<String, Colors>,
+    #[serde(default)]
+    layers: BTreeMap<String, Vec<ThemeLayer>>,
 }
 
 #[derive(Deserialize)]
@@ -100,6 +115,11 @@ impl SceneLook {
             };
             backdrops.insert(name.clone(), backdrop);
         }
+        for (name, layers) in &file.layers {
+            if layers.iter().any(|l| !(0.0..=1.0).contains(&l.depth)) {
+                return Err(format!("layers {name:?}: depth must be between 0 and 1"));
+            }
+        }
         let default_backdrop = *backdrops
             .get(&file.default_backdrop)
             .ok_or_else(|| format!("no backdrop {:?}", file.default_backdrop))?;
@@ -109,12 +129,24 @@ impl SceneLook {
             layer_blend: file.layer_blend,
             default_backdrop,
             backdrops,
+            layers: file.layers,
         })
     }
 
     /// The colors behind a room that uses the terrain preset `preset`.
     pub fn backdrop(&self, preset: &str) -> &Backdrop {
         self.backdrops.get(preset).unwrap_or(&self.default_backdrop)
+    }
+
+    /// The theme layers behind a room of `theme`, back to front; a theme without its own
+    /// list has none.
+    pub fn theme_layers(&self, theme: &str) -> &[ThemeLayer] {
+        self.layers.get(theme).map_or(&[], Vec::as_slice)
+    }
+
+    /// Every theme layer of every theme.
+    pub fn all_layers(&self) -> impl Iterator<Item = &ThemeLayer> {
+        self.layers.values().flatten()
     }
 
     /// A background layer's color: its authored one moved toward the palette, far layers

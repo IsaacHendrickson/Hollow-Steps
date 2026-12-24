@@ -12,6 +12,7 @@ use hollow_steps::terrain_style::TerrainLook;
 use hollow_steps::terrain_tiles::TileLook;
 use macroquad::prelude::*;
 
+use crate::backdrop_draw::Pictures;
 use crate::scene_actors::Cast;
 use crate::sprite_draw::snap;
 use crate::startup::screen_camera;
@@ -51,6 +52,7 @@ impl Presentation {
         };
         let (cast, cast_error) = Cast::load();
         let (sheets, tile_error) = TileSheets::load();
+        let (pictures, picture_error) = Pictures::load();
         let presentation = Self {
             player_body,
             cast,
@@ -63,12 +65,14 @@ impl Presentation {
                 sheets,
                 tiles: TileLook::default(),
                 shapes: TerrainLook::default(),
+                pictures,
             },
             camera: new_camera(game, view),
             camera_room: game.room().id,
         };
         let error = cast_error
             .or(tile_error)
+            .or(picture_error)
             .or(body_error)
             .or(post_error)
             .or(hud_error)
@@ -88,6 +92,11 @@ impl Presentation {
             return Err(error);
         }
         self.ground.sheets = sheets;
+        let (pictures, picture_error) = Pictures::load();
+        if let Some(error) = picture_error {
+            return Err(error);
+        }
+        self.ground.pictures = pictures;
         self.player_body = PlayerBody::load(&root)?;
         Ok(())
     }

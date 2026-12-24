@@ -9,10 +9,11 @@
 //!
 //! What is mirrored: the spawn, terrain, hazards (their side too), breakables, switches,
 //! barriers, crumbling and moving platforms (a path flips too), items, charms, pickup slots, every exit, the gates that name those exits, and the
-//! map cell. What is kept: the piece mark, the terrain look and the background (drawing only, a
-//! known limit). An exit's arrival `spawn` is a point in another room, so only `flip_world`,
+//! map cell, and the background (its theme layers through `mirrored`). What is kept: the piece
+//! mark and the terrain look. An exit's arrival `spawn` is a point in another room, so only `flip_world`,
 //! which knows that room, moves it.
 use crate::editor::{ExitPlacement, RoomLayout};
+use crate::game::VIEW_WIDTH;
 use crate::gates::ExitRef;
 use crate::hazard_look::HazardFacing;
 use crate::room::{RoomEdge, RoomEnemies};
@@ -105,6 +106,10 @@ fn mirror_facing(facing: HazardFacing) -> HazardFacing {
 pub fn mirror_layout(layout: &RoomLayout) -> RoomLayout {
     let axis = Axis::of(layout.bounds);
     let mut room = layout.clone();
+    let (x, y, w, h) = layout.bounds;
+    let bounds = macroquad::math::Rect::new(x, y, w, h);
+    room.background = crate::background::mirrored(&layout.background, bounds, VIEW_WIDTH);
+    room.mirrored = !layout.mirrored;
     room.spawn = axis.point(layout.spawn);
     room.terrain = layout.terrain.iter().map(|rect| axis.rect(*rect)).collect();
     for hazard in &mut room.hazards {

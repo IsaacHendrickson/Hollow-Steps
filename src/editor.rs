@@ -84,6 +84,9 @@ pub struct RoomLayout {
     /// Parallax background layers, back to front; absent in older room files.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub background: Vec<crate::background::BackgroundLayer>,
+    /// Set by the dungeon flip so the theme's background mirrors with the room.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mirrored: bool,
     /// The terrain's look: a preset plus the room's overrides; absent in older room files.
     #[serde(
         default,
@@ -132,6 +135,7 @@ impl RoomLayout {
             crumbles: room.puzzles.crumble_placements(),
             movers: room.puzzles.mover_placements(),
             background: room.background.clone(),
+            mirrored: room.mirrored,
             terrain_style: room.terrain_style.clone(),
             gates: room.gates.clone(),
             map_cell: room.map_cell,
@@ -258,6 +262,7 @@ impl RoomLayout {
         room.hazards = self.hazards.iter().map(Into::into).collect();
         room.puzzles = crate::puzzle::RoomPuzzles::from_layout(self);
         room.background = self.background.clone();
+        room.mirrored = self.mirrored;
         room.terrain_style = self.terrain_style.clone();
         room.spawn = self.spawn.into();
         room.items = self
