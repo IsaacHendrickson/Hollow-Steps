@@ -11,19 +11,30 @@ use hollow_steps::room::Room;
 use hollow_steps::room_charms::CHARM_SIZE;
 use hollow_steps::scene_look::{Backdrop, SceneLook};
 use hollow_steps::terrain_style::{RoomInputs, TerrainLook};
+use hollow_steps::terrain_tiles::TileLook;
 use macroquad::prelude::*;
 
+use crate::backdrop_draw::Pictures;
 use crate::scene_actors::Cast;
+use crate::tile_draw::TileSheets;
 use crate::{body_draw, scene_hazards, scene_locks, scene_puzzles, scene_shop, terrain_draw};
 
-/// Draws the world. `terrain_look` keeps the room's terrain draw list (boundary and solids)
-/// between frames. `camera_view` is the rectangle the camera shows before screen shake, which
+/// The terrain drawing kept between frames: the tile sets, this room's tiles, and the shapes
+/// drawn instead when no tile set loads.
+pub struct Ground {
+    pub sheets: TileSheets,
+    pub tiles: TileLook,
+    pub shapes: TerrainLook,
+    pub pictures: Pictures,
+}
+
+/// Draws the world. `ground` keeps the room's terrain (boundary and solids) between frames. `camera_view` is the rectangle the camera shows before screen shake, which
 /// the background layers use to work out their parallax. `clock` (seconds) times the hazards.
 pub fn draw_scene(
     game: &GameState,
     cast: &Cast,
     player_body: Option<&PlayerBody>,
-    terrain_look: &mut TerrainLook,
+    ground: &mut Ground,
     camera_view: Rect,
     clock: f32,
 ) {
@@ -31,9 +42,30 @@ pub fn draw_scene(
     let bounds = game.world_bounds();
     let player = game.player();
 
-    let backdrop = cast.look.backdrop(&room.terrain_style.preset);
+    let theme = if game.run_config().hub_room == Some(room.id) {
+        "hub"
+    } else {
+        &room.terrain_style.preset
+    };
+    let backdrop = cast.look.backdrop(theme);
     draw_sky(backdrop, camera_view);
-    draw_background(room, &cast.look, backdrop, camera_view);
+    let furthest = vec2(
+        (room.bounds.w - camera_view.w).max(0.0),
+        (room.bounds.h - camera_view.h).max(0.0),
+    );
+    let travel = vec2(
+        (camera_view.x - room.bounds.x).clamp(0.0, furthest.x),
+        (camera_view.y - room.bounds.y).clamp(0.0, furthest.y),
+    );
+    ground.pictures.draw_theme(
+        cast.look.theme_layers(theme),
+        backdrop,
+        camera_view,
+        travel,
+        furthest,
+        room.mirrored,
+    );
+    draw_background(room, &cast.look, backdrop, camera_view, &ground.pictures);
     // The boundary and the solids come from one draw list, rebuilt only when the room, its
     // solids or its look change.
     let inputs = RoomInputs {
@@ -46,13 +78,34 @@ pub fn draw_scene(
     let look = game
         .terrain_styles()
         .resolve_or_default(&room.terrain_style);
-    let terrain = terrain_look.room_shapes(&inputs, &look);
-    if !terrain.boundary {
-        // Without the boundary slabs the floor is the flat strip it always was.
-        draw_flat_floor(room, bounds.floor_y);
-    }
-    terrain_draw::draw_shapes(terrain.shapes, camera_view);
-    if !terrain.boundary {
+    let boundary = if ground.sheets.is_empty() {
+        let terrain = ground.shapes.room_shapes(&inputs, &look);
+        if !terrain.boundary {
+            draw_flat_floor(room, bounds.floor_y);
+        }
+        terrain_draw::draw_shapes(terrain.shapes, camera_view);
+        terrain.boundary
+    } else {
+        let hazards: Vec<Rect> = room.hazards.iter().map(|hazard| hazard.rect).collect();
+        let (tiles, boundary) = ground.tiles.room_tiles(&inputs, &hazards, &look);
+        if !boundary {
+            // Without the boundary slabs the floor is the flat strip it always was.
+            draw_flat_floor(room, bounds.floor_y);
+        }
+        // Screen shake moves the picture past the camera's rectangle, so cull loosely.
+        let seen = Rect::new(
+            camera_view.x - 64.0,
+            camera_view.y - 64.0,
+            camera_view.w + 128.0,
+            camera_view.h + 128.0,
+        );
+        let preset = &room.terrain_style.preset;
+        ground
+            .sheets
+            .draw(tiles, preset, &look, game.terrain_styles(), seen, |p| p);
+        boundary
+    };
+    if !boundary {
         draw_rectangle_lines(
             room.bounds.x,
             room.bounds.y,
@@ -62,6 +115,7 @@ pub fn draw_scene(
             Color::from_rgba(62, 70, 103, 255),
         );
     }
+    draw_lights(game, &cast.look, &ground.pictures);
     scene_hazards::draw_hazards(&room.hazards, camera_view, clock);
     scene_puzzles::draw_puzzles(&room.puzzles, camera_view);
     for exit in &room.exits {
@@ -198,6 +252,25 @@ pub fn draw_scene(
     cast.slash(game);
 }
 
+/// The soft light around what glows in the room, drawn before those things.
+fn draw_lights(game: &GameState, look: &SceneLook, pictures: &Pictures) {
+    if let Some(at) = game.shop_position() {
+        pictures.draw_light(look.light("shop"), at);
+    }
+    for switch in game.room().puzzles.switches() {
+        pictures.draw_light(look.light("switch"), switch.rect.center());
+    }
+    for item in game.items() {
+        pictures.draw_light(look.light("item"), item.position);
+    }
+    for charm in game.room_charms() {
+        pictures.draw_light(look.light("charm"), charm.position);
+    }
+    for coin in game.coins() {
+        pictures.draw_light(look.light("coin"), coin.position);
+    }
+}
+
 /// The floor strip drawn when the room has no boundary: a flat fill under the floor line and
 /// a light line along it.
 fn draw_flat_floor(room: &Room, floor_y: f32) {
@@ -239,9 +312,15 @@ fn draw_sky(backdrop: &Backdrop, camera_view: Rect) {
     }
 }
 
-/// Draws the room's background layers back to front, each moved by its parallax offset and tinted
+/// Draws the room's own background layers back to front, each moved by its parallax offset and tinted
 /// toward the preset's palette.
-fn draw_background(room: &Room, scene_look: &SceneLook, backdrop: &Backdrop, camera_view: Rect) {
+fn draw_background(
+    room: &Room,
+    scene_look: &SceneLook,
+    backdrop: &Backdrop,
+    camera_view: Rect,
+    pictures: &Pictures,
+) {
     for layer in &room.background {
         let offset = background::parallax_offset(
             camera_view.point(),
@@ -265,6 +344,13 @@ fn draw_background(room: &Room, scene_look: &SceneLook, backdrop: &Backdrop, cam
                     vec2(c.0, c.1) + offset,
                     color,
                 ),
+                Shape::Prop { art, x, y, flip } => {
+                    let at = vec2(x, y) + offset;
+                    let (glow_x, glow_y) = art.glow_at(flip);
+                    let light = scene_look.light(art.file());
+                    pictures.draw_light(light, at + vec2(glow_x, glow_y));
+                    pictures.draw_prop(art, at, flip);
+                }
             }
         }
     }

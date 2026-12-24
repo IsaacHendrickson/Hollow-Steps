@@ -219,6 +219,7 @@ fn a_room_with_nothing_in_it_mirrors_to_itself_apart_from_its_spawn() {
     let mut expected = room.clone();
     expected.spawn = (800.0, 406.0);
     expected.map_cell = Some((-3, -2));
+    expected.mirrored = true;
     assert_eq!(mirror_layout(&room), expected);
 }
 

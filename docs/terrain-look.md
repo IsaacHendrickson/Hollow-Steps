@@ -5,6 +5,20 @@ the same rectangles `src/terrain.rs` collides with, the boundary is visual only,
 `src/terrain_style.rs` only decides how they look. It is pure (no window, no art files);
 `src/terrain_draw.rs` draws what it returns.
 
+## Tiles
+
+The game and the editor canvas draw terrain from `assets/tiles/<preset>.ron` (16x16 art tiles,
+written by `python3 tools/draw_tiles.py`). `src/terrain_tiles.rs` lays fills over each solid and
+top, underside, side and corner pieces along its open edges, all clipped to the solid, chosen by
+the solid's seed. A preset with no set of its own uses `stone`'s. A room's Fill, Edge, Highlight
+and Accent overrides recolor the set's matching letters. The shape list described below is only
+drawn when the tile sets cannot be loaded.
+
+Plants (where the look has moss) and hanging rock are 3 art pixel strips from the same sets,
+placed just off the open tops and undersides, away from exits and other solids. Soft lights
+around lanterns, lit landmarks, the shop, switches and pickups are the `lights` of
+`data/scene_look.ron`; `enabled: false` there switches them off.
+
 ### What a solid gets
 
 - **Fill**: the palette's `fill` over the whole rectangle, a lighter band (30% of the height,

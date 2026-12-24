@@ -130,6 +130,8 @@ pub struct Room {
     pub terrain_style: crate::terrain_styles::RoomStyle,
     /// Parallax background layers, drawn first (back to front) behind everything else.
     pub background: Vec<crate::background::BackgroundLayer>,
+    /// The room was flipped by the dungeon: its theme background is drawn mirrored.
+    pub mirrored: bool,
     pub exits: Vec<Exit>,
     /// Marks of what crossing needs (`crate::gates`). Carried so a layout rebuilt from the room
     /// keeps them; the game never reads them.
@@ -393,6 +395,7 @@ pub(crate) fn default_rooms() -> [Room; 3] {
             puzzles: Default::default(),
             terrain_style: Default::default(),
             background: Vec::new(),
+            mirrored: false,
             gates: Vec::new(),
             map_cell: None,
             piece: None,
@@ -437,6 +440,7 @@ pub(crate) fn default_rooms() -> [Room; 3] {
             puzzles: Default::default(),
             terrain_style: Default::default(),
             background: Vec::new(),
+            mirrored: false,
             gates: Vec::new(),
             map_cell: None,
             piece: None,
@@ -475,6 +479,7 @@ pub(crate) fn default_rooms() -> [Room; 3] {
             puzzles: Default::default(),
             terrain_style: Default::default(),
             background: Vec::new(),
+            mirrored: false,
             gates: Vec::new(),
             map_cell: None,
             piece: None,

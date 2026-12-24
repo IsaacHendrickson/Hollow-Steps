@@ -30,6 +30,19 @@ reason is shown like a failed reload and the picture goes out unprocessed.
 The glow takes 24 samples (8 directions on 3 rings) around each pixel, so a large radius
 with a high strength shows faint copies of thin bright shapes. Keep the radius small.
 
+### Theme layers
+
+Behind every room, under its own layers: the tileable pictures `data/scene_look.ron` lists for
+the room's terrain preset (the hub uses `hub`), from `assets/backdrops/`, 480x270 art pixels,
+white to grey so the theme's `far` and `near` colors tint them. A layer repeats sideways and
+slides `depth` as far as the camera; `tile_up` also repeats it upward, others sit on the bottom
+of the view and slide down as the camera climbs.
+
+Landmarks are `Prop` shapes in a room's own layers, drawn from `assets/props/` centered on
+their point: `Prop(art: Gong, x: 720.0, y: 130.0)`. Both folders are written by
+`python3 tools/draw_backdrops.py`. A flipped dungeon mirrors the theme layers and the room's
+layers. The editor canvas shows neither.
+
 ### Parallax background layers
 
 `src/background.rs` is pure: the layer types, validation, and `parallax_offset`. The front end

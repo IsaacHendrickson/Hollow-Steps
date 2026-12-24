@@ -4,6 +4,7 @@
 
 use crate::editor_panel::{BossPropertyUi, LookUi, PropertyUi};
 use crate::player_panel::Status;
+use crate::tile_draw::TileSheets;
 use crate::{body_draw, editor_panel, editor_visuals, terrain_canvas, terrain_draw};
 use hollow_steps::editor::Selection;
 use hollow_steps::editor_guard::{perform, save_all, GuardStep, GuardedAction, UnsavedGuard};
@@ -219,12 +220,31 @@ pub(crate) fn draw_editor(
     );
     // The room as the game draws it: the same draw list, through the canvas zoom and pan, kept
     // until the look or the terrain changes. The outline and grid go over it.
-    let look_shapes = state
+    let sheets = state
         .look
-        .preview
-        .shapes(layout_room, &layout, &editor.styles);
-    terrain_draw::draw_shapes_mapped(look_shapes.shapes, seen, canvas.scale, |p| canvas.screen(p));
-    let styled = !look_shapes.shapes.is_empty();
+        .sheets
+        .get_or_insert_with(|| TileSheets::load().0);
+    let styled = if sheets.is_empty() {
+        let look_shapes = state
+            .look
+            .preview
+            .shapes(layout_room, &layout, &editor.styles);
+        terrain_draw::draw_shapes_mapped(look_shapes.shapes, seen, canvas.scale, |p| {
+            canvas.screen(p)
+        });
+        !look_shapes.shapes.is_empty()
+    } else {
+        let tiles = state
+            .look
+            .preview
+            .tiles(layout_room, &layout, &editor.styles);
+        let look = editor.styles.resolve_or_default(&layout.terrain_style);
+        let preset = &layout.terrain_style.preset;
+        sheets.draw(tiles, preset, &look, &editor.styles, seen, |p| {
+            canvas.screen(p)
+        });
+        !tiles.is_empty()
+    };
     draw_rectangle_lines(area.x, area.y, area.w, area.h, 2.0, LIGHTGRAY);
     // Grid lines start at the room's corner so they line up with its edges, and snapping
     // uses the same origin.

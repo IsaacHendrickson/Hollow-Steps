@@ -9,11 +9,14 @@ use hollow_steps::player::PlayerInput;
 use hollow_steps::player_body::PlayerBody;
 use hollow_steps::room::RoomId;
 use hollow_steps::terrain_style::TerrainLook;
+use hollow_steps::terrain_tiles::TileLook;
 use macroquad::prelude::*;
 
+use crate::backdrop_draw::Pictures;
 use crate::scene_actors::Cast;
 use crate::sprite_draw::snap;
 use crate::startup::screen_camera;
+use crate::tile_draw::TileSheets;
 use crate::{effects, hud, hud_map, hud_run, hud_shop, postfx_pass, scene, title_screen};
 
 pub struct Presentation {
@@ -27,8 +30,8 @@ pub struct Presentation {
     /// The world is drawn at the virtual resolution into this target.
     screen: RenderTarget,
     view: Vec2,
-    /// The solids' draw list, rebuilt only when the room, its solids or its palette change.
-    terrain_look: TerrainLook,
+    /// The terrain's tiles, rebuilt only when the room, its solids or its palette change.
+    ground: scene::Ground,
     camera: Camera,
     camera_room: RoomId,
 }
@@ -48,6 +51,8 @@ impl Presentation {
             Err(error) => (None, Some(error)),
         };
         let (cast, cast_error) = Cast::load();
+        let (sheets, tile_error) = TileSheets::load();
+        let (pictures, picture_error) = Pictures::load();
         let presentation = Self {
             player_body,
             cast,
@@ -56,11 +61,18 @@ impl Presentation {
             post_pass,
             screen,
             view,
-            terrain_look: TerrainLook::default(),
+            ground: scene::Ground {
+                sheets,
+                tiles: TileLook::default(),
+                shapes: TerrainLook::default(),
+                pictures,
+            },
             camera: new_camera(game, view),
             camera_room: game.room().id,
         };
         let error = cast_error
+            .or(tile_error)
+            .or(picture_error)
             .or(body_error)
             .or(post_error)
             .or(hud_error)
@@ -75,6 +87,16 @@ impl Presentation {
         self.hud.reload(&root, self.effects.particle_config())?;
         self.post_pass.reload(&root)?;
         self.cast.reload()?;
+        let (sheets, tile_error) = TileSheets::load();
+        if let Some(error) = tile_error {
+            return Err(error);
+        }
+        self.ground.sheets = sheets;
+        let (pictures, picture_error) = Pictures::load();
+        if let Some(error) = picture_error {
+            return Err(error);
+        }
+        self.ground.pictures = pictures;
         self.player_body = PlayerBody::load(&root)?;
         Ok(())
     }
@@ -154,7 +176,7 @@ impl Presentation {
             game,
             &self.cast,
             self.player_body.as_ref(),
-            &mut self.terrain_look,
+            &mut self.ground,
             self.camera.view_rect(view),
             clock,
         );

@@ -17,5 +17,50 @@
         "stone": (top: "252a33", middle: "5d6878", bottom: "3b4452", far: "495363", near: "2c333f"),
         "mossy": (top: "162e27", middle: "3f6b55", bottom: "27483b", far: "315643", near: "1c3a2e"),
         "ruins": (top: "2e2530", middle: "7a6470", bottom: "51414d", far: "64505d", near: "392d38"),
+        // The hub, whatever its terrain preset.
+        "hub": (top: "2a2440", middle: "6a5a7c", bottom: "483e5c", far: "56496c", near: "342c4a"),
     },
+    // Per theme: tileable layers from assets/backdrops/ (tools/draw_backdrops.py), back to
+    // front. The first of a list takes the far color, the rest the near color by depth.
+    layers: {
+        "cave": [
+            (image: "cave_far", depth: 0.15, tile_up: true),
+            (image: "cave_near", depth: 0.4),
+        ],
+        "stone": [
+            (image: "stone_far", depth: 0.15, tile_up: true),
+            (image: "stone_near", depth: 0.4),
+        ],
+        "mossy": [
+            (image: "mossy_far", depth: 0.15, tile_up: true),
+            (image: "mossy_near", depth: 0.4),
+        ],
+        "ruins": [
+            (image: "ruins_far", depth: 0.15, tile_up: true),
+            (image: "ruins_near", depth: 0.4),
+        ],
+        "hub": [
+            (image: "hub_far", depth: 0.15, tile_up: true),
+            (image: "hub_near", depth: 0.4),
+        ],
+    },
+    // Soft light around glowing things. enabled: false switches every light off. radius is in
+    // world pixels, strength the opacity in the middle (0 to 1). A source left out has none.
+    lights: (
+        enabled: true,
+        sources: {
+            "lantern": (color: "ffc070", radius: 96.0, strength: 0.34),
+            "moon": (color: "cfe4dc", radius: 76.0, strength: 0.2),
+            "moon_window": (color: "cfe4dc", radius: 96.0, strength: 0.2),
+            "shrine_window": (color: "a8e8c8", radius: 110.0, strength: 0.22),
+            "tall_window": (color: "cfe4dc", radius: 100.0, strength: 0.2),
+            "hearth": (color: "ff9a40", radius: 140.0, strength: 0.3),
+            "ember_sun": (color: "e08040", radius: 130.0, strength: 0.18),
+            "shop": (color: "ffe9b0", radius: 76.0, strength: 0.3),
+            "switch": (color: "ffe9b0", radius: 44.0, strength: 0.25),
+            "item": (color: "ffd45c", radius: 30.0, strength: 0.28),
+            "coin": (color: "ffd45c", radius: 22.0, strength: 0.25),
+            "charm": (color: "b48cff", radius: 34.0, strength: 0.3),
+        },
+    ),
 )

@@ -2,6 +2,7 @@
 //! trip and the game's room loader.
 mod support;
 
+use macroquad::math::{vec2, Rect};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -172,4 +173,51 @@ fn the_game_loads_a_rooms_layers_and_a_reload_picks_up_a_change() {
     assets.write_first_room(&changed);
     game.reload_rooms().unwrap();
     assert_eq!(game.room().background.len(), 1);
+}
+
+#[test]
+fn a_mirrored_layer_shows_each_thing_opposite_and_mirrors_back() {
+    use hollow_steps::background::{mirrored, parallax_offset, Prop};
+    let bounds = Rect::new(0.0, 0.0, 1920.0, 540.0);
+    let layers = vec![BackgroundLayer {
+        depth: 0.5,
+        color: (0, 0, 0, 255),
+        shapes: vec![Shape::Prop {
+            art: Prop::Gong,
+            x: 300.0,
+            y: 100.0,
+            flip: false,
+        }],
+    }];
+    let flipped = mirrored(&layers, bounds, 960.0);
+    assert_eq!(mirrored(&flipped, bounds, 960.0), layers);
+    let on_screen = |layers: &[BackgroundLayer], camera: f32| {
+        let offset = parallax_offset(vec2(camera, 0.0), bounds, vec2(960.0, 540.0), 0.5);
+        match layers[0].shapes[0] {
+            Shape::Prop { x, .. } => x + offset.x - camera,
+            _ => unreachable!(),
+        }
+    };
+    // The mirrored camera stands as far from the right end as the other from the left.
+    for camera in [0.0, 200.0, 960.0] {
+        assert_eq!(
+            on_screen(&flipped, 960.0 - camera),
+            960.0 - on_screen(&layers, camera),
+            "camera {camera}"
+        );
+    }
+}
+
+#[test]
+fn a_theme_layer_starts_off_the_left_edge_and_slides_the_other_way_when_mirrored() {
+    use hollow_steps::background::tile_start;
+    for (travel, depth, plain, mirrored) in [
+        (0.0, 0.5, -960.0, -480.0),
+        (200.0, 0.5, -100.0, -580.0),
+        (960.0, 0.5, -480.0, -960.0),
+        (500.0, 0.0, -960.0, -960.0),
+    ] {
+        assert_eq!(tile_start(travel, 960.0, depth, 960.0, false), plain);
+        assert_eq!(tile_start(travel, 960.0, depth, 960.0, true), mirrored);
+    }
 }

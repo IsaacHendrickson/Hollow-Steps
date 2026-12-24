@@ -266,3 +266,6 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Gates at max buffs: every gate of the shipped pieces checked by the sweep at maximum move speed; `tests/shipped_content/gates_at_max_buffs.rs`
 - `generator.loops` adds two-way links between far rooms, never past a lock or gate; 0 leaves plans as before; `tests/dungeon_loops.rs`
 - A generated run's loop is walked both ways and drawn two-way on the map and preview; `generate_tests/loop_tests.rs`
+- Terrain tile set per preset, clipped to solids, same every load, recolored by room overrides, shown on the editor canvas; `src/terrain_tiles.rs`; `src/terrain_tiles/tests.rs`
+- Tileable theme layers per terrain preset and the hub, landmark sprites in room layers, both mirrored in flipped rooms; `src/backdrop_draw.rs`, `src/background.rs`; `tests/background.rs`
+- Plant and hanging-rock strips off terrain, soft lights with an off switch in `scene_look.ron`; `src/terrain_tiles.rs`, `src/scene_look.rs`; their tests

@@ -48,14 +48,14 @@ fn palette(fill: (f32, f32, f32)) -> TerrainStyle {
 }
 
 #[test]
-fn the_default_palette_is_the_part_one_look() {
-    // These numbers are the look shipped with the first version of the terrain style. Changing
+fn the_default_palette_is_the_stone_look() {
+    // The `stone` colors of docs/art-direction.md, which its tile set is drawn in. Changing
     // one changes every room without a palette, so it should be a deliberate act.
     let default = TerrainStyle::default();
-    assert_eq!(default.fill, (0.133, 0.145, 0.227));
-    assert_eq!(default.edge, (0.051, 0.055, 0.102));
-    assert_eq!(default.highlight, (0.435, 0.478, 0.643));
-    assert_eq!(default.accent, (0.286, 0.545, 0.443));
+    assert_eq!(default.fill, (0.039, 0.043, 0.059));
+    assert_eq!(default.edge, (0.137, 0.165, 0.224));
+    assert_eq!(default.highlight, (0.725, 0.796, 0.878));
+    assert_eq!(default.accent, (0.365, 0.459, 0.565));
     assert_eq!(default.seed_offset, 0);
     assert!(default.moss);
     assert_eq!(

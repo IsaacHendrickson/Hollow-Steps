@@ -36,6 +36,43 @@ impl Backdrop {
     }
 }
 
+/// One tileable theme layer from `assets/backdrops/`, tinted with the far or near color.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ThemeLayer {
+    pub image: String,
+    /// As a room layer's: 0 stays on the screen, 1 moves with the world.
+    pub depth: f32,
+    /// Also repeat upward, for layers that join themselves top to bottom.
+    #[serde(default)]
+    pub tile_up: bool,
+}
+
+/// A soft round light around something that glows.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Light {
+    pub color: Rgb,
+    /// World pixels.
+    pub radius: f32,
+    /// Opacity in the middle, 0 to 1.
+    pub strength: f32,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Lights {
+    enabled: bool,
+    sources: BTreeMap<String, Source>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Source {
+    color: String,
+    radius: f32,
+    strength: f32,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct SceneLook {
     pub warning_overlay: f32,
@@ -43,6 +80,8 @@ pub struct SceneLook {
     pub layer_blend: f32,
     default_backdrop: Backdrop,
     backdrops: BTreeMap<String, Backdrop>,
+    layers: BTreeMap<String, Vec<ThemeLayer>>,
+    lights: BTreeMap<String, Light>,
 }
 
 #[derive(Deserialize)]
@@ -53,6 +92,10 @@ struct File {
     layer_blend: f32,
     default_backdrop: String,
     backdrops: BTreeMap<String, Colors>,
+    #[serde(default)]
+    layers: BTreeMap<String, Vec<ThemeLayer>>,
+    #[serde(default)]
+    lights: Lights,
 }
 
 #[derive(Deserialize)]
@@ -100,6 +143,32 @@ impl SceneLook {
             };
             backdrops.insert(name.clone(), backdrop);
         }
+        for (name, layers) in &file.layers {
+            if layers.iter().any(|l| !(0.0..=1.0).contains(&l.depth)) {
+                return Err(format!("layers {name:?}: depth must be between 0 and 1"));
+            }
+        }
+        let mut lights = BTreeMap::new();
+        for (name, source) in &file.lights.sources {
+            let color = parse_rgb(&source.color)
+                .ok_or_else(|| format!("light {name:?}: bad color {:?}", source.color))?;
+            if !(0.0..=512.0).contains(&source.radius) || !(0.0..=1.0).contains(&source.strength) {
+                return Err(format!(
+                    "light {name:?}: radius must be 0 to 512 and strength 0 to 1"
+                ));
+            }
+            if file.lights.enabled {
+                let (radius, strength) = (source.radius, source.strength);
+                lights.insert(
+                    name.clone(),
+                    Light {
+                        color,
+                        radius,
+                        strength,
+                    },
+                );
+            }
+        }
         let default_backdrop = *backdrops
             .get(&file.default_backdrop)
             .ok_or_else(|| format!("no backdrop {:?}", file.default_backdrop))?;
@@ -109,12 +178,30 @@ impl SceneLook {
             layer_blend: file.layer_blend,
             default_backdrop,
             backdrops,
+            layers: file.layers,
+            lights,
         })
     }
 
     /// The colors behind a room that uses the terrain preset `preset`.
     pub fn backdrop(&self, preset: &str) -> &Backdrop {
         self.backdrops.get(preset).unwrap_or(&self.default_backdrop)
+    }
+
+    /// The light around `source`, or none when it has none or lights are switched off.
+    pub fn light(&self, source: &str) -> Option<&Light> {
+        self.lights.get(source)
+    }
+
+    /// The theme layers behind a room of `theme`, back to front; a theme without its own
+    /// list has none.
+    pub fn theme_layers(&self, theme: &str) -> &[ThemeLayer] {
+        self.layers.get(theme).map_or(&[], Vec::as_slice)
+    }
+
+    /// Every theme layer of every theme.
+    pub fn all_layers(&self) -> impl Iterator<Item = &ThemeLayer> {
+        self.layers.values().flatten()
     }
 
     /// A background layer's color: its authored one moved toward the palette, far layers
