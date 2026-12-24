@@ -86,7 +86,8 @@ pub fn draw_scene(
         terrain_draw::draw_shapes(terrain.shapes, camera_view);
         terrain.boundary
     } else {
-        let (tiles, boundary) = ground.tiles.room_tiles(&inputs, &look);
+        let hazards: Vec<Rect> = room.hazards.iter().map(|hazard| hazard.rect).collect();
+        let (tiles, boundary) = ground.tiles.room_tiles(&inputs, &hazards, &look);
         if !boundary {
             // Without the boundary slabs the floor is the flat strip it always was.
             draw_flat_floor(room, bounds.floor_y);
@@ -114,6 +115,7 @@ pub fn draw_scene(
             Color::from_rgba(62, 70, 103, 255),
         );
     }
+    draw_lights(game, &cast.look, &ground.pictures);
     scene_hazards::draw_hazards(&room.hazards, camera_view, clock);
     scene_puzzles::draw_puzzles(&room.puzzles, camera_view);
     for exit in &room.exits {
@@ -250,6 +252,25 @@ pub fn draw_scene(
     cast.slash(game);
 }
 
+/// The soft light around what glows in the room, drawn before those things.
+fn draw_lights(game: &GameState, look: &SceneLook, pictures: &Pictures) {
+    if let Some(at) = game.shop_position() {
+        pictures.draw_light(look.light("shop"), at);
+    }
+    for switch in game.room().puzzles.switches() {
+        pictures.draw_light(look.light("switch"), switch.rect.center());
+    }
+    for item in game.items() {
+        pictures.draw_light(look.light("item"), item.position);
+    }
+    for charm in game.room_charms() {
+        pictures.draw_light(look.light("charm"), charm.position);
+    }
+    for coin in game.coins() {
+        pictures.draw_light(look.light("coin"), coin.position);
+    }
+}
+
 /// The floor strip drawn when the room has no boundary: a flat fill under the floor line and
 /// a light line along it.
 fn draw_flat_floor(room: &Room, floor_y: f32) {
@@ -324,7 +345,11 @@ fn draw_background(
                     color,
                 ),
                 Shape::Prop { art, x, y, flip } => {
-                    pictures.draw_prop(art, vec2(x, y) + offset, flip)
+                    let at = vec2(x, y) + offset;
+                    let (glow_x, glow_y) = art.glow_at(flip);
+                    let light = scene_look.light(art.file());
+                    pictures.draw_light(light, at + vec2(glow_x, glow_y));
+                    pictures.draw_prop(art, at, flip);
                 }
             }
         }

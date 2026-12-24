@@ -14,6 +14,11 @@ the solid's seed. A preset with no set of its own uses `stone`'s. A room's Fill,
 and Accent overrides recolor the set's matching letters. The shape list described below is only
 drawn when the tile sets cannot be loaded.
 
+Plants (where the look has moss) and hanging rock are 3 art pixel strips from the same sets,
+placed just off the open tops and undersides, away from exits and other solids. Soft lights
+around lanterns, lit landmarks, the shop, switches and pickups are the `lights` of
+`data/scene_look.ron`; `enabled: false` there switches them off.
+
 ### What a solid gets
 
 - **Fill**: the palette's `fill` over the whole rectangle, a lighter band (30% of the height,

@@ -24,6 +24,29 @@ fn inside(piece: Rect, solid: Rect) -> bool {
         && piece.bottom() <= solid.bottom() + 0.01
 }
 
+fn is_decor(quad: &TileQuad) -> bool {
+    quad.tile.starts_with("plant") || quad.tile.starts_with("hang")
+}
+
+#[test]
+fn plants_and_hanging_rock_stay_thin_and_out_of_other_solids() {
+    let solids = [
+        Rect::new(0.0, 200.0, 640.0, 40.0),
+        Rect::new(200.0, 160.0, 100.0, 40.0),
+    ];
+    let (quads, _) = build(&inputs(&solids), &bare());
+    let decor: Vec<_> = quads.iter().filter(|q| is_decor(q)).collect();
+    assert!(!decor.is_empty());
+    for quad in decor {
+        assert!(quad.to.h <= 6.0, "{quad:?}");
+        assert!(!solids.iter().any(|s| covers(s, &quad.to)), "{quad:?}");
+    }
+    let mut look = bare();
+    look.palette.moss = false;
+    let (quads, _) = build(&inputs(&solids), &look);
+    assert!(!quads.iter().any(|q| q.tile.starts_with("plant")));
+}
+
 #[test]
 fn every_piece_is_clipped_to_its_solid_and_reads_inside_its_tile() {
     for solid in [
@@ -34,7 +57,7 @@ fn every_piece_is_clipped_to_its_solid_and_reads_inside_its_tile() {
         let solids = [solid];
         let (quads, boundary) = build(&inputs(&solids), &bare());
         assert!(!boundary && !quads.is_empty());
-        for quad in quads {
+        for quad in quads.into_iter().filter(|q| !is_decor(q)) {
             assert!(inside(quad.to, solid), "{quad:?} leaves {solid:?}");
             assert!(quad.from.0 >= 0.0 && quad.from.1 >= 0.0, "{quad:?}");
             assert!(quad.from.0 + quad.to.w / ART_PIXEL <= TILE_ART + 0.01);
@@ -103,4 +126,16 @@ fn only_the_colors_a_room_changes_are_recolored() {
     assert_eq!(out.palette[&'f'], "ff0000");
     assert_eq!(out.palette[&'e'], set.palette[&'e']);
     assert_eq!(out.palette[&'a'], set.palette[&'a']);
+}
+
+#[test]
+fn plants_keep_a_tile_away_from_hazards() {
+    let solids = [Rect::new(0.0, 200.0, 640.0, 40.0)];
+    let mut tiles = TileLook::default();
+    let has_decor = |quads: &[TileQuad]| quads.iter().any(is_decor);
+    let (open, _) = tiles.room_tiles(&inputs(&solids), &[], &bare());
+    assert!(has_decor(open));
+    let spikes = [Rect::new(0.0, 190.0, 640.0, 60.0)];
+    let (covered, _) = tiles.room_tiles(&inputs(&solids), &spikes, &bare());
+    assert!(!has_decor(covered));
 }

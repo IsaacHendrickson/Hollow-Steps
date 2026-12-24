@@ -21,8 +21,21 @@ const FILLS: [&str; 4] = ["fill0", "fill1", "fill2", "fill3"];
 const TOPS: [&str; 3] = ["top0", "top1", "top2"];
 const UNDERS: [&str; 2] = ["under0", "under1"];
 
+const PLANTS: [&str; 3] = ["plant0", "plant1", "plant2"];
+const HANGS: [&str; 2] = ["hang0", "hang1"];
+/// How far plants and hanging rock stand off a surface, in art pixels.
+const DECOR_ART: f32 = 3.0;
+/// The share of 32 px stretches that grow a plant, and that hang rock.
+const PLANT_CHANCE: f32 = 0.4;
+const HANG_CHANCE: f32 = 0.3;
+
 /// Every tile a set must hold.
-pub const REQUIRED: [&str; 15] = [
+pub const REQUIRED: [&str; 20] = [
+    "plant0",
+    "plant1",
+    "plant2",
+    "hang0",
+    "hang1",
     "fill0",
     "fill1",
     "fill2",
@@ -157,6 +170,59 @@ fn corner(rect: Rect, tile: &'static str, right: bool, bottom: bool) -> TileQuad
     }
 }
 
+/// Whether the two share more than an edge.
+fn covers(a: &Rect, b: &Rect) -> bool {
+    a.x < b.right() && b.x < a.right() && a.y < b.bottom() && b.y < a.bottom()
+}
+
+/// Drops the plants and hanging rock within a tile of a hazard, so neither reads as part of it.
+fn clear_of_hazards(quads: &mut Vec<TileQuad>, hazards: &[Rect]) {
+    quads.retain(|quad| {
+        let decor = quad.tile.starts_with("plant") || quad.tile.starts_with("hang");
+        !decor
+            || !hazards.iter().any(|h| {
+                let near = Rect::new(
+                    h.x - TILE_WORLD,
+                    h.y - TILE_WORLD,
+                    h.w + 2.0 * TILE_WORLD,
+                    h.h + 2.0 * TILE_WORLD,
+                );
+                covers(&near, &quad.to)
+            })
+    });
+}
+
+/// Plants on the open tops (where the look has moss) and rock under the open undersides. They
+/// stand just outside the solid, only to look at: nothing is added where another solid or an
+/// exit is in the way.
+#[allow(clippy::too_many_arguments)]
+fn decorate(
+    out: &mut Vec<TileQuad>,
+    set: &[&'static str],
+    seed: u64,
+    salt: u64,
+    chance: f32,
+    (start, end): (f32, f32),
+    y: f32,
+    from_y: f32,
+    keep_clear: &[Rect],
+) {
+    let mut x = start;
+    let mut column = 0;
+    while x < end - 0.01 {
+        let to = Rect::new(x, y, TILE_WORLD.min(end - x), DECOR_ART * ART_PIXEL);
+        if roll(seed, column, 1, salt) < chance && !keep_clear.iter().any(|r| covers(r, &to)) {
+            out.push(TileQuad {
+                tile: pick(set, roll(seed, column, 2, salt)),
+                from: (0.0, from_y),
+                to,
+            });
+        }
+        x += TILE_WORLD;
+        column += 1;
+    }
+}
+
 /// The tiles of a whole room, back to front (all fills before all edges), and whether they
 /// include the boundary slabs.
 pub fn build(inputs: &RoomInputs, look: &Look) -> (Vec<TileQuad>, bool) {
@@ -164,6 +230,13 @@ pub fn build(inputs: &RoomInputs, look: &Look) -> (Vec<TileQuad>, bool) {
     let cover: Vec<Rect> = ground.into_iter().collect();
     let mut back = Vec::new();
     let mut edges = Vec::new();
+    let mut decor = Vec::new();
+    let mut keep_clear: Vec<Rect> = inputs
+        .exits
+        .iter()
+        .map(|exit| exit.zone(inputs.bounds))
+        .collect();
+    keep_clear.extend_from_slice(&solids);
     for (index, rect) in solids.iter().copied().enumerate() {
         let sound = [rect.x, rect.y, rect.w, rect.h]
             .iter()
@@ -206,6 +279,39 @@ pub fn build(inputs: &RoomInputs, look: &Look) -> (Vec<TileQuad>, bool) {
             let ends = (span.start, span.end);
             row_of(&mut edges, &TOPS, seed, 2, ends, rect.y, band, false);
         }
+        if look.palette.moss {
+            for span in &open.top {
+                let ends = (span.start, span.end);
+                let y = rect.y - DECOR_ART * ART_PIXEL;
+                let from = TILE_ART - DECOR_ART;
+                decorate(
+                    &mut decor,
+                    &PLANTS,
+                    seed,
+                    4,
+                    PLANT_CHANCE,
+                    ends,
+                    y,
+                    from,
+                    &keep_clear,
+                );
+            }
+        }
+        for span in &open.bottom {
+            let ends = (span.start, span.end);
+            let y = rect.bottom();
+            decorate(
+                &mut decor,
+                &HANGS,
+                seed,
+                5,
+                HANG_CHANCE,
+                ends,
+                y,
+                0.0,
+                &keep_clear,
+            );
+        }
         // A corner is drawn only where both edges are open right up to it.
         let near = |a: f32, b: f32| (a - b).abs() < 0.01;
         let top_left = open.top.iter().any(|s| near(s.start, rect.x))
@@ -228,6 +334,7 @@ pub fn build(inputs: &RoomInputs, look: &Look) -> (Vec<TileQuad>, bool) {
         }
     }
     back.append(&mut edges);
+    back.append(&mut decor);
     (back, ground.is_none())
 }
 
@@ -283,6 +390,7 @@ struct Key {
     floor_y: f32,
     exits: Vec<Exit>,
     solids: Vec<Rect>,
+    hazards: Vec<Rect>,
     look: Look,
 }
 
@@ -295,24 +403,33 @@ pub struct TileLook {
 }
 
 impl TileLook {
-    /// The room's tiles and whether they include the boundary slabs.
-    pub fn room_tiles(&mut self, inputs: &RoomInputs, look: &Look) -> (&[TileQuad], bool) {
+    /// The room's tiles and whether they include the boundary slabs. Plants and hanging rock
+    /// stay a tile clear of `hazards`.
+    pub fn room_tiles(
+        &mut self,
+        inputs: &RoomInputs,
+        hazards: &[Rect],
+        look: &Look,
+    ) -> (&[TileQuad], bool) {
         let unchanged = self.key.as_ref().is_some_and(|k| {
             k.room == inputs.room
                 && k.bounds == inputs.bounds
                 && k.floor_y == inputs.floor_y
                 && k.exits == inputs.exits
                 && k.solids == inputs.solids
+                && k.hazards == hazards
                 && k.look == *look
         });
         if !unchanged {
             (self.quads, self.boundary) = build(inputs, look);
+            clear_of_hazards(&mut self.quads, hazards);
             self.key = Some(Key {
                 room: inputs.room,
                 bounds: inputs.bounds,
                 floor_y: inputs.floor_y,
                 exits: inputs.exits.to_vec(),
                 solids: inputs.solids.to_vec(),
+                hazards: hazards.to_vec(),
                 look: *look,
             });
         }

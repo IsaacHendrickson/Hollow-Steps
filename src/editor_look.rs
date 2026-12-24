@@ -232,7 +232,15 @@ impl LookPreview {
             exits: &exits,
             solids: &solids,
         };
-        self.tiles.room_tiles(&inputs, &look).0
+        let hazards: Vec<Rect> = layout
+            .hazards
+            .iter()
+            .map(|placement| {
+                let (x, y, w, h) = placement.rect;
+                Rect::new(x, y, w, h)
+            })
+            .collect();
+        self.tiles.room_tiles(&inputs, &hazards, &look).0
     }
 
     /// How many times the list has been built (for tests).

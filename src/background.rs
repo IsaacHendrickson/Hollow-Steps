@@ -74,6 +74,18 @@ impl Prop {
         Self::EmberSun,
     ];
 
+    /// Where the glowing part sits from the sprite's center, in world pixels.
+    pub fn glow_at(self, flip: bool) -> (f32, f32) {
+        let (x, y) = match self {
+            Self::Lantern => (0.0, 160.0),
+            Self::MoonWindow => (10.0, -12.0),
+            Self::TallWindow => (0.0, -272.0),
+            Self::Hearth => (0.0, 80.0),
+            _ => (0.0, 0.0),
+        };
+        (if flip { -x } else { x }, y)
+    }
+
     /// The picture's name in `assets/props/`.
     pub fn file(self) -> &'static str {
         match self {

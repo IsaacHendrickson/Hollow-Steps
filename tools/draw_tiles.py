@@ -119,10 +119,40 @@ def corner(preset, bottom, right):
     return g
 
 
+def plant(preset, variant):
+    """Thin stems with round tips on the bottom 3 rows: never solid, never pointed."""
+    rng = random.Random(f"{preset}-plant-{variant}")
+    g = blank()
+    x = 1 + rng.randrange(3)
+    while x < N - 1:
+        height = rng.choice((2, 2, 3))
+        for y in range(N - height + 1, N):
+            g[y][x] = "a"
+        g[N - height][x + rng.choice((0, 0, 1))] = "t"
+        x += rng.randrange(3, 6)
+    return g
+
+
+def hang(preset, variant):
+    """Blunt crumbs of rock under an underside, on the top 3 rows."""
+    rng = random.Random(f"{preset}-hang-{variant}")
+    g = blank()
+    x = rng.randrange(4)
+    while x < N - 3:
+        width, depth = rng.choice((2, 3)), rng.choice((1, 2, 3))
+        for y in range(depth):
+            for i in range(width if y < 2 else width - 1):
+                g[y][x + i] = "e" if y == depth - 1 else "f"
+        x += width + rng.randrange(2, 6)
+    return g
+
+
 def tiles(preset):
     out = {f"fill{i}": fill(preset, i) for i in range(4)}
     out |= {f"top{i}": top(preset, i) for i in range(3)}
     out |= {f"under{i}": under(preset, i) for i in range(2)}
+    out |= {f"plant{i}": plant(preset, i) for i in range(3)}
+    out |= {f"hang{i}": hang(preset, i) for i in range(2)}
     out |= {"left": side(preset, False), "right": side(preset, True)}
     out |= {
         "top_left": corner(preset, False, False),

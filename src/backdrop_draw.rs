@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use hollow_steps::assets;
 use hollow_steps::background::{self, Prop};
-use hollow_steps::scene_look::{Backdrop, ThemeLayer};
+use hollow_steps::scene_look::{Backdrop, Light, ThemeLayer};
 use hollow_steps::sprite::ART_PIXEL;
 use macroquad::prelude::*;
 
@@ -13,6 +13,28 @@ use macroquad::prelude::*;
 #[derive(Default)]
 pub struct Pictures {
     textures: HashMap<String, Texture2D>,
+    /// A white disc that fades out in a few steps, tinted to make each light.
+    halo: Option<Texture2D>,
+}
+
+/// Pixels across the halo picture, and how many steps its fade has.
+const HALO: u16 = 64;
+const HALO_STEPS: f32 = 12.0;
+
+fn halo() -> Texture2D {
+    let mut image = Image::gen_image_color(HALO, HALO, BLANK);
+    let middle = f32::from(HALO) / 2.0;
+    for y in 0..u32::from(HALO) {
+        for x in 0..u32::from(HALO) {
+            let from = vec2(x as f32 + 0.5, y as f32 + 0.5).distance(vec2(middle, middle));
+            let fade = (1.0 - from / middle).max(0.0);
+            let alpha = (fade * fade * HALO_STEPS).ceil() / HALO_STEPS;
+            image.set_pixel(x, y, Color::new(1.0, 1.0, 1.0, alpha));
+        }
+    }
+    let texture = Texture2D::from_image(&image);
+    texture.set_filter(FilterMode::Linear);
+    texture
 }
 
 fn load_folder(folder: &str, out: &mut HashMap<String, Texture2D>) -> Result<(), String> {
@@ -42,7 +64,8 @@ impl Pictures {
         let error = load_folder("backdrops", &mut textures)
             .and_then(|()| load_folder("props", &mut textures))
             .err();
-        (Self { textures }, error)
+        let halo = Some(halo());
+        (Self { textures, halo }, error)
     }
 
     /// Draws a room's theme layers across the view. `travel` and `furthest` are how far the
@@ -98,6 +121,28 @@ impl Pictures {
                 }
             }
         }
+    }
+
+    /// Draws `light` around `at`; nothing when there is none.
+    pub fn draw_light(&self, light: Option<&Light>, at: Vec2) {
+        let (Some(light), Some(halo)) = (light, &self.halo) else {
+            return;
+        };
+        let [r, g, b] = light.color;
+        let mut color = Color::from_rgba(r, g, b, 255);
+        color.a = light.strength;
+        let size = Vec2::splat(light.radius * 2.0);
+        let top_left = at - size / 2.0;
+        draw_texture_ex(
+            halo,
+            top_left.x,
+            top_left.y,
+            color,
+            DrawTextureParams {
+                dest_size: Some(size),
+                ..Default::default()
+            },
+        );
     }
 
     /// Draws a landmark centered on `at`.

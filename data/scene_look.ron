@@ -44,4 +44,23 @@
             (image: "hub_near", depth: 0.4),
         ],
     },
+    // Soft light around glowing things. enabled: false switches every light off. radius is in
+    // world pixels, strength the opacity in the middle (0 to 1). A source left out has none.
+    lights: (
+        enabled: true,
+        sources: {
+            "lantern": (color: "ffc070", radius: 96.0, strength: 0.34),
+            "moon": (color: "cfe4dc", radius: 76.0, strength: 0.2),
+            "moon_window": (color: "cfe4dc", radius: 96.0, strength: 0.2),
+            "shrine_window": (color: "a8e8c8", radius: 110.0, strength: 0.22),
+            "tall_window": (color: "cfe4dc", radius: 100.0, strength: 0.2),
+            "hearth": (color: "ff9a40", radius: 140.0, strength: 0.3),
+            "ember_sun": (color: "e08040", radius: 130.0, strength: 0.18),
+            "shop": (color: "ffe9b0", radius: 76.0, strength: 0.3),
+            "switch": (color: "ffe9b0", radius: 44.0, strength: 0.25),
+            "item": (color: "ffd45c", radius: 30.0, strength: 0.28),
+            "coin": (color: "ffd45c", radius: 22.0, strength: 0.25),
+            "charm": (color: "b48cff", radius: 34.0, strength: 0.3),
+        },
+    ),
 )

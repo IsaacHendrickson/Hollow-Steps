@@ -76,3 +76,16 @@ fn the_embedded_file_loads() {
     let look = SceneLook::default();
     assert_ne!(look.backdrop("cave"), look.backdrop("ruins"));
 }
+
+#[test]
+fn lights_have_an_off_switch_and_bad_numbers_are_refused() {
+    let shipped = include_str!("../../data/scene_look.ron");
+    assert!(SceneLook::parse(shipped)
+        .unwrap()
+        .light("lantern")
+        .is_some());
+    let off = shipped.replace("enabled: true", "enabled: false");
+    assert!(SceneLook::parse(&off).unwrap().light("lantern").is_none());
+    let bad = shipped.replace("strength: 0.34", "strength: 3.0");
+    assert!(SceneLook::parse(&bad).unwrap_err().contains("lantern"));
+}
