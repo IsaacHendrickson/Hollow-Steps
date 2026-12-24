@@ -84,7 +84,7 @@ fn load_sheet(path: &Path) -> Result<Sheet, String> {
         ));
     }
     let art = texture(&image);
-    for pixel in image.bytes.chunks_exact_mut(4) {
+    for pixel in image.bytes.as_chunks_mut::<4>().0 {
         pixel[0..3].fill(255);
     }
     let silhouette = texture(&image);
