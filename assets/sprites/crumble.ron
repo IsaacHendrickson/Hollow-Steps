@@ -1,0 +1,19 @@
+// Built from assets/sprite_src/crumble.ron by `cargo run --example make_sprites`.
+(
+    size: (16, 10),
+    anchor: (8, 10),
+    top: 0,
+    animations: {
+        "idle": (
+            row: 0,
+            ms: [
+                200,
+                200,
+                200,
+                200,
+                200,
+            ],
+            loops: true,
+        ),
+    },
+)

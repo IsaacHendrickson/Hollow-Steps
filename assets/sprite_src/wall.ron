@@ -1,0 +1,38 @@
+// Sprite source for 'wall': one letter per art pixel, '.' is empty.
+// Edit a letter, then run `cargo run --example make_sprites`. See docs/sprites.md.
+(
+    size: (16, 16),
+    anchor: (8, 16),
+    palette: {
+        '#': "07060f",
+        's': "c9c6d9",
+        'S': "6f6c86",
+        't': "3a3852",
+    },
+    animations: {
+        "idle": (
+            ms: [200],
+            loops: true,
+            frames: [
+"
+SSSSSSSSSSSS#SSS
+tttttttttttt#ttt
+tttttttttttt#ttt
+ttsStttttttt#ttt
+ttSttttttttt#ttt
+tttttttttttt#ttt
+tttttttttttt#ttt
+################
+SSSS#SSSSSSSSSSS
+tttt#ttttttttttt
+tttt#ttttttttttt
+tttt#ttttttttttt
+tttt#tttttsStttt
+tttt#tttttSttttt
+tttt#ttttttttttt
+################
+",
+            ],
+        ),
+    },
+)

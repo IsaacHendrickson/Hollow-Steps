@@ -30,9 +30,9 @@ least far into (overlap across versus overlap down). Then:
 
 ## Look
 
-`src/hazard_look.rs` turns the rectangle into a draw list (`terrain_style::Shape`), the same list type
-the terrain uses, so the game (`scene_hazards`) and the editor canvas (`editor_visuals`) draw it with
-one adapter. It never draws outside the rectangle.
+In play `scene_hazards` draws the `spikes`, `thorns` and `lava` sheets: dark points with tips in the
+danger color. The editor canvas (`editor_visuals`) draws the plain draw list of `src/hazard_look.rs`.
+Neither draws outside the rectangle.
 
 - **Shape** (`style`): `Spikes` (a row of whole triangles about 16 px wide, two tones), `Lava` (a body
   with a darker deep band, a bright crust whose waves move in play, a few glowing specks) or `Thorns`
@@ -41,8 +41,8 @@ one adapter. It never draws outside the rectangle.
   it) or `Right` (on a wall to the left of it). Points and the lava surface face that way and the
   base is the opposite edge. A tall, thin hazard against a wall is a **row** of spikes when it faces
   left or right; facing up it would be one needle as tall as the hazard.
-- **Color** (`color`): each part 0 to 1, or none for the shape's own (steel, orange, green). Every
-  other tone of the look is mixed from it.
+- **Color** (`color`): each part 0 to 1, or none. With none, play uses the danger color and the
+  editor canvas the shape's own (steel, orange, green).
 
 Spikes and thorns keep their look when the hazard is moved or grown (each thorn draws from its own
 number); a new size reshuffles only lava's specks. Nothing reads the clock: lava takes `time`.
@@ -70,7 +70,7 @@ The first six fields are required; unknown fields are refused.
 - **Add hazard** (Room tools) puts a standard 64 x 16 spike strip on the floor next to the spawn point
   (to its right, else to its left). Drag it by its box like an item; it moves by its center and stays
   inside the room. Delete, the Delete key and the Erase tool work as for other markers.
-- On the canvas a hazard is drawn in its real look under a faint magenta box (lava at rest).
+- On the canvas a hazard is drawn in its plain shapes under a faint magenta box (lava at rest).
 - Selecting a hazard shows **Hazard width / height** (the center line and the bottom edge stay put, so
   a strip grows upward from the floor), **Damage**, **Knockback speed**, **Lift speed**, **Knockback
   time**, **Shape** and **Facing** (dropdowns), and **Color** (a swatch that opens the picker, and

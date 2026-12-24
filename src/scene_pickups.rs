@@ -122,8 +122,8 @@ fn prompt(name: &str, top_left: Vec2) {
     );
 }
 
-/// The frame of light round a pickup in reach: four corner marks just outside its rectangle.
-fn reach_marks(at: Vec2, size: Vec2) {
+/// Marks what can be used now: four corner marks just outside its rectangle.
+pub fn reach_marks(at: Vec2, size: Vec2) {
     let half = size / 2.0 + vec2(6.0, 6.0);
     let arm = 3.0 * ART_PIXEL;
     for (dx, dy) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {

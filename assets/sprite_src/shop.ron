@@ -1,0 +1,167 @@
+// Sprite source for 'shop': one letter per art pixel, '.' is empty.
+// Edit a letter, then run `cargo run --example make_sprites`. See docs/sprites.md.
+(
+    size: (32, 32),
+    anchor: (16, 32),
+    palette: {
+        '#': "07060f",
+        '^': "1d2140",
+        'g': "ffd45c",
+        'G': "fff6cf",
+        'm': "b48cff",
+        'M': "6a4fb0",
+        'n': "eadcff",
+        'u': "ffe9b0",
+        'U': "a88c58",
+        't': "3a3852",
+        '9': "ffd45c46",
+        '0': "ffd45c1c",
+        'J': "b48cff1c",
+        'q': "ffe9b040",
+        'Q': "ffe9b01a",
+    },
+    animations: {
+        "idle": (
+            ms: [200, 200, 200, 200],
+            loops: true,
+            frames: [
+"
+................................
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+.UU..tt..UU..tt..UU..tt..Ut..tt.
+..t..........^^^^.........t..t..
+..t........^^####^^.......t..t..
+..t.......^########^....QQtQ.t..
+..t.......##########...QqUUqQt..
+..t......############.Qquuuuqt..
+..t......###uu##uu###.QquGGuqt..
+..t......###uu##uu###.Qquuuuqt..
+..t......############..QqUUqQt..
+..t..00...##########.........t..
+..t.0990.^##########^........t..
+..t09gg9^##m#########^.......t..
+..t9gGgg##mnm#########.......t..
+..t9gggg90MMMJ...............t..
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.##############################.
+.UUUUUUUUUUUUUUUUUUUUUUUUUUUUUU.
+.#############uuuu#############.
+.############uu##uu############.
+.############u#uu#u############.
+.############uu##uu############.
+.#############uuuu#############.
+.##############################.
+.##############################.
+",
+"
+................................
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+.UU..tt..UU..tt..UU..tt..Ut..tt.
+..t..........^^^^.........t..t..
+..t........^^####^^.......t..t..
+..t.......^########^....QQtQ.t..
+..t.......##########...QqUUqQt..
+..t......############.Qquuuuqt..
+..t......###uu##uu###.qquGGuqq..
+..t......###uu##uu###.Qquuuuqt..
+..t......############..QqUUqQt..
+..t..00...##########.........t..
+..t.0990.^##########^....qq..t..
+..t09gg9^##m#########^.......t..
+..t9gGgg##mnm#########.......t..
+..t9gggg90MMMJ...............t..
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.##############################.
+.UUUUUUUUUUUUUUUUUUUUUUUUUUUUUU.
+.#############uuuu#############.
+.############uu##uu############.
+.############u#uu#u############.
+.############uu##uu############.
+.#############uuuu#############.
+.##############################.
+.##############################.
+",
+"
+................................
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+.UU..tt..UU..tt..UU..tt..Ut..tt.
+..t.......................t..t..
+..t..........^^^^.........t..t..
+..t........^^####^^.....QQtQ.t..
+..t.......^########^...QqUUqQt..
+..t.......##########..Qquuuuqt..
+..t......############.qquGGuqq..
+..t......###uu##uu###.Qquuuuqt..
+..t......###uu##uu###..QqUUqQt..
+..t..00..############........t..
+..t.0990..##########.....qq..t..
+..t09gg90^#m########^........t..
+..t9gGgg^#mnm########^.......t..
+..t9gggg##MMM#########.......t..
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.##############################.
+.UUUUUUUUUUUUUUUUUUUUUUUUUUUUUU.
+.#############uuuu#############.
+.############uu##uu############.
+.############u#uu#u############.
+.############uu##uu############.
+.#############uuuu#############.
+.##############################.
+.##############################.
+",
+"
+................................
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+UUUUttttUUUUttttUUUUttttUUUUtttt
+.UU..tt..UU..tt..UU..tt..Ut..tt.
+..t.......................t..t..
+..t..........^^^^.........t..t..
+..t........^^####^^.....QQtQ.t..
+..t.......^########^...QqUUqQt..
+..t.......##########..Qquuuuqt..
+..t......############.QquGGuqt..
+..t......###u###u####.Qquuuuqt..
+..t......###uu##uu###..QqUUqQt..
+..t..00..############........t..
+..t.0990..##########.........t..
+..t09gg90^#m########^........t..
+..t9gGgg^#mnm########^.......t..
+..t9gggg##MMM#########.......t..
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.##############################.
+.UUUUUUUUUUUUUUUUUUUUUUUUUUUUUU.
+.#############uuuu#############.
+.############uu##uu############.
+.############u#uu#u############.
+.############uu##uu############.
+.#############uuuu#############.
+.##############################.
+.##############################.
+",
+            ],
+        ),
+    },
+)

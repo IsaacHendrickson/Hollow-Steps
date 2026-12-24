@@ -15,7 +15,10 @@ use crate::backdrop_draw::Pictures;
 use crate::scene_actors::Cast;
 use crate::scene_pickups::Pickups;
 use crate::tile_draw::TileSheets;
-use crate::{body_draw, scene_hazards, scene_locks, scene_puzzles, scene_shop, terrain_draw};
+use crate::{
+    body_draw, scene_enemy_bars, scene_exits, scene_hazards, scene_puzzles, scene_shop,
+    terrain_draw,
+};
 
 /// The terrain drawing kept between frames: the tile sets, this room's tiles, and the shapes
 /// drawn instead when no tile set loads.
@@ -115,36 +118,19 @@ pub fn draw_scene(
         );
     }
     draw_lights(game, &cast.look, &ground.pictures);
-    scene_hazards::draw_hazards(&room.hazards, camera_view, clock);
-    scene_puzzles::draw_puzzles(&room.puzzles, camera_view);
+    scene_hazards::draw_hazards(&room.hazards, cast.sprites(), camera_view, clock);
+    scene_puzzles::draw_puzzles(&room.puzzles, cast.sprites(), camera_view, clock);
     for exit in &room.exits {
         let zone = exit.zone(room.bounds);
-        if exit.is_door() {
-            draw_door(zone, room.exits_locked());
-            scene_locks::draw_lock(exit, zone);
-            continue;
-        }
-        draw_rectangle(
-            zone.x,
-            zone.y,
-            zone.w,
-            zone.h,
-            if room.exits_locked() {
-                Color::from_rgba(220, 65, 70, 190)
-            } else {
-                Color::from_rgba(82, 172, 164, 100)
-            },
-        );
-        if room.exits_locked() {
-            draw_rectangle_lines(zone.x, zone.y, zone.w, zone.h, 3.0, RED);
-        }
-        scene_locks::draw_lock(exit, zone);
+        let shut = room.exits_locked();
+        let glow = look.palette.highlight;
+        scene_exits::draw_exit(exit, zone, shut, glow, cast.sprites(), camera_view);
     }
     // Shown by the same rule that lets Up open the door (`GameState::door_in_reach`).
     if let Some(door) = game.door_in_reach() {
-        draw_door_prompt(door.zone(room.bounds), room.bounds);
+        scene_exits::draw_door_prompt(door.zone(room.bounds), room.bounds);
     }
-    scene_shop::draw_shop(game);
+    scene_shop::draw_shop(game, cast.sprites(), clock);
     ground.pickups.draw(game, cast.sprites(), clock);
     for (index, enemy) in game.room().enemies.iter().enumerate() {
         if enemy.is_dead() {
@@ -168,16 +154,7 @@ pub fn draw_scene(
             enemy.behavior().projectile_feedback().tint,
         );
         // The health bar sits over the drawn picture, not the hitbox.
-        let size = enemy.visual_size();
-        let left = enemy.visual_center().x - size.x / 2.0;
-        draw_rectangle(left, top - 8.0, size.x, 4.0, DARKGRAY);
-        draw_rectangle(
-            left,
-            top - 8.0,
-            size.x * f32::from(enemy.health()) / f32::from(enemy.max_health()),
-            4.0,
-            RED,
-        );
+        scene_enemy_bars::draw(enemy, top);
     }
     if let Some(boss) = &room.boss_special {
         draw_boss_special(cast, boss, bounds.floor_y);
@@ -337,45 +314,4 @@ fn draw_boss_special(cast: &Cast, boss: &BossSpecials, floor_y: f32) {
         // A boss with a body fades out over the flash; without one there is nothing to draw.
         body_draw::draw_boss_body(boss);
     }
-}
-
-/// A door: a panel inside a frame, red while the room's exits are locked.
-fn draw_door(zone: Rect, locked: bool) {
-    let (frame, panel) = if locked {
-        (RED, Color::from_rgba(220, 65, 70, 120))
-    } else {
-        (
-            Color::from_rgba(214, 168, 92, 255),
-            Color::from_rgba(120, 84, 40, 230),
-        )
-    };
-    draw_rectangle(zone.x, zone.y, zone.w, zone.h, panel);
-    draw_rectangle_lines(zone.x, zone.y, zone.w, zone.h, 3.0, frame);
-}
-
-/// The prompt over a door the player can enter: an upward arrow and "Up: enter", above the
-/// door, or below it when the room has no space above.
-fn draw_door_prompt(zone: Rect, room: Rect) {
-    const LABEL: &str = "Up: enter";
-    const SIZE: u16 = 20;
-    let above = zone.y - 44.0 >= room.y;
-    let x = zone.center().x;
-    let (tip, base) = if above {
-        (zone.y - 20.0, zone.y - 6.0)
-    } else {
-        (zone.bottom() + 6.0, zone.bottom() + 20.0)
-    };
-    draw_triangle(
-        vec2(x, tip),
-        vec2(x - 8.0, base),
-        vec2(x + 8.0, base),
-        WHITE,
-    );
-    let width = measure_text(LABEL, None, SIZE, 1.0).width;
-    let baseline = if above {
-        zone.y - 28.0
-    } else {
-        zone.bottom() + 40.0
-    };
-    draw_text(LABEL, x - width / 2.0, baseline, f32::from(SIZE), WHITE);
 }

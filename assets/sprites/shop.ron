@@ -1,0 +1,18 @@
+// Built from assets/sprite_src/shop.ron by `cargo run --example make_sprites`.
+(
+    size: (32, 32),
+    anchor: (16, 32),
+    top: 1,
+    animations: {
+        "idle": (
+            row: 0,
+            ms: [
+                200,
+                200,
+                200,
+                200,
+            ],
+            loops: true,
+        ),
+    },
+)

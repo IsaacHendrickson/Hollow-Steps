@@ -1,0 +1,15 @@
+// Built from assets/sprite_src/grate.ron by `cargo run --example make_sprites`.
+(
+    size: (8, 8),
+    anchor: (4, 8),
+    top: 0,
+    animations: {
+        "idle": (
+            row: 0,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+    },
+)

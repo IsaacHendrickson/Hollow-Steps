@@ -137,6 +137,28 @@ impl Sheet {
         );
     }
 
+    /// The `source` art pixels of one frame, drawn over `dest` in world pixels. For pieces
+    /// that tile a rectangle and are cut off at its edges, never stretched.
+    pub fn part(&self, clip: &Clip, frame: usize, source: Rect, dest: Rect, tint: Color) {
+        let (x, y, ..) = self.meta.frame_rect(clip, frame);
+        draw_texture_ex(
+            &self.art,
+            dest.x,
+            dest.y,
+            tint,
+            DrawTextureParams {
+                dest_size: Some(dest.size()),
+                source: Some(Rect::new(
+                    x as f32 + source.x,
+                    y as f32 + source.y,
+                    source.w,
+                    source.h,
+                )),
+                ..Default::default()
+            },
+        );
+    }
+
     /// The world y of the highest solid pixel a character standing at `at` usually has.
     pub fn top(&self, at: Stand) -> f32 {
         let rows = self.meta.anchor.1 as f32 - self.meta.top as f32;

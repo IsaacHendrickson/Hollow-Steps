@@ -43,6 +43,7 @@ PALETTE = {
     "J": "b48cff1c",
     "q": "ffe9b040",  # usable glow
     "Q": "ffe9b01a",
+    "L": "b9cbe0",  # worked metal, lit
 }
 
 # Accent letter -> (near halo, faint outer halo).

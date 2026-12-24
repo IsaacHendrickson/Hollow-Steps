@@ -1,0 +1,15 @@
+// Built from assets/sprite_src/crack.ron by `cargo run --example make_sprites`.
+(
+    size: (4, 16),
+    anchor: (2, 16),
+    top: 2,
+    animations: {
+        "idle": (
+            row: 0,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+    },
+)

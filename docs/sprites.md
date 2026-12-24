@@ -27,6 +27,12 @@ Pickups (`src/scene_pickups.rs`): `coin` (`idle`, the spin), `items` (one animat
 `burst` (white, tinted by the game). They bob and glint in the picture only; a burst starts
 where something stopped lying since the last frame.
 
+Props: `shop`, `switch`, `wall`, `crack`, `crumble`, `mover`, `barrier`, `grate` and the hazards
+`spikes`, `thorns`, `lava` (from `tools/sprites/props.py`). `src/scene_tiles.rs` tiles them over a
+room's rectangle, cut off at its edges and never stretched. `_tint` animations are white and take
+a color (a switch's, a hazard's). Doors and exit light are flat rectangles (`src/scene_exits.rs`).
+The room editor's canvas still shows the plain shapes.
+
 ## Which animation shows
 
 Enemies and bosses, first match wins (`src/sprite/anim.rs`): `death` (spread over the death

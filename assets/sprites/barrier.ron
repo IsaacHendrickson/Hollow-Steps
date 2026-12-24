@@ -1,0 +1,22 @@
+// Built from assets/sprite_src/barrier.ron by `cargo run --example make_sprites`.
+(
+    size: (8, 16),
+    anchor: (4, 16),
+    top: 0,
+    animations: {
+        "idle": (
+            row: 0,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "tint": (
+            row: 1,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+    },
+)

@@ -1,0 +1,28 @@
+// Sprite source for 'grate': one letter per art pixel, '.' is empty.
+// Edit a letter, then run `cargo run --example make_sprites`. See docs/sprites.md.
+(
+    size: (8, 8),
+    anchor: (4, 8),
+    palette: {
+        '#': "07060f",
+        '^': "1d2140",
+    },
+    animations: {
+        "idle": (
+            ms: [200],
+            loops: true,
+            frames: [
+"
+.^##....
+.^##....
+.^##....
+^^^^^^^^
+########
+.^##....
+.^##....
+.^##....
+",
+            ],
+        ),
+    },
+)

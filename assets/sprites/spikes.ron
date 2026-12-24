@@ -1,0 +1,64 @@
+// Built from assets/sprite_src/spikes.ron by `cargo run --example make_sprites`.
+(
+    size: (16, 16),
+    anchor: (8, 16),
+    top: 0,
+    animations: {
+        "down": (
+            row: 0,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "down_tint": (
+            row: 1,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "left": (
+            row: 2,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "left_tint": (
+            row: 3,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "right": (
+            row: 4,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "right_tint": (
+            row: 5,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "up": (
+            row: 6,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "up_tint": (
+            row: 7,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+    },
+)

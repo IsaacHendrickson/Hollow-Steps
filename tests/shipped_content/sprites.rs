@@ -92,3 +92,31 @@ fn every_item_and_shipped_charm_has_its_own_picture() {
         assert!(meta(name).animations.contains_key("idle"), "{name}");
     }
 }
+
+#[test]
+fn every_prop_that_is_drawn_from_a_sheet_has_its_animations() {
+    let assets = assets();
+    let ways = ["up", "down", "left", "right"];
+    let tinted = ["up_tint", "down_tint", "left_tint", "right_tint"];
+    let hazard: Vec<&str> = ways.into_iter().chain(tinted).collect();
+    let needed: [(&str, &[&str]); 11] = [
+        ("shop", &["idle"]),
+        ("switch", &["off", "on", "off_tint", "on_tint"]),
+        ("wall", &["idle"]),
+        ("crack", &["idle"]),
+        ("crumble", &["idle"]),
+        ("mover", &["idle", "end"]),
+        ("barrier", &["idle", "tint"]),
+        ("grate", &["idle"]),
+        ("spikes", &hazard),
+        ("thorns", &hazard),
+        ("lava", &hazard),
+    ];
+    for (sheet, names) in needed {
+        let path = assets.join("sprites").join(format!("{sheet}.ron"));
+        let meta = SheetMeta::parse(&read(&path)).unwrap();
+        for name in names {
+            assert!(meta.animations.contains_key(*name), "{sheet}: no {name}");
+        }
+    }
+}

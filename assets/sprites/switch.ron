@@ -1,0 +1,36 @@
+// Built from assets/sprite_src/switch.ron by `cargo run --example make_sprites`.
+(
+    size: (12, 12),
+    anchor: (6, 12),
+    top: 0,
+    animations: {
+        "off": (
+            row: 0,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "off_tint": (
+            row: 1,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "on": (
+            row: 2,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "on_tint": (
+            row: 3,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+    },
+)
