@@ -477,3 +477,19 @@ fn every_sound_the_shipped_audio_mapping_names_has_a_file() {
         assert!(file.is_file(), "no {name}.wav ships for the audio mapping");
     }
 }
+
+#[test]
+fn shipped_tile_sets_load_with_every_tile_for_every_preset() {
+    let styles = hollow_steps::terrain_styles::TerrainStyles::load(&assets()).unwrap();
+    for preset in styles.names() {
+        let file = assets()
+            .join(hollow_steps::terrain_tiles::FOLDER)
+            .join(format!("{preset}.ron"));
+        let text = std::fs::read_to_string(&file).expect("a tile set per preset");
+        let set = hollow_steps::sprite::SheetSource::parse(&text)
+            .unwrap_or_else(|error| panic!("{}: {error}", file.display()));
+        for tile in hollow_steps::terrain_tiles::REQUIRED {
+            assert!(set.animations.contains_key(tile), "{preset}: no {tile}");
+        }
+    }
+}

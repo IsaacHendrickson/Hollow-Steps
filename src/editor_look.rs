@@ -11,6 +11,7 @@ use crate::editor_session::EditorSession;
 use crate::room::{Exit, RoomId};
 use crate::terrain_style::{Look, Rgb, RoomInputs, RoomShapes, TerrainLook};
 use crate::terrain_styles::{RoomStyle, TerrainPreset, TerrainStyles};
+use crate::terrain_tiles::{TileLook, TileQuad};
 
 /// One of the four colors of a look.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -180,6 +181,18 @@ impl EditorSession {
 #[derive(Debug, Default)]
 pub struct LookPreview {
     cache: TerrainLook,
+    tiles: TileLook,
+}
+
+/// The inputs of a layout's terrain, as the game would have them.
+fn parts(layout: &RoomLayout) -> (Vec<Exit>, Vec<Rect>) {
+    let exits = layout.exits.iter().map(ExitPlacement::exit).collect();
+    let solids = layout
+        .terrain
+        .iter()
+        .map(|&(x, y, w, h)| Rect::new(x, y, w, h))
+        .collect();
+    (exits, solids)
 }
 
 impl LookPreview {
@@ -191,12 +204,7 @@ impl LookPreview {
         layout: &RoomLayout,
         styles: &TerrainStyles,
     ) -> RoomShapes<'_> {
-        let exits: Vec<Exit> = layout.exits.iter().map(ExitPlacement::exit).collect();
-        let solids: Vec<Rect> = layout
-            .terrain
-            .iter()
-            .map(|&(x, y, w, h)| Rect::new(x, y, w, h))
-            .collect();
+        let (exits, solids) = parts(layout);
         let look = styles.resolve_or_default(&layout.terrain_style);
         let inputs = RoomInputs {
             room,
@@ -206,6 +214,25 @@ impl LookPreview {
             solids: &solids,
         };
         self.cache.room_shapes(&inputs, &look)
+    }
+
+    /// The tiles of `layout` as room `room`, the same pieces the game draws.
+    pub fn tiles(
+        &mut self,
+        room: RoomId,
+        layout: &RoomLayout,
+        styles: &TerrainStyles,
+    ) -> &[TileQuad] {
+        let (exits, solids) = parts(layout);
+        let look = styles.resolve_or_default(&layout.terrain_style);
+        let inputs = RoomInputs {
+            room,
+            bounds: layout.rect(),
+            floor_y: layout.floor_y,
+            exits: &exits,
+            solids: &solids,
+        };
+        self.tiles.room_tiles(&inputs, &look).0
     }
 
     /// How many times the list has been built (for tests).

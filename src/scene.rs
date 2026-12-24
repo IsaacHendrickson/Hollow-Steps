@@ -11,19 +11,28 @@ use hollow_steps::room::Room;
 use hollow_steps::room_charms::CHARM_SIZE;
 use hollow_steps::scene_look::{Backdrop, SceneLook};
 use hollow_steps::terrain_style::{RoomInputs, TerrainLook};
+use hollow_steps::terrain_tiles::TileLook;
 use macroquad::prelude::*;
 
 use crate::scene_actors::Cast;
+use crate::tile_draw::TileSheets;
 use crate::{body_draw, scene_hazards, scene_locks, scene_puzzles, scene_shop, terrain_draw};
 
-/// Draws the world. `terrain_look` keeps the room's terrain draw list (boundary and solids)
-/// between frames. `camera_view` is the rectangle the camera shows before screen shake, which
+/// The terrain drawing kept between frames: the tile sets, this room's tiles, and the shapes
+/// drawn instead when no tile set loads.
+pub struct Ground {
+    pub sheets: TileSheets,
+    pub tiles: TileLook,
+    pub shapes: TerrainLook,
+}
+
+/// Draws the world. `ground` keeps the room's terrain (boundary and solids) between frames. `camera_view` is the rectangle the camera shows before screen shake, which
 /// the background layers use to work out their parallax. `clock` (seconds) times the hazards.
 pub fn draw_scene(
     game: &GameState,
     cast: &Cast,
     player_body: Option<&PlayerBody>,
-    terrain_look: &mut TerrainLook,
+    ground: &mut Ground,
     camera_view: Rect,
     clock: f32,
 ) {
@@ -46,13 +55,33 @@ pub fn draw_scene(
     let look = game
         .terrain_styles()
         .resolve_or_default(&room.terrain_style);
-    let terrain = terrain_look.room_shapes(&inputs, &look);
-    if !terrain.boundary {
-        // Without the boundary slabs the floor is the flat strip it always was.
-        draw_flat_floor(room, bounds.floor_y);
-    }
-    terrain_draw::draw_shapes(terrain.shapes, camera_view);
-    if !terrain.boundary {
+    let boundary = if ground.sheets.is_empty() {
+        let terrain = ground.shapes.room_shapes(&inputs, &look);
+        if !terrain.boundary {
+            draw_flat_floor(room, bounds.floor_y);
+        }
+        terrain_draw::draw_shapes(terrain.shapes, camera_view);
+        terrain.boundary
+    } else {
+        let (tiles, boundary) = ground.tiles.room_tiles(&inputs, &look);
+        if !boundary {
+            // Without the boundary slabs the floor is the flat strip it always was.
+            draw_flat_floor(room, bounds.floor_y);
+        }
+        // Screen shake moves the picture past the camera's rectangle, so cull loosely.
+        let seen = Rect::new(
+            camera_view.x - 64.0,
+            camera_view.y - 64.0,
+            camera_view.w + 128.0,
+            camera_view.h + 128.0,
+        );
+        let preset = &room.terrain_style.preset;
+        ground
+            .sheets
+            .draw(tiles, preset, &look, game.terrain_styles(), seen, |p| p);
+        boundary
+    };
+    if !boundary {
         draw_rectangle_lines(
             room.bounds.x,
             room.bounds.y,

@@ -43,6 +43,7 @@ mod sprite_draw;
 mod startup;
 mod terrain_canvas;
 mod terrain_draw;
+mod tile_draw;
 mod title_screen;
 mod tuning_panel;
 mod upgrade_panel;

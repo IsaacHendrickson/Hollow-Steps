@@ -79,12 +79,12 @@ pub const DEFAULT_BOUNDARY_THICKNESS: f32 = 48.0;
 pub type Rgb = (f32, f32, f32);
 pub type Point = (f32, f32);
 
-/// The original look, and the `stone` preset's: the dark blue-grey of the first flat terrain,
-/// its pale blue rim as the lit top, a near-black edge and a mossy green accent.
-pub const DEFAULT_FILL: Rgb = (0.133, 0.145, 0.227);
-pub const DEFAULT_EDGE: Rgb = (0.051, 0.055, 0.102);
-pub const DEFAULT_HIGHLIGHT: Rgb = (0.435, 0.478, 0.643);
-pub const DEFAULT_ACCENT: Rgb = (0.286, 0.545, 0.443);
+/// The `stone` preset's colors (docs/art-direction.md): near-black ground, a pale blue lit
+/// line, a dim rim and blue-grey plants.
+pub const DEFAULT_FILL: Rgb = (0.039, 0.043, 0.059);
+pub const DEFAULT_EDGE: Rgb = (0.137, 0.165, 0.224);
+pub const DEFAULT_HIGHLIGHT: Rgb = (0.725, 0.796, 0.878);
+pub const DEFAULT_ACCENT: Rgb = (0.365, 0.459, 0.565);
 
 /// A color with transparency, each part 0 to 1.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -398,7 +398,7 @@ fn build_list(
 /// The slabs of the room's boundary and then its solids, as one list of solids. Without the
 /// boundary (or when it comes out empty) the floor line counts as ground instead, so a solid
 /// standing on the floor is still buried there.
-fn room_solids(inputs: &RoomInputs, look: &Look) -> (Vec<Rect>, Option<Rect>) {
+pub(crate) fn room_solids(inputs: &RoomInputs, look: &Look) -> (Vec<Rect>, Option<Rect>) {
     let mut solids = if look.draw_boundary {
         boundary_slabs(
             inputs.bounds,

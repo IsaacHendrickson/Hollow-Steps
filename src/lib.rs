@@ -106,6 +106,7 @@ pub mod sprite;
 pub mod terrain;
 pub mod terrain_style;
 pub mod terrain_styles;
+pub mod terrain_tiles;
 pub mod timestep;
 pub mod title_menu;
 pub mod tuning;

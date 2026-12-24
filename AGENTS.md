@@ -91,6 +91,7 @@ Gameplay modules (pure rules, no rendering):
 - `src/room_preview.rs` (+ `room_preview/`), `examples/room_preview.rs`, `tests/support/path.rs`: room picture, path replay, gate sweep; `docs/room-tools.md`
 - `src/gates.rs`, `dungeon_check`, `dungeon_map`: gate marks, Check dungeon, dungeon map (play, editor); `docs/gates.md`, `dungeon-check.md`, `dungeon-map.md`
 - `src/terrain.rs`, `terrain_style` (+ `terrain_style/`), `terrain_styles`, `game/terrain_link`: solids and collision, procedural look as a draw list, presets
+- `src/terrain_tiles.rs`, `tile_draw`: tile layout and drawing from `assets/tiles/` (`tools/draw_tiles.py`); `docs/terrain-look.md`
 - `src/hazard.rs`, `hazard_look`, `editor_hazard`, `scene_hazards`, `editor_panel/hazard_panel`: terrain hazards; `docs/hazards.md`
 - `src/puzzle.rs`, `editor_puzzle`, `scene_puzzles`, `game/world_puzzles`, `editor_panel/puzzle_panel`: breakable walls, switches, barriers; `docs/puzzles.md`
 - `src/crumble.rs`, `moving`, `editor_{crumble,moving}`, `editor_panel/{crumble,moving}_panel`, `game/world_crumbles`: platforms; `docs/puzzles.md`

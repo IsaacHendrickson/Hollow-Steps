@@ -13,6 +13,8 @@ use hollow_steps::editor_history::{tracked, History};
 use hollow_steps::editor_look::{LookColor, LookPreview};
 use hollow_steps::terrain_styles::TerrainStyles;
 
+use crate::tile_draw::TileSheets;
+
 /// What the Room look section remembers between frames.
 #[derive(Default)]
 pub(crate) struct LookUi {
@@ -20,6 +22,8 @@ pub(crate) struct LookUi {
     dragging: bool,
     /// The canvas preview's draw list, kept until the look or the terrain changes.
     pub(crate) preview: LookPreview,
+    /// The tile sets for the canvas, loaded on first use.
+    pub(crate) sheets: Option<TileSheets>,
 }
 
 pub(super) fn draw_look_section(
