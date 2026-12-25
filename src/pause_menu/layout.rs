@@ -15,11 +15,11 @@ const BOTTOM_PADDING: f32 = 32.0;
 const BUTTON_SIZE: Vec2 = Vec2::new(280.0, 48.0);
 const BUTTON_GAP: f32 = 16.0;
 
-// The Settings screen lists three settings and every action, so its panel is wider and its
+// The Settings screen lists four settings and every action, so its panel is wider and its
 // rows are smaller.
 const SETTINGS_WIDTH: f32 = 620.0;
 const SETTINGS_TITLE_HEIGHT: f32 = 66.0;
-const ROW_HEIGHT: f32 = 26.0;
+const ROW_HEIGHT: f32 = 24.0;
 const ROW_GAP: f32 = 2.0;
 /// The space after the setting rows and before Reset keybinds, which sets the keybind rows
 /// apart from both.

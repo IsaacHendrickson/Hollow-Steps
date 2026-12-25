@@ -149,7 +149,7 @@ pub fn draw_scene(
             }
         }
         let top = cast.enemy(enemy, index);
-        body_draw::draw_enemy_warning(enemy, clock);
+        body_draw::draw_enemy_warning(enemy, clock, cast.calm);
         cast.projectiles(
             enemy.behavior().projectiles(),
             enemy.behavior().projectile_feedback().tint,
@@ -272,7 +272,7 @@ fn draw_background(
 
 fn draw_boss_special(cast: &Cast, boss: &BossSpecials, floor_y: f32, clock: f32) {
     if !boss.is_defeated() {
-        body_draw::draw_boss_warning(boss, clock);
+        body_draw::draw_boss_warning(boss, clock, cast.calm);
         cast.projectiles(boss.projectiles(), boss.projectile_feedback().tint);
         if let Some((target_x, radius)) = boss.landing_preview() {
             scene_danger::landing(
@@ -309,7 +309,7 @@ fn draw_boss_special(cast: &Cast, boss: &BossSpecials, floor_y: f32, clock: f32)
             boss.visual_center().x,
             boss.visual_center().y,
             boss.visual_size().x,
-            WHITE,
+            Color::new(1.0, 1.0, 1.0, if cast.calm { 0.25 } else { 1.0 }),
         );
         // A boss with a body fades out over the flash; without one there is nothing to draw.
         body_draw::draw_boss_body(boss);

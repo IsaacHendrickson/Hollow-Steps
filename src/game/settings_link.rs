@@ -100,6 +100,10 @@ impl GameState {
         self.change_settings(|settings| settings.fullscreen = !settings.fullscreen);
     }
 
+    pub(super) fn toggle_reduce_flashing(&mut self) {
+        self.change_settings(|settings| settings.reduce_flashing = !settings.reduce_flashing);
+    }
+
     /// Applies a change from the menu, which can only make valid settings.
     fn change_settings(&mut self, change: impl FnOnce(&mut Settings)) {
         let mut changed = self.settings;

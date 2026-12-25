@@ -33,6 +33,7 @@ fn settings() -> Settings {
         master_volume: 35,
         fullscreen: true,
         shake_percent: 0,
+        reduce_flashing: true,
     }
 }
 
@@ -154,4 +155,12 @@ fn the_percents_become_multipliers_from_0_to_1() {
         assert_eq!(at(percent).volume_factor(), factor);
         assert_eq!(at(percent).shake_factor(), factor);
     }
+}
+
+#[test]
+fn a_file_saved_before_reduce_flashing_still_loads_with_it_off() {
+    let loaded = Settings::from_ron(&text(VERSION, "35", "0", "")).unwrap();
+    assert!(!loaded.reduce_flashing);
+    let on = text(VERSION, "35", "0", ", reduce_flashing: true");
+    assert!(Settings::from_ron(&on).unwrap().reduce_flashing);
 }

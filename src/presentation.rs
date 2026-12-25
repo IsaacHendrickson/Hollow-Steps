@@ -6,10 +6,11 @@ use hollow_steps::assets;
 use hollow_steps::camera::{Camera, CameraConfig};
 use hollow_steps::events::GameEvent;
 use hollow_steps::game::GameState;
-use hollow_steps::juice::HurtEdge;
+use hollow_steps::juice::{HurtEdge, Moment, NameCard, RoomFade};
 use hollow_steps::player::PlayerInput;
 use hollow_steps::player_body::PlayerBody;
 use hollow_steps::room::RoomId;
+use hollow_steps::run::RunOutcome;
 use hollow_steps::terrain_style::TerrainLook;
 use hollow_steps::terrain_tiles::TileLook;
 use macroquad::prelude::*;
@@ -39,6 +40,10 @@ pub struct Presentation {
     camera: Camera,
     camera_room: RoomId,
     hurt: HurtEdge,
+    fade: RoomFade,
+    card: NameCard,
+    /// Set from the tick a run ends in death or victory until its result is left.
+    moment: Option<Moment>,
 }
 
 impl Presentation {
@@ -76,6 +81,9 @@ impl Presentation {
             camera: new_camera(game, view),
             camera_room: game.room().id,
             hurt: HurtEdge::default(),
+            fade: RoomFade::default(),
+            card: NameCard::default(),
+            moment: None,
         };
         let error = cast_error
             .or(tile_error)
@@ -113,7 +121,20 @@ impl Presentation {
         self.effects.clear();
         self.hud.clear();
         self.hurt.clear();
+        self.moment = None;
+        self.enter_room(game);
+    }
+
+    /// A different room is on screen: fade into it and name its boss.
+    fn enter_room(&mut self, game: &GameState) {
         self.cast.leave_room();
+        self.fade.start();
+        self.card.clear();
+        if let Some(boss) = game.room().boss_special.as_ref() {
+            if !boss.is_defeated() {
+                self.card.show(boss.name().to_owned());
+            }
+        }
         self.snap_camera(game);
     }
 
@@ -134,6 +155,8 @@ impl Presentation {
             self.cast.tick(game, run_speed, step);
             self.effects.update(step);
             self.hurt.tick(step);
+            self.fade.tick(step);
+            self.card.tick(step);
             self.hud.update(step);
             if let Some(body) = &mut self.player_body {
                 let player = game.player();
@@ -155,9 +178,32 @@ impl Presentation {
                 step,
             );
         } else {
-            self.cast.leave_room();
-            self.snap_camera(game);
+            self.enter_room(game);
         }
+        self.tick_moment(game, step);
+    }
+
+    /// Starts and ages the death or victory moment. The world is frozen by then.
+    fn tick_moment(&mut self, game: &GameState, step: f32) {
+        let Some(result) = game.run_result() else {
+            self.moment = None;
+            return;
+        };
+        // The hit that ended the run fades out instead of freezing with the world.
+        self.hurt.tick(step);
+        if let Some(moment) = &mut self.moment {
+            moment.tick(step);
+            return;
+        }
+        let boss = game.room().boss_special.as_ref();
+        self.moment = match result.outcome {
+            RunOutcome::Died => Some(Moment::new(false, game.player().position())),
+            RunOutcome::Cleared => {
+                let at = boss.map_or(game.player().position(), |boss| boss.visual_center());
+                Some(Moment::new(true, at))
+            }
+            RunOutcome::Abandoned => None,
+        };
     }
 
     /// Hands what happened since the last call to the particles, sounds and bars.
@@ -166,6 +212,12 @@ impl Presentation {
         self.effects.handle(&events, volume);
         if events.iter().any(|e| e.event == GameEvent::PlayerDamaged) {
             self.hurt.hit();
+        }
+        // A boss that is not the last one falls without ending the run.
+        if events.iter().any(|e| e.event == GameEvent::BossDefeated) {
+            if let Some(boss) = &game.room().boss_special {
+                self.card.show(format!("{} falls", boss.name()));
+            }
         }
         self.hud.handle(
             &events,
@@ -180,6 +232,8 @@ impl Presentation {
     /// drawing target, and the world rectangle it shows.
     pub fn draw(&mut self, game: &GameState, clock: f32) -> (RenderTarget, Rect) {
         let view = self.view;
+        let calm = game.settings().reduce_flashing;
+        self.cast.calm = calm;
         // Screen shake moves only the picture, not the camera that follows the player.
         let mut world_view = self.camera.view_rect_shaken(view, game.shake_offset());
         // The camera rests on whole art pixels, so sprites never shimmer against the world.
@@ -204,7 +258,12 @@ impl Presentation {
         if game.title_open() {
             title_screen::draw(game, view);
         } else {
-            screen_juice::edge(view, (1.0, 0.31, 0.427), self.hurt.alpha());
+            // A room entered since the last tick is covered until the camera is on it.
+            let covered = game.room().id != self.camera_room;
+            let fade = if covered { 1.0 } else { self.fade.alpha() };
+            screen_juice::cover(view, fade);
+            let hurt = self.hurt.alpha() * if calm { 0.5 } else { 1.0 };
+            screen_juice::edge(view, (1.0, 0.31, 0.427), hurt);
             hud::draw_hud(game, &self.hud, view);
             // The health bar's damage particles, in screen space on top of the HUD.
             self.hud.draw_particles();
@@ -220,6 +279,11 @@ impl Presentation {
             if game.shop_open() {
                 hud_shop::draw_shop(game, view);
             }
+            if let Some((text, alpha)) = self.card.shown() {
+                if game.run_result().is_none() && !game.is_paused() {
+                    screen_juice::card(view, text, alpha);
+                }
+            }
         }
         let pause_seed = game.pause_seed_label();
         hud::draw_pause_menu(
@@ -230,7 +294,13 @@ impl Presentation {
             view,
         );
         if !game.title_open() {
-            hud_run::draw_result(game, view);
+            match &self.moment {
+                Some(moment) if !moment.panel_ready() => {
+                    let at = moment.at - world_view.point();
+                    screen_juice::moment(view, moment, at, !calm);
+                }
+                _ => hud_run::draw_result(game, view),
+            }
         }
         (frame, world_view)
     }

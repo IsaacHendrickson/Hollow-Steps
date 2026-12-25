@@ -10,6 +10,7 @@
 //!     master_volume: 100,
 //!     fullscreen: false,
 //!     shake_percent: 100,
+//!     reduce_flashing: false,
 //! )
 //! ```
 //!
@@ -46,6 +47,8 @@ pub struct Settings {
     pub fullscreen: bool,
     /// 0 to 100 percent of the screen shake of `feel`.
     pub shake_percent: u32,
+    /// Holds flashes steady and leaves the bright ones out. Only the picture changes.
+    pub reduce_flashing: bool,
 }
 
 impl Default for Settings {
@@ -54,6 +57,7 @@ impl Default for Settings {
             master_volume: MAX_PERCENT,
             fullscreen: false,
             shake_percent: MAX_PERCENT,
+            reduce_flashing: false,
         }
     }
 }
@@ -66,6 +70,9 @@ struct File {
     master_volume: u32,
     fullscreen: bool,
     shake_percent: u32,
+    /// Missing in files saved before the setting existed.
+    #[serde(default)]
+    reduce_flashing: bool,
 }
 
 /// Just the version, read first so a file from a newer game says "unknown version" rather than
@@ -123,6 +130,7 @@ impl Settings {
             master_volume: self.master_volume,
             fullscreen: self.fullscreen,
             shake_percent: self.shake_percent,
+            reduce_flashing: self.reduce_flashing,
         })
     }
 
@@ -140,6 +148,7 @@ impl Settings {
             master_volume: file.master_volume,
             fullscreen: file.fullscreen,
             shake_percent: file.shake_percent,
+            reduce_flashing: file.reduce_flashing,
         };
         settings.validate()?;
         Ok(settings)

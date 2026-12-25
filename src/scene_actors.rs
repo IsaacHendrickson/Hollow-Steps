@@ -20,6 +20,9 @@ use crate::{body_draw, scene_danger};
 
 /// Seconds between the loops of neighboring enemies, so they do not move in step.
 const LOOP_SPREAD: f32 = 0.37;
+/// With Reduce flashing: how much of a hurt flash is left, and the steady warning strength.
+const CALM_HURT: f32 = 0.35;
+pub const CALM_PULSE: f32 = 0.5;
 
 /// Everything needed to draw the characters, kept between frames.
 pub struct Cast {
@@ -28,6 +31,8 @@ pub struct Cast {
     hero: HeroAnimator,
     booms: Booms,
     ghosts: Ghosts,
+    /// The Reduce flashing setting, set before each draw.
+    pub calm: bool,
     /// Seconds of play, which time the idle and walking loops.
     clock: f32,
 }
@@ -48,6 +53,7 @@ impl Cast {
             hero: HeroAnimator::default(),
             booms: Booms::default(),
             ghosts: Ghosts::default(),
+            calm: false,
             clock: 0.0,
         };
         (cast, sprite_error.or(look_error))
@@ -120,7 +126,7 @@ impl Cast {
     /// The blasts that have just hit.
     pub fn booms(&self) {
         for boom in self.booms.live() {
-            scene_danger::boom(boom.center, boom.radius, boom.age, true);
+            scene_danger::boom(boom.center, boom.radius, boom.age, !self.calm);
         }
     }
 
@@ -215,8 +221,10 @@ impl Cast {
         };
         let flash = body.flash_strength();
         if flash > 0.0 {
+            let flash = if self.calm { flash * CALM_HURT } else { flash };
             wash(body.visual.hurt.tint, flash);
         } else if let Some((feedback, strength)) = warning {
+            let strength = if self.calm { CALM_PULSE } else { strength };
             let strength = strength * feedback.warning_tint_strength * self.look.warning_overlay;
             wash(feedback.tint, strength);
         }
@@ -259,7 +267,10 @@ impl Cast {
         }
         if let Some((clip, frame)) = self.hero.frame(&sheet.meta) {
             sheet.draw(clip, frame, at, WHITE);
-            if flash {
+            // Calm: one steady tint while invulnerable instead of a white flicker.
+            if self.calm && player.health().is_invincible() {
+                sheet.wash(clip, frame, at, Color::new(1.0, 1.0, 1.0, CALM_HURT));
+            } else if !self.calm && flash {
                 sheet.wash(clip, frame, at, WHITE);
             }
         }

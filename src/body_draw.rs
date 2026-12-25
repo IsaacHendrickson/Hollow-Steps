@@ -11,6 +11,7 @@ use hollow_steps::player::Player;
 use hollow_steps::player_body::PlayerBody;
 use macroquad::prelude::*;
 
+use crate::scene_actors::CALM_PULSE;
 use crate::scene_danger;
 
 pub fn draw_enemy_body(enemy: &Enemy) {
@@ -172,14 +173,20 @@ fn blend(color: Color, tint: (f32, f32, f32), strength: f32) -> Color {
 }
 
 /// The area an enemy's warned attack will hit.
-pub fn draw_enemy_warning(enemy: &Enemy, clock: f32) {
-    if let Some(warning) = enemy.behavior().warning(enemy.size()) {
+pub fn draw_enemy_warning(enemy: &Enemy, clock: f32, calm: bool) {
+    if let Some(mut warning) = enemy.behavior().warning(enemy.size()) {
+        if calm {
+            warning.strength = CALM_PULSE;
+        }
         scene_danger::warning(enemy.position(), warning, clock);
     }
 }
 
-pub fn draw_boss_warning(boss: &BossSpecials, clock: f32) {
-    if let Some(warning) = boss.warning() {
+pub fn draw_boss_warning(boss: &BossSpecials, clock: f32, calm: bool) {
+    if let Some(mut warning) = boss.warning() {
+        if calm {
+            warning.strength = CALM_PULSE;
+        }
         scene_danger::warning(boss.position(), warning, clock);
     }
 }

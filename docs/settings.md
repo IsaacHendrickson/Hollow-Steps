@@ -15,6 +15,7 @@ keybind rows (see `docs/keybinds.md`) it has three rows that are saved in `setti
         master_volume: 100,
         fullscreen: false,
         shake_percent: 100,
+    reduce_flashing: false,
     )
 
 | Field           | Values        | Default | What it does                                      |
@@ -22,6 +23,7 @@ keybind rows (see `docs/keybinds.md`) it has three rows that are saved in `setti
 | `master_volume` | 0 to 100      | 100     | Scales every sound's volume                       |
 | `fullscreen`    | true or false | false   | Window mode                                       |
 | `shake_percent` | 0 to 100      | 100     | Scales the screen shake; 0 turns it off           |
+| `reduce_flashing` | true or false | false | Holds flashes steady and drops the bright ones; a file without it loads as false |
 
 - All three fields are required and unknown fields are refused. A value over 100 is a bad
   file, not a clamp.
@@ -55,13 +57,15 @@ keybind rows (see `docs/keybinds.md`) it has three rows that are saved in `setti
 
 ### The Settings screen
 
-- Rows, top to bottom: Volume, Screen shake, Fullscreen, the keybind rows, Reset keybinds,
+- Rows, top to bottom: Volume, Screen shake, Fullscreen, Reduce flashing, the keybind rows, Reset keybinds,
   Back. Up/Down (or W/S) move between them; the pause menu's navigation keys still work
   whatever the keybinds are.
 - **Volume and Screen shake** are sliders. Left/Right (or A/D) change them in steps of 5,
   clamped at 0 and 100. The mouse also works: click or drag on the bar to set it (snapped to
   steps of 5); it keeps following the pointer while the button is held, even outside the bar.
 - **Fullscreen** is a toggle: Enter, or a click.
+- **Reduce flashing** is a toggle: warnings and hurt tints stay steady, and blast and victory or death
+  flashes are left out. Timing is unchanged.
 - Changes apply at once. They are saved **when the screen is left** (Back, Escape, or
   closing the window with the screen open) and only if something changed, so dragging a slider
   does not write the file every frame.
