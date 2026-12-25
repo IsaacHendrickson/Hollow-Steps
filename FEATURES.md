@@ -271,3 +271,7 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Terrain tile set per preset, clipped to solids, same every load, recolored by room overrides, shown on the editor canvas; `src/terrain_tiles.rs`; `src/terrain_tiles/tests.rs`
 - Tileable theme layers per terrain preset and the hub, landmark sprites in room layers, both mirrored in flipped rooms; `src/backdrop_draw.rs`, `src/background.rs`; `tests/background.rs`
 - Plant and hanging-rock strips off terrain, soft lights with an off switch in `scene_look.ron`; `src/terrain_tiles.rs`, `src/scene_look.rs`; their tests
+- Pixel-art warnings, blasts, boss rings and landing marks, exactly over the hit area; `src/danger_look.rs`, `src/scene_danger.rs`; `danger_look` tests
+- Pixel-square particles, dash afterimages and a red screen edge when hurt; `src/juice.rs`, `src/effects.rs`, `src/screen_juice.rs`; `juice` tests
+- Fade into rooms, boss name and "falls" cards, death and victory moments before the result panel; `src/juice.rs`, `src/presentation.rs`; `juice` tests
+- Reduce flashing setting: steady warnings and hurt tints, no flashes; `src/settings.rs`, `src/scene_actors.rs`; `src/settings/tests.rs`

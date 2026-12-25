@@ -5,25 +5,34 @@ use hollow_steps::assets;
 use hollow_steps::body::BodyInstance;
 use hollow_steps::boss_special::BossSpecials;
 use hollow_steps::combat::StrikeDirection;
+use hollow_steps::danger_look::Booms;
 use hollow_steps::enemy::Enemy;
 use hollow_steps::enemy_attack::{AttackFeedback, Projectile};
 use hollow_steps::game::GameState;
+use hollow_steps::juice::Ghosts;
 use hollow_steps::player_body::PlayerBody;
 use hollow_steps::scene_look::SceneLook;
 use hollow_steps::sprite::anim::{self, Creature, Hero, HeroAnimator};
 use macroquad::prelude::*;
 
-use crate::body_draw;
 use crate::sprite_draw::{whole, Sheet, Sprites, Stand};
+use crate::{body_draw, scene_danger};
 
 /// Seconds between the loops of neighboring enemies, so they do not move in step.
 const LOOP_SPREAD: f32 = 0.37;
+/// With Reduce flashing: how much of a hurt flash is left, and the steady warning strength.
+const CALM_HURT: f32 = 0.35;
+pub const CALM_PULSE: f32 = 0.5;
 
 /// Everything needed to draw the characters, kept between frames.
 pub struct Cast {
     sprites: Sprites,
     pub look: SceneLook,
     hero: HeroAnimator,
+    booms: Booms,
+    ghosts: Ghosts,
+    /// The Reduce flashing setting, set before each draw.
+    pub calm: bool,
     /// Seconds of play, which time the idle and walking loops.
     clock: f32,
 }
@@ -42,6 +51,9 @@ impl Cast {
             sprites,
             look,
             hero: HeroAnimator::default(),
+            booms: Booms::default(),
+            ghosts: Ghosts::default(),
+            calm: false,
             clock: 0.0,
         };
         (cast, sprite_error.or(look_error))
@@ -83,6 +95,39 @@ impl Cast {
             running: velocity.x.abs() > run_speed,
         };
         self.hero.tick(&hero, step);
+        let feet = player.position() + vec2(0.0, player.size().y / 2.0);
+        let dashing = player
+            .dash_progress()
+            .map(|_| (feet, player.facing() < 0.0));
+        self.ghosts.tick(dashing, step);
+        let room = game.room();
+        let blasts = room.enemies.iter().flat_map(|enemy| {
+            let behavior = enemy.behavior();
+            behavior.blasts().iter().chain(behavior.rings())
+        });
+        let rings = room.boss_special.iter().flat_map(|boss| boss.rings());
+        let exploded = blasts
+            .filter(|blast| blast.exploded)
+            .map(|blast| (blast.position, blast.radius))
+            .chain(
+                rings
+                    .filter(|ring| ring.exploded())
+                    .map(|ring| (ring.position(), ring.radius())),
+            );
+        self.booms.tick(exploded, step);
+    }
+
+    /// Forgets what was in flight in the room just left.
+    pub fn leave_room(&mut self) {
+        self.booms.clear();
+        self.ghosts.clear();
+    }
+
+    /// The blasts that have just hit.
+    pub fn booms(&self) {
+        for boom in self.booms.live() {
+            scene_danger::boom(boom.center, boom.radius, boom.age, !self.calm);
+        }
     }
 
     fn sheet_of<'a>(
@@ -176,8 +221,10 @@ impl Cast {
         };
         let flash = body.flash_strength();
         if flash > 0.0 {
+            let flash = if self.calm { flash * CALM_HURT } else { flash };
             wash(body.visual.hurt.tint, flash);
         } else if let Some((feedback, strength)) = warning {
+            let strength = if self.calm { CALM_PULSE } else { strength };
             let strength = strength * feedback.warning_tint_strength * self.look.warning_overlay;
             wash(feedback.tint, strength);
         }
@@ -207,9 +254,23 @@ impl Cast {
             facing_left: player.facing() < 0.0,
             scale: whole(instance.visual.scale),
         };
+        if let Some(clip) = sheet.meta.animations.get("dash") {
+            for ghost in self.ghosts.live() {
+                let stand = Stand {
+                    feet: ghost.feet,
+                    facing_left: ghost.facing_left,
+                    scale: at.scale,
+                };
+                let color = Color::new(0.27, 0.88, 0.85, ghost.alpha());
+                sheet.wash(clip, 0, stand, color);
+            }
+        }
         if let Some((clip, frame)) = self.hero.frame(&sheet.meta) {
             sheet.draw(clip, frame, at, WHITE);
-            if flash {
+            // Calm: one steady tint while invulnerable instead of a white flicker.
+            if self.calm && player.health().is_invincible() {
+                sheet.wash(clip, frame, at, Color::new(1.0, 1.0, 1.0, CALM_HURT));
+            } else if !self.calm && flash {
                 sheet.wash(clip, frame, at, WHITE);
             }
         }

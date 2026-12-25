@@ -74,6 +74,8 @@ Gameplay modules (pure rules, no rendering):
 - `src/assets.rs`, `events`, `timestep`, `camera`, `game/camera_bounds`, `search`: asset paths, `GameEvent` queue, fixed 120 Hz step, follow camera, list filter
 - `src/sound.rs`, `sound_synth`, `particles`, `feel`, `background`, `backdrop_draw`, `postfx`: sounds, particles, hit-stop, shake, backgrounds, glow
 - `src/sprite.rs` (+ `sprite/`), `scene_look`, `enemy/look`, `player/pose_state`: sheets, animation choice, backdrop colors; `docs/sprites.md`
+- `src/danger_look.rs`, `scene_danger`: pixel warnings, blast and ring marks, inside the real hit area; blasts kept on screen
+- `src/juice.rs`, `screen_juice`: picture-only timers and overlays: dash afterimages, hurt edge, room fade, boss name card, death and victory moments
 - `src/item.rs`, `coin`, `charms`, `room_charms`, `editor_charms`, `charm_editor`, `charm_history`: items, coins, 7 charm effects, charms in rooms, Charms edits
 - `src/profile.rs`, `run`, `run/screen`, `upgrades`, `upgrade_editor`, `snapshot_history`: profile.ron, run loop, upgrades; `docs/run-and-profile.md`
 - `src/difficulty.rs`: difficulty tiers: rules and data/difficulty.ron, scale(tier); `docs/run-and-profile.md`

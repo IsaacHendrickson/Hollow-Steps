@@ -2,7 +2,7 @@
 //!
 //! Pure state and layout, no window. `GameState` owns one and stops the simulation while it is
 //! open; `main.rs` turns keys and the mouse into the calls below and draws the result. The
-//! Settings screen has the Volume and Screen shake sliders and the Fullscreen toggle, then the
+//! Settings screen has the Volume and Screen shake sliders, the Fullscreen and Reduce flashing toggles, then the
 //! keybinds: a row per action with its primary and alternate key, a Reset keybinds button and
 //! Back. The menu only tracks which key slot is waiting for a key and which slider the mouse
 //! holds; `GameState` owns the bindings and the settings themselves and changes them
@@ -41,6 +41,8 @@ pub enum PauseItem {
     ScreenShake,
     /// Settings row: switches between fullscreen and a window.
     Fullscreen,
+    /// Settings row: holds flashes steady.
+    ReduceFlashing,
     /// Main screen of a run: asks whether to give the run up.
     AbandonRun,
     /// Confirm screen: gives the run up.
@@ -61,6 +63,7 @@ impl PauseItem {
             Self::Volume => "Volume",
             Self::ScreenShake => "Screen shake",
             Self::Fullscreen => "Fullscreen",
+            Self::ReduceFlashing => "Reduce flashing",
             Self::AbandonRun | Self::ConfirmAbandon => "Abandon run",
             Self::KeepPlaying => "Keep playing",
         }
@@ -89,10 +92,11 @@ pub enum PauseScreen {
 }
 
 /// The Settings screen's value rows, above its buttons.
-static SETTING_ROWS: [PauseItem; 3] = [
+static SETTING_ROWS: [PauseItem; 4] = [
     PauseItem::Volume,
     PauseItem::ScreenShake,
     PauseItem::Fullscreen,
+    PauseItem::ReduceFlashing,
 ];
 
 /// The Settings screen's buttons: a keybind row per action (in `Action::ALL` order), then Reset
@@ -158,6 +162,8 @@ pub enum PauseOutcome {
     AbandonRun,
     /// The Fullscreen setting should flip (`GameState` does it).
     ToggleFullscreen,
+    /// The Reduce flashing setting should flip (`GameState` does it).
+    ToggleReduceFlashing,
 }
 
 /// The pause menu. Closed until `escape` opens it.
@@ -395,6 +401,12 @@ impl PauseMenu {
                 self.listening = None;
                 self.note = None;
                 return PauseOutcome::ToggleFullscreen;
+            }
+            PauseItem::ReduceFlashing => {
+                self.selected = index;
+                self.listening = None;
+                self.note = None;
+                return PauseOutcome::ToggleReduceFlashing;
             }
         }
         PauseOutcome::Continue

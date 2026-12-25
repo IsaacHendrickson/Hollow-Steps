@@ -7,10 +7,11 @@ use super::*;
 use crate::settings::Slider;
 
 const VIEW: Vec2 = Vec2::new(960.0, 540.0);
-const ROWS: [PauseItem; 3] = [
+const ROWS: [PauseItem; 4] = [
     PauseItem::Volume,
     PauseItem::ScreenShake,
     PauseItem::Fullscreen,
+    PauseItem::ReduceFlashing,
 ];
 
 fn settings_menu() -> PauseMenu {
@@ -37,11 +38,11 @@ fn only_the_settings_screen_has_value_rows() {
     }
     assert_eq!(
         ROWS.map(PauseItem::label),
-        ["Volume", "Screen shake", "Fullscreen"]
+        ["Volume", "Screen shake", "Fullscreen", "Reduce flashing"]
     );
     assert_eq!(
         ROWS.map(PauseItem::slider),
-        [Some(Slider::Volume), Some(Slider::ScreenShake), None]
+        [Some(Slider::Volume), Some(Slider::ScreenShake), None, None]
     );
 }
 
@@ -58,7 +59,7 @@ fn down_and_up_pass_through_the_rows_in_the_order_they_are_drawn() {
         menu.selected_item(),
         Some(PauseItem::Bind(Action::MoveLeft))
     );
-    menu.step(-4);
+    menu.step(-5);
     assert_eq!(menu.selected_item(), Some(PauseItem::Back));
 }
 
@@ -68,6 +69,10 @@ fn enter_switches_fullscreen_and_only_selects_a_slider() {
         (PauseItem::Volume, PauseOutcome::Continue),
         (PauseItem::ScreenShake, PauseOutcome::Continue),
         (PauseItem::Fullscreen, PauseOutcome::ToggleFullscreen),
+        (
+            PauseItem::ReduceFlashing,
+            PauseOutcome::ToggleReduceFlashing,
+        ),
     ] {
         let mut menu = settings_menu();
         menu.select(item);

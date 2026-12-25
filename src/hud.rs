@@ -423,8 +423,13 @@ fn draw_setting_row(
             draw_rectangle_lines(value.x, value.y, value.w, value.h, 2.0, border);
             format!("{percent}%")
         }
-        None if settings.fullscreen => "On".to_owned(),
-        None => "Off".to_owned(),
+        None => {
+            let on = match item {
+                PauseItem::ReduceFlashing => settings.reduce_flashing,
+                _ => settings.fullscreen,
+            };
+            if on { "On" } else { "Off" }.to_owned()
+        }
     };
     draw_text_centered(&text, value, font_size, WHITE);
 }
@@ -448,7 +453,9 @@ fn draw_settings_status(menu: &PauseMenu, view: Vec2) {
         (None, None) => {
             let hint = match menu.selected_item() {
                 Some(item) if item.slider().is_some() => "Left/Right or drag to change.",
-                Some(PauseItem::Fullscreen) => "Enter or click to switch.",
+                Some(PauseItem::Fullscreen | PauseItem::ReduceFlashing) => {
+                    "Enter or click to switch."
+                }
                 _ => "Enter or click to rebind a key. Left/Right switch keys.",
             };
             (hint.to_owned(), LIGHTGRAY)

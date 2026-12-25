@@ -203,7 +203,7 @@ fn bind(action: Action) -> PauseItem {
 /// The Settings screen with the first keybind row (Move left) selected.
 fn first_row_menu() -> PauseMenu {
     let mut menu = settings_menu();
-    menu.step(4); // from Back, around past the three setting rows
+    menu.step(5); // from Back, around past the four setting rows
     assert_eq!(menu.selected_item(), Some(bind(Action::MoveLeft)));
     menu
 }

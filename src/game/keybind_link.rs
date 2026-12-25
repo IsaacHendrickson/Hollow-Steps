@@ -108,6 +108,10 @@ impl GameState {
                 self.toggle_fullscreen();
                 PauseOutcome::Continue
             }
+            PauseOutcome::ToggleReduceFlashing => {
+                self.toggle_reduce_flashing();
+                PauseOutcome::Continue
+            }
             PauseOutcome::ResetKeybinds => {
                 self.reset_keybinds();
                 PauseOutcome::Continue
