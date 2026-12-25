@@ -34,6 +34,7 @@ mod postfx_pass;
 mod presentation;
 mod scene;
 mod scene_actors;
+mod scene_danger;
 mod scene_enemy_bars;
 mod scene_exits;
 mod scene_hazards;

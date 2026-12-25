@@ -16,8 +16,8 @@ use crate::scene_actors::Cast;
 use crate::scene_pickups::Pickups;
 use crate::tile_draw::TileSheets;
 use crate::{
-    body_draw, scene_enemy_bars, scene_exits, scene_hazards, scene_puzzles, scene_shop,
-    terrain_draw,
+    body_draw, scene_danger, scene_enemy_bars, scene_exits, scene_hazards, scene_puzzles,
+    scene_shop, terrain_draw,
 };
 
 /// The terrain drawing kept between frames: the tile sets, this room's tiles, and the shapes
@@ -144,11 +144,12 @@ pub fn draw_scene(
             .iter()
             .chain(enemy.behavior().rings())
         {
-            let color = if blast.exploded { RED } else { ORANGE };
-            draw_circle_lines(blast.position.x, blast.position.y, blast.radius, 2.0, color);
+            if !blast.exploded {
+                scene_danger::pending_circle(blast.position, blast.radius, clock);
+            }
         }
         let top = cast.enemy(enemy, index);
-        body_draw::draw_enemy_warning(enemy);
+        body_draw::draw_enemy_warning(enemy, clock);
         cast.projectiles(
             enemy.behavior().projectiles(),
             enemy.behavior().projectile_feedback().tint,
@@ -157,8 +158,9 @@ pub fn draw_scene(
         scene_enemy_bars::draw(enemy, top);
     }
     if let Some(boss) = &room.boss_special {
-        draw_boss_special(cast, boss, bounds.floor_y);
+        draw_boss_special(cast, boss, bounds.floor_y, clock);
     }
+    cast.booms();
     cast.player(game, player_body);
     cast.slash(game);
     ground.pickups.draw_bursts(cast.sprites(), clock);
@@ -268,22 +270,20 @@ fn draw_background(
     }
 }
 
-fn draw_boss_special(cast: &Cast, boss: &BossSpecials, floor_y: f32) {
+fn draw_boss_special(cast: &Cast, boss: &BossSpecials, floor_y: f32, clock: f32) {
     if !boss.is_defeated() {
-        body_draw::draw_boss_warning(boss);
+        body_draw::draw_boss_warning(boss, clock);
         cast.projectiles(boss.projectiles(), boss.projectile_feedback().tint);
         if let Some((target_x, radius)) = boss.landing_preview() {
-            draw_rectangle(target_x - radius, floor_y - 12.0, radius * 2.0, 12.0, RED);
+            scene_danger::landing(
+                Rect::new(target_x - radius, floor_y - 12.0, radius * 2.0, 12.0),
+                clock,
+            );
         }
         for ring in boss.rings() {
-            let color = if ring.exploded() { ORANGE } else { RED };
-            draw_circle_lines(
-                ring.position().x,
-                ring.position().y,
-                ring.radius(),
-                3.0,
-                color,
-            );
+            if !ring.exploded() {
+                scene_danger::pending_circle(ring.position(), ring.radius(), clock);
+            }
         }
         if cast.boss(boss) {
             // Drawn from its sprite sheet.

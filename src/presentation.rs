@@ -106,6 +106,7 @@ impl Presentation {
     pub fn restart(&mut self, game: &GameState) {
         self.effects.clear();
         self.hud.clear();
+        self.cast.leave_room();
         self.snap_camera(game);
     }
 
@@ -146,6 +147,7 @@ impl Presentation {
                 step,
             );
         } else {
+            self.cast.leave_room();
             self.snap_camera(game);
         }
     }

@@ -11,6 +11,8 @@ use hollow_steps::player::Player;
 use hollow_steps::player_body::PlayerBody;
 use macroquad::prelude::*;
 
+use crate::scene_danger;
+
 pub fn draw_enemy_body(enemy: &Enemy) {
     // The picture is drawn in the visual box; the hitbox (`enemy.size()`) is only gameplay.
     let (center, size) = (enemy.visual_center(), enemy.visual_size());
@@ -169,44 +171,16 @@ fn blend(color: Color, tint: (f32, f32, f32), strength: f32) -> Color {
     )
 }
 
-/// The outline of the area an enemy's warned attack will hit.
-pub fn draw_enemy_warning(enemy: &Enemy) {
-    draw_warning(enemy.position(), enemy.behavior().warning(enemy.size()));
+/// The area an enemy's warned attack will hit.
+pub fn draw_enemy_warning(enemy: &Enemy, clock: f32) {
+    if let Some(warning) = enemy.behavior().warning(enemy.size()) {
+        scene_danger::warning(enemy.position(), warning, clock);
+    }
 }
 
-pub fn draw_boss_warning(boss: &hollow_steps::boss_special::BossSpecials) {
-    draw_warning(boss.position(), boss.warning());
-}
-
-fn draw_warning(origin: Vec2, warning: Option<hollow_steps::enemy_attack::AttackWarning>) {
-    let Some(warning) = warning else {
-        return;
-    };
-    let center = warning.attack.center(origin);
-    let size = Vec2::from(warning.attack.size);
-    let feedback = warning.feedback;
-    let color = Color::new(
-        feedback.tint.0,
-        feedback.tint.1,
-        feedback.tint.2,
-        feedback.outline_alpha,
-    );
-    match warning.attack.shape {
-        hollow_steps::enemy_attack::AttackShape::Rect => draw_rectangle_lines(
-            center.x - size.x / 2.0,
-            center.y - size.y / 2.0,
-            size.x,
-            size.y,
-            feedback.outline_width,
-            color,
-        ),
-        hollow_steps::enemy_attack::AttackShape::Circle => draw_circle_lines(
-            center.x,
-            center.y,
-            size.x / 2.0,
-            feedback.outline_width,
-            color,
-        ),
+pub fn draw_boss_warning(boss: &BossSpecials, clock: f32) {
+    if let Some(warning) = boss.warning() {
+        scene_danger::warning(boss.position(), warning, clock);
     }
 }
 

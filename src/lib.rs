@@ -25,6 +25,7 @@ pub mod combat;
 pub mod config_file;
 pub mod crumble;
 pub mod damage;
+pub mod danger_look;
 pub mod definition_editor;
 pub mod difficulty;
 pub mod door_exit;

@@ -5,6 +5,7 @@ use hollow_steps::assets;
 use hollow_steps::body::BodyInstance;
 use hollow_steps::boss_special::BossSpecials;
 use hollow_steps::combat::StrikeDirection;
+use hollow_steps::danger_look::Booms;
 use hollow_steps::enemy::Enemy;
 use hollow_steps::enemy_attack::{AttackFeedback, Projectile};
 use hollow_steps::game::GameState;
@@ -13,8 +14,8 @@ use hollow_steps::scene_look::SceneLook;
 use hollow_steps::sprite::anim::{self, Creature, Hero, HeroAnimator};
 use macroquad::prelude::*;
 
-use crate::body_draw;
 use crate::sprite_draw::{whole, Sheet, Sprites, Stand};
+use crate::{body_draw, scene_danger};
 
 /// Seconds between the loops of neighboring enemies, so they do not move in step.
 const LOOP_SPREAD: f32 = 0.37;
@@ -24,6 +25,7 @@ pub struct Cast {
     sprites: Sprites,
     pub look: SceneLook,
     hero: HeroAnimator,
+    booms: Booms,
     /// Seconds of play, which time the idle and walking loops.
     clock: f32,
 }
@@ -42,6 +44,7 @@ impl Cast {
             sprites,
             look,
             hero: HeroAnimator::default(),
+            booms: Booms::default(),
             clock: 0.0,
         };
         (cast, sprite_error.or(look_error))
@@ -83,6 +86,33 @@ impl Cast {
             running: velocity.x.abs() > run_speed,
         };
         self.hero.tick(&hero, step);
+        let room = game.room();
+        let blasts = room.enemies.iter().flat_map(|enemy| {
+            let behavior = enemy.behavior();
+            behavior.blasts().iter().chain(behavior.rings())
+        });
+        let rings = room.boss_special.iter().flat_map(|boss| boss.rings());
+        let exploded = blasts
+            .filter(|blast| blast.exploded)
+            .map(|blast| (blast.position, blast.radius))
+            .chain(
+                rings
+                    .filter(|ring| ring.exploded())
+                    .map(|ring| (ring.position(), ring.radius())),
+            );
+        self.booms.tick(exploded, step);
+    }
+
+    /// Forgets what was in flight in the room just left.
+    pub fn leave_room(&mut self) {
+        self.booms.clear();
+    }
+
+    /// The blasts that have just hit.
+    pub fn booms(&self) {
+        for boom in self.booms.live() {
+            scene_danger::boom(boom.center, boom.radius, boom.age, true);
+        }
     }
 
     fn sheet_of<'a>(
