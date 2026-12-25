@@ -1,0 +1,80 @@
+// Sprite source for 'crumble': one letter per art pixel, '.' is empty.
+// Edit a letter, then run `cargo run --example make_sprites`. See docs/sprites.md.
+(
+    size: (16, 10),
+    anchor: (8, 10),
+    palette: {
+        '#': "07060f",
+        's': "c9c6d9",
+        'S': "6f6c86",
+        't': "3a3852",
+    },
+    animations: {
+        "idle": (
+            ms: [200, 200, 200, 200, 200],
+            loops: true,
+            frames: [
+"
+ssss.sssss.sssss
+ttts#stttts#sttt
+tttt#ttttt#ttttt
+ttttt#tttt#ttttt
+ttttt#tttttttttt
+tttttttttttttttt
+tttttttttttttttt
+StttttStttttSttt
+SS.SSSS.SSS.SSSS
+.S...S....S...S.
+",
+"
+ssss.sssss.sssss
+ttts#stttts#sttt
+tttt#ttttt#ttttt
+ttttt#tttt#stttt
+ttttt#stttt#tttt
+tttt#ttttttt#ttt
+tttt#ttttttttttt
+StttttStttttSttt
+SS.SSSS.SSS.SSSS
+.S...S....S...S.
+",
+"
+ssss.sssss.sssss
+ttts#stttts#sttt
+tttt#ttttt#ttttt
+ttttt#tttt#stttt
+ttttt#stttt#tttt
+tttt#ttttttt#stt
+tttt#stttttt#ttt
+Stttt#Stttt#Sttt
+SS.SS#S.SSS#SSSS
+.S...S#...S...S.
+",
+"
+ssss.sssss.sssss
+ttts##sttts#sttt
+tttt##tttt#ttttt
+ttttt##ttt#stttt
+ttttt##tttt#tt##
+tttt#ttttttt##st
+ttt##stttttt#ttt
+S##tt#Stttt#Sttt
+SS.SS#S.SSS#SSSS
+.S...S#...S...S.
+",
+"
+ssss.sssss.sssss
+ttts##sttts##stt
+tttt##tttt#t#ttt
+ttttt##ttt#st#tt
+ttttt##sttt#t###
+tttt##tttttt##st
+ttt###tttttt#ttt
+S##tt#Stttt#Sttt
+SS.SS#S.SSS#SSSS
+.S...S#s..S...S.
+",
+            ],
+        ),
+    },
+)

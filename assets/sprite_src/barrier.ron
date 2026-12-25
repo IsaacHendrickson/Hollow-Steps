@@ -1,0 +1,63 @@
+// Sprite source for 'barrier': one letter per art pixel, '.' is empty.
+// Edit a letter, then run `cargo run --example make_sprites`. See docs/sprites.md.
+(
+    size: (8, 16),
+    anchor: (4, 16),
+    palette: {
+        '#': "07060f",
+        '^': "1d2140",
+        'W': "ffffff",
+        '7': "ffffff60",
+        't': "3a3852",
+    },
+    animations: {
+        "idle": (
+            ms: [200],
+            loops: true,
+            frames: [
+"
+.t####^.
+.t####^.
+.t####^.
+.t####^.
+.t####^.
+.t####^.
+.t####^.
+.t####^.
+.t####^.
+.t####^.
+.t####^.
+.t####^.
+.t####^.
+.t####^.
+.t####^.
+.t####^.
+",
+            ],
+        ),
+        "tint": (
+            ms: [200],
+            loops: true,
+            frames: [
+"
+...WW...
+...WW...
+...WW...
+...WW...
+...WW...
+...WW...
+..7WW7..
+...77...
+...WW...
+...WW...
+...WW...
+...WW...
+...WW...
+...WW...
+..7WW7..
+...77...
+",
+            ],
+        ),
+    },
+)

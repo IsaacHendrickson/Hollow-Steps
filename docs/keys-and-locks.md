@@ -69,7 +69,7 @@ remembered. A **run reset** (`reset_run_state`) rebuilds the rooms from their fi
   number inside a key's marker (`src/editor_ui/lock_labels.rs`, `labels` is a pure function over
   the markers; none while one exit's arrival is shown).
 - Where the text goes is one rule for the game and the editor: `exit_lock::label_rect`. In the
-  game, `src/scene_locks.rs` outlines a locked band and writes "Key 3".
+  game, `src/scene_exits.rs` bars a locked exit, hangs a padlock on it and writes "Key 3".
 - A link or **Set exit target** changes `target_room` and `spawn` in place, so the exit keeps its
   lock (two-way links keep both exits' locks).
 

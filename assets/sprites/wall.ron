@@ -1,0 +1,15 @@
+// Built from assets/sprite_src/wall.ron by `cargo run --example make_sprites`.
+(
+    size: (16, 16),
+    anchor: (8, 16),
+    top: 0,
+    animations: {
+        "idle": (
+            row: 0,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+    },
+)

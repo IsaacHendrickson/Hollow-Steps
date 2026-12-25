@@ -1,0 +1,22 @@
+// Built from assets/sprite_src/mover.ron by `cargo run --example make_sprites`.
+(
+    size: (16, 10),
+    anchor: (8, 10),
+    top: 0,
+    animations: {
+        "end": (
+            row: 0,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "idle": (
+            row: 1,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+    },
+)

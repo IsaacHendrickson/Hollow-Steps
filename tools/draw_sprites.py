@@ -30,6 +30,22 @@ SHEETS = {
     "projectile": ("sprites.enemies", "projectile"),
     "ash_warden": ("sprites.bosses", "ash_warden"),
     "cinder_hound": ("sprites.bosses", "cinder_hound"),
+    "coin": ("sprites.pickups", "coin"),
+    "items": ("sprites.pickups", "items"),
+    "charms": ("sprites.pickups", "charms"),
+    "glint": ("sprites.pickups", "glint"),
+    "burst": ("sprites.pickups", "burst"),
+    "shop": ("sprites.props", "shop"),
+    "switch": ("sprites.props", "switch"),
+    "wall": ("sprites.props", "wall"),
+    "crack": ("sprites.props", "crack"),
+    "crumble": ("sprites.props", "crumble"),
+    "mover": ("sprites.props", "mover"),
+    "barrier": ("sprites.props", "barrier"),
+    "grate": ("sprites.props", "grate"),
+    "spikes": ("sprites.props", "spikes"),
+    "thorns": ("sprites.props", "thorns"),
+    "lava": ("sprites.props", "lava"),
 }
 
 

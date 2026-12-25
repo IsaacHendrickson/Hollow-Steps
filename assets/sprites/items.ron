@@ -1,0 +1,92 @@
+// Built from assets/sprite_src/items.ron by `cargo run --example make_sprites`.
+(
+    size: (16, 16),
+    anchor: (8, 16),
+    top: 2,
+    animations: {
+        "dash": (
+            row: 0,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "double_jump": (
+            row: 1,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "key1": (
+            row: 2,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "key2": (
+            row: 3,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "key3": (
+            row: 4,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "key4": (
+            row: 5,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "key5": (
+            row: 6,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "key6": (
+            row: 7,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "key7": (
+            row: 8,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "key8": (
+            row: 9,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "shard": (
+            row: 10,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+        "wall_jump": (
+            row: 11,
+            ms: [
+                200,
+            ],
+            loops: true,
+        ),
+    },
+)

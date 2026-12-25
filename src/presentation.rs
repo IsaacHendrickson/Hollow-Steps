@@ -66,6 +66,7 @@ impl Presentation {
                 tiles: TileLook::default(),
                 shapes: TerrainLook::default(),
                 pictures,
+                pickups: Default::default(),
             },
             camera: new_camera(game, view),
             camera_room: game.room().id,

@@ -92,7 +92,7 @@ Gameplay modules (pure rules, no rendering):
 - `src/gates.rs`, `dungeon_check`, `dungeon_map`: gate marks, Check dungeon, dungeon map (play, editor); `docs/gates.md`, `dungeon-check.md`, `dungeon-map.md`
 - `src/terrain.rs`, `terrain_style` (+ `terrain_style/`), `terrain_styles`, `game/terrain_link`: solids and collision, procedural look as a draw list, presets
 - `src/terrain_tiles.rs`, `tile_draw`: tile layout and drawing from `assets/tiles/` (`tools/draw_tiles.py`); `docs/terrain-look.md`
-- `src/hazard.rs`, `hazard_look`, `editor_hazard`, `scene_hazards`, `editor_panel/hazard_panel`: terrain hazards; `docs/hazards.md`
+- `src/hazard.rs`, `hazard_look`, `editor_hazard`, `scene_hazards`, `scene_tiles`, `editor_panel/hazard_panel`: terrain hazards; `docs/hazards.md`
 - `src/puzzle.rs`, `editor_puzzle`, `scene_puzzles`, `game/world_puzzles`, `editor_panel/puzzle_panel`: breakable walls, switches, barriers; `docs/puzzles.md`
 - `src/crumble.rs`, `moving`, `editor_{crumble,moving}`, `editor_panel/{crumble,moving}_panel`, `game/world_crumbles`: platforms; `docs/puzzles.md`
 - `src/editor.rs`, `editor_draft`, `editor_files`, `editor_session`, `editor_history`, `editor_guard`, `editor_look`: room editor: layout, files, undo, guard
@@ -109,12 +109,12 @@ Composition and front end:
 - `src/game/test_room.rs`, `game/editor_save`, `game/map_link`: Test room (plays the editor draft), editor save (checks, staged write), rooms seen this run
 - `src/charm_menu.rs` (+ `charm_menu/`), `charm_input`, `hud_charms`, `charm_panel` (+ `charm_panel/`), `game/charm_link`, `game/charm_editor_link`: Charms UI
 - `src/hud.rs`, `hud_bars` (+ `hud_bars/`), `hud_bars_draw`, `hud_damage`, `hud_layout`, `hud_run`: HUD, health and mana bars, result screen, inventory
-- `src/shop_input.rs`, `hud_shop`, `scene_shop`, `hud_map`: hub shop input and drawing, map screen
+- `src/shop_input.rs`, `hud_shop`, `scene_shop`, `hud_map`, `scene_exits`, `scene_enemy_bars`: shop, map, exits, health bars
 - `src/editor_panel.rs` (+ `editor_panel/`), `editor_ui` (+ `editor_ui/`): egui editor panel frame, one sub-module per panel; window state and canvas frame
 - `src/editor_panel/room_name_field.rs`, `editor_panel/name_dialog`, `editor_panel/link_dialog`, `editor_panel/link_panel`: room name, New room, exit-link UI
 - `src/editor_visuals.rs`, `terrain_canvas`, `terrain_draw`, `body_draw`, `scene`, `effects`, `postfx_pass`: Macroquad drawing: canvas, terrain, bodies, effects
 - `src/player_panel.rs` (+ `player_panel/`), `tuning_panel`, `tuning_panel/run`, `upgrade_panel` (+ `upgrade_panel/`), `game/upgrade_editor_link`: panels, F4
-- `src/scene_actors.rs`, `sprite_draw`: draw characters, slash and shots from `assets/sprites/`; `docs/sprites.md`
+- `src/scene_actors.rs`, `scene_pickups`, `sprite_draw`: characters, slash, shots, pickups from `assets/sprites/`; `docs/sprites.md`
 - `src/presentation.rs`, `shot`, `shot_run`, `game/shot_link`: one tick and draw for play and `--shot` screenshots; `tools/shots.sh`
 - `src/pause_input.rs`, `startup`, `main`: pause menu input, start-up and load errors, window and frame loop; `main.rs` stays thin, no gameplay rules
 

@@ -1,0 +1,18 @@
+// Built from assets/sprite_src/coin.ron by `cargo run --example make_sprites`.
+(
+    size: (14, 14),
+    anchor: (7, 14),
+    top: 2,
+    animations: {
+        "idle": (
+            row: 0,
+            ms: [
+                120,
+                120,
+                120,
+                120,
+            ],
+            loops: true,
+        ),
+    },
+)

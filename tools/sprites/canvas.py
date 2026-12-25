@@ -26,10 +26,28 @@ PALETTE = {
     "W": "ffffff",  # tinted by the game (projectiles)
     "7": "ffffff60",
     "8": "ffffff30",
+    "g": "ffd45c",  # reward
+    "G": "fff6cf",  # reward core
+    "o": "b8842a",  # reward shade
+    "m": "b48cff",  # magic
+    "M": "6a4fb0",  # magic shade
+    "n": "eadcff",  # magic light
+    "u": "ffe9b0",  # usable
+    "U": "a88c58",  # usable shade
+    "s": "c9c6d9",  # breakable
+    "S": "6f6c86",  # breakable shade
+    "t": "3a3852",  # worked stone and metal
+    "9": "ffd45c46",  # reward glow
+    "0": "ffd45c1c",
+    "j": "b48cff46",  # magic glow
+    "J": "b48cff1c",
+    "q": "ffe9b040",  # usable glow
+    "Q": "ffe9b01a",
+    "L": "b9cbe0",  # worked metal, lit
 }
 
 # Accent letter -> (near halo, faint outer halo).
-GLOW = {"c": ("1", "2"), "d": ("3", "4"), "w": ("5", "6")}
+GLOW = {"c": ("1", "2"), "d": ("3", "4"), "w": ("5", "6"), "g": ("9", "0"), "m": ("j", "J"), "u": ("q", "Q")}
 
 
 class Grid:
@@ -140,7 +158,7 @@ class Grid:
         near, far = {}, {}
         for y in range(self.h):
             for x in range(self.w):
-                accent = {"C": "c"}.get(self.cells[y][x], self.cells[y][x])
+                accent = {"C": "c", "G": "g", "n": "m"}.get(self.cells[y][x], self.cells[y][x])
                 if accent not in GLOW:
                     continue
                 inner, outer = GLOW[accent]

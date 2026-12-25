@@ -46,6 +46,8 @@ impl WorldCharm {
 /// A charm lying in the room being played, as the scene draws it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LyingCharm {
+    /// The charm's id in `charms.ron`, which picks its icon.
+    pub id: String,
     /// Center of the charm's rectangle.
     pub position: Vec2,
     /// The charm's swatch color.

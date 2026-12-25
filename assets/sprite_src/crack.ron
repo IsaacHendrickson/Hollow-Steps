@@ -1,0 +1,35 @@
+// Sprite source for 'crack': one letter per art pixel, '.' is empty.
+// Edit a letter, then run `cargo run --example make_sprites`. See docs/sprites.md.
+(
+    size: (4, 16),
+    anchor: (2, 16),
+    palette: {
+        's': "c9c6d9",
+    },
+    animations: {
+        "idle": (
+            ms: [200],
+            loops: true,
+            frames: [
+"
+....
+....
+..s.
+..s.
+.s..
+.s..
+..s.
+..ss
+..s.
+.s..
+ss..
+.s..
+..s.
+..s.
+....
+....
+",
+            ],
+        ),
+    },
+)

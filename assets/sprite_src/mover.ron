@@ -1,0 +1,49 @@
+// Sprite source for 'mover': one letter per art pixel, '.' is empty.
+// Edit a letter, then run `cargo run --example make_sprites`. See docs/sprites.md.
+(
+    size: (16, 10),
+    anchor: (8, 10),
+    palette: {
+        '#': "07060f",
+        't': "3a3852",
+        'L': "b9cbe0",
+    },
+    animations: {
+        "idle": (
+            ms: [200],
+            loops: true,
+            frames: [
+"
+LLLLLLLLLLLLLLLL
+LLLLLLLLLLLLLLLL
+tttttttttttttttt
+tttttttLLttttttt
+tttttttL#ttttttt
+tttttttttttttttt
+tttttttttttttttt
+################
+################
+................
+",
+            ],
+        ),
+        "end": (
+            ms: [200],
+            loops: true,
+            frames: [
+"
+LLLL............
+LLLL............
+LttL............
+L##L............
+LttL............
+L##L............
+LttL............
+####............
+####............
+................
+",
+            ],
+        ),
+    },
+)

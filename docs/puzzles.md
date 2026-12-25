@@ -32,10 +32,10 @@ platforms".
 - **Notice.** Turning a switch on shows "Switch N on" with the notice the locks use (`Locks::notice`). A
   broken wall has no notice. No sound, no particles, and no `GameEvent`: the only fitting one, `EnemyHit`,
   means an enemy was hit.
-- **Look.** `scene_puzzles` draws a wall as a stone block with one crack line for each hit it has left, a
-  switch as a plate with a lever (grey knob while off, a knob in the switch's own tint, leaning the other way,
-  once on) and a barrier as iron bars tinted like their switch. A broken wall and an open barrier are not
-  drawn. The look never changes collision.
+- **Look.** `scene_puzzles` draws a wall as pale chipped stone with one crack for each hit it has left, a
+  switch as a lever plate (off, it leans left and pulses slowly; on, it leans right) and a barrier as iron
+  posts with light in their switch's tint. A broken wall and an open barrier are not drawn. The look never
+  changes collision.
 - Enemies ignore the pieces: they are swept against the terrain only.
 
 ## What a run remembers

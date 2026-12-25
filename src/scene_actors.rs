@@ -60,6 +60,11 @@ impl Cast {
         Ok(())
     }
 
+    /// The sheets, for what else is drawn from them (pickups, props).
+    pub fn sprites(&self) -> &Sprites {
+        &self.sprites
+    }
+
     /// One game step: follows what the player is doing.
     pub fn tick(&mut self, game: &GameState, run_speed: f32, step: f32) {
         self.clock += step;

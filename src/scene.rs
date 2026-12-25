@@ -3,12 +3,9 @@
 
 use hollow_steps::background::{self, Shape};
 use hollow_steps::boss_special::BossSpecials;
-use hollow_steps::coin::COIN_RADIUS;
 use hollow_steps::game::GameState;
-use hollow_steps::item::ITEM_SIZE;
 use hollow_steps::player_body::PlayerBody;
 use hollow_steps::room::Room;
-use hollow_steps::room_charms::CHARM_SIZE;
 use hollow_steps::scene_look::{Backdrop, SceneLook};
 use hollow_steps::terrain_style::{RoomInputs, TerrainLook};
 use hollow_steps::terrain_tiles::TileLook;
@@ -16,8 +13,12 @@ use macroquad::prelude::*;
 
 use crate::backdrop_draw::Pictures;
 use crate::scene_actors::Cast;
+use crate::scene_pickups::Pickups;
 use crate::tile_draw::TileSheets;
-use crate::{body_draw, scene_hazards, scene_locks, scene_puzzles, scene_shop, terrain_draw};
+use crate::{
+    body_draw, scene_enemy_bars, scene_exits, scene_hazards, scene_puzzles, scene_shop,
+    terrain_draw,
+};
 
 /// The terrain drawing kept between frames: the tile sets, this room's tiles, and the shapes
 /// drawn instead when no tile set loads.
@@ -26,6 +27,8 @@ pub struct Ground {
     pub tiles: TileLook,
     pub shapes: TerrainLook,
     pub pictures: Pictures,
+    /// Remembers what lay in the room, to burst what has just been taken.
+    pub pickups: Pickups,
 }
 
 /// Draws the world. `ground` keeps the room's terrain (boundary and solids) between frames. `camera_view` is the rectangle the camera shows before screen shake, which
@@ -40,7 +43,6 @@ pub fn draw_scene(
 ) {
     let room = game.room();
     let bounds = game.world_bounds();
-    let player = game.player();
 
     let theme = if game.run_config().hub_room == Some(room.id) {
         "hub"
@@ -116,102 +118,20 @@ pub fn draw_scene(
         );
     }
     draw_lights(game, &cast.look, &ground.pictures);
-    scene_hazards::draw_hazards(&room.hazards, camera_view, clock);
-    scene_puzzles::draw_puzzles(&room.puzzles, camera_view);
+    scene_hazards::draw_hazards(&room.hazards, cast.sprites(), camera_view, clock);
+    scene_puzzles::draw_puzzles(&room.puzzles, cast.sprites(), camera_view, clock);
     for exit in &room.exits {
         let zone = exit.zone(room.bounds);
-        if exit.is_door() {
-            draw_door(zone, room.exits_locked());
-            scene_locks::draw_lock(exit, zone);
-            continue;
-        }
-        draw_rectangle(
-            zone.x,
-            zone.y,
-            zone.w,
-            zone.h,
-            if room.exits_locked() {
-                Color::from_rgba(220, 65, 70, 190)
-            } else {
-                Color::from_rgba(82, 172, 164, 100)
-            },
-        );
-        if room.exits_locked() {
-            draw_rectangle_lines(zone.x, zone.y, zone.w, zone.h, 3.0, RED);
-        }
-        scene_locks::draw_lock(exit, zone);
+        let shut = room.exits_locked();
+        let glow = look.palette.highlight;
+        scene_exits::draw_exit(exit, zone, shut, glow, cast.sprites(), camera_view);
     }
     // Shown by the same rule that lets Up open the door (`GameState::door_in_reach`).
     if let Some(door) = game.door_in_reach() {
-        draw_door_prompt(door.zone(room.bounds), room.bounds);
+        scene_exits::draw_door_prompt(door.zone(room.bounds), room.bounds);
     }
-    scene_shop::draw_shop(game);
-    for item in game.items() {
-        let nearby = item.can_pick_up(player);
-        let top_left = item.position - ITEM_SIZE / 2.0;
-        draw_rectangle(
-            top_left.x,
-            top_left.y,
-            ITEM_SIZE.x,
-            ITEM_SIZE.y,
-            if nearby { YELLOW } else { GOLD },
-        );
-        if nearby {
-            draw_rectangle_lines(
-                top_left.x - 3.0,
-                top_left.y - 3.0,
-                ITEM_SIZE.x + 6.0,
-                ITEM_SIZE.y + 6.0,
-                2.0,
-                WHITE,
-            );
-            draw_text(
-                format!("Up: pick up {}", item.item.name()),
-                top_left.x - 80.0,
-                top_left.y - 16.0,
-                20.0,
-                WHITE,
-            );
-        }
-    }
-    for charm in game.room_charms() {
-        let top_left = charm.position - CHARM_SIZE / 2.0;
-        let [r, g, b, a] = charm.color;
-        draw_rectangle(
-            top_left.x,
-            top_left.y,
-            CHARM_SIZE.x,
-            CHARM_SIZE.y,
-            Color::from_rgba(r, g, b, a),
-        );
-        draw_rectangle_lines(
-            top_left.x,
-            top_left.y,
-            CHARM_SIZE.x,
-            CHARM_SIZE.y,
-            if charm.in_reach { 3.0 } else { 1.0 },
-            WHITE,
-        );
-        if charm.in_reach {
-            draw_text(
-                format!("Up: pick up {}", charm.name),
-                top_left.x - 80.0,
-                top_left.y - 16.0,
-                20.0,
-                WHITE,
-            );
-        }
-    }
-    for coin in game.coins() {
-        draw_circle(coin.position.x, coin.position.y, COIN_RADIUS, GOLD);
-        draw_circle_lines(
-            coin.position.x,
-            coin.position.y,
-            COIN_RADIUS - 2.0,
-            1.0,
-            YELLOW,
-        );
-    }
+    scene_shop::draw_shop(game, cast.sprites(), clock);
+    ground.pickups.draw(game, cast.sprites(), clock);
     for (index, enemy) in game.room().enemies.iter().enumerate() {
         if enemy.is_dead() {
             // A dying enemy only fades: its attacks, blasts and health bar are gone.
@@ -234,22 +154,14 @@ pub fn draw_scene(
             enemy.behavior().projectile_feedback().tint,
         );
         // The health bar sits over the drawn picture, not the hitbox.
-        let size = enemy.visual_size();
-        let left = enemy.visual_center().x - size.x / 2.0;
-        draw_rectangle(left, top - 8.0, size.x, 4.0, DARKGRAY);
-        draw_rectangle(
-            left,
-            top - 8.0,
-            size.x * f32::from(enemy.health()) / f32::from(enemy.max_health()),
-            4.0,
-            RED,
-        );
+        scene_enemy_bars::draw(enemy, top);
     }
     if let Some(boss) = &room.boss_special {
         draw_boss_special(cast, boss, bounds.floor_y);
     }
     cast.player(game, player_body);
     cast.slash(game);
+    ground.pickups.draw_bursts(cast.sprites(), clock);
 }
 
 /// The soft light around what glows in the room, drawn before those things.
@@ -402,45 +314,4 @@ fn draw_boss_special(cast: &Cast, boss: &BossSpecials, floor_y: f32) {
         // A boss with a body fades out over the flash; without one there is nothing to draw.
         body_draw::draw_boss_body(boss);
     }
-}
-
-/// A door: a panel inside a frame, red while the room's exits are locked.
-fn draw_door(zone: Rect, locked: bool) {
-    let (frame, panel) = if locked {
-        (RED, Color::from_rgba(220, 65, 70, 120))
-    } else {
-        (
-            Color::from_rgba(214, 168, 92, 255),
-            Color::from_rgba(120, 84, 40, 230),
-        )
-    };
-    draw_rectangle(zone.x, zone.y, zone.w, zone.h, panel);
-    draw_rectangle_lines(zone.x, zone.y, zone.w, zone.h, 3.0, frame);
-}
-
-/// The prompt over a door the player can enter: an upward arrow and "Up: enter", above the
-/// door, or below it when the room has no space above.
-fn draw_door_prompt(zone: Rect, room: Rect) {
-    const LABEL: &str = "Up: enter";
-    const SIZE: u16 = 20;
-    let above = zone.y - 44.0 >= room.y;
-    let x = zone.center().x;
-    let (tip, base) = if above {
-        (zone.y - 20.0, zone.y - 6.0)
-    } else {
-        (zone.bottom() + 6.0, zone.bottom() + 20.0)
-    };
-    draw_triangle(
-        vec2(x, tip),
-        vec2(x - 8.0, base),
-        vec2(x + 8.0, base),
-        WHITE,
-    );
-    let width = measure_text(LABEL, None, SIZE, 1.0).width;
-    let baseline = if above {
-        zone.y - 28.0
-    } else {
-        zone.bottom() + 40.0
-    };
-    draw_text(LABEL, x - width / 2.0, baseline, f32::from(SIZE), WHITE);
 }
