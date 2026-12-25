@@ -9,6 +9,7 @@ use hollow_steps::danger_look::Booms;
 use hollow_steps::enemy::Enemy;
 use hollow_steps::enemy_attack::{AttackFeedback, Projectile};
 use hollow_steps::game::GameState;
+use hollow_steps::juice::Ghosts;
 use hollow_steps::player_body::PlayerBody;
 use hollow_steps::scene_look::SceneLook;
 use hollow_steps::sprite::anim::{self, Creature, Hero, HeroAnimator};
@@ -26,6 +27,7 @@ pub struct Cast {
     pub look: SceneLook,
     hero: HeroAnimator,
     booms: Booms,
+    ghosts: Ghosts,
     /// Seconds of play, which time the idle and walking loops.
     clock: f32,
 }
@@ -45,6 +47,7 @@ impl Cast {
             look,
             hero: HeroAnimator::default(),
             booms: Booms::default(),
+            ghosts: Ghosts::default(),
             clock: 0.0,
         };
         (cast, sprite_error.or(look_error))
@@ -86,6 +89,11 @@ impl Cast {
             running: velocity.x.abs() > run_speed,
         };
         self.hero.tick(&hero, step);
+        let feet = player.position() + vec2(0.0, player.size().y / 2.0);
+        let dashing = player
+            .dash_progress()
+            .map(|_| (feet, player.facing() < 0.0));
+        self.ghosts.tick(dashing, step);
         let room = game.room();
         let blasts = room.enemies.iter().flat_map(|enemy| {
             let behavior = enemy.behavior();
@@ -106,6 +114,7 @@ impl Cast {
     /// Forgets what was in flight in the room just left.
     pub fn leave_room(&mut self) {
         self.booms.clear();
+        self.ghosts.clear();
     }
 
     /// The blasts that have just hit.
@@ -237,6 +246,17 @@ impl Cast {
             facing_left: player.facing() < 0.0,
             scale: whole(instance.visual.scale),
         };
+        if let Some(clip) = sheet.meta.animations.get("dash") {
+            for ghost in self.ghosts.live() {
+                let stand = Stand {
+                    feet: ghost.feet,
+                    facing_left: ghost.facing_left,
+                    scale: at.scale,
+                };
+                let color = Color::new(0.27, 0.88, 0.85, ghost.alpha());
+                sheet.wash(clip, 0, stand, color);
+            }
+        }
         if let Some((clip, frame)) = self.hero.frame(&sheet.meta) {
             sheet.draw(clip, frame, at, WHITE);
             if flash {

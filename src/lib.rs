@@ -70,6 +70,7 @@ pub mod hud_bars;
 pub mod hud_damage;
 pub mod hud_layout;
 pub mod item;
+pub mod juice;
 pub mod keybinds;
 pub mod mirror;
 pub mod moving;

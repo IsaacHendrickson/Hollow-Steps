@@ -11,8 +11,11 @@ use std::path::{Path, PathBuf};
 use hollow_steps::events::LocatedEvent;
 use hollow_steps::particles::{Particle, ParticleConfig, ParticleSystem};
 use hollow_steps::sound::{SoundConfig, SOUND_DIR};
+use hollow_steps::sprite::ART_PIXEL;
 use macroquad::prelude::*;
 use sound_bank::SoundBank;
+
+use crate::sprite_draw::snap;
 
 pub struct Effects {
     assets: PathBuf,
@@ -87,15 +90,17 @@ impl Effects {
     }
 }
 
-/// Draws `particles` as fading circles at their own positions: world pixels when the world
-/// camera is set, screen pixels when the HUD's is.
+/// Draws `particles` as fading squares on the art-pixel grid at their own positions: world
+/// pixels when the world camera is set, screen pixels when the HUD's is.
 pub fn draw_particles(particles: &[Particle]) {
     for particle in particles {
         let [red, green, blue, alpha] = particle.color();
-        draw_circle(
-            particle.position.x,
-            particle.position.y,
-            particle.size() / 2.0,
+        let size = snap(particle.size()).max(ART_PIXEL);
+        draw_rectangle(
+            snap(particle.position.x - size / 2.0),
+            snap(particle.position.y - size / 2.0),
+            size,
+            size,
             Color::from_rgba(red, green, blue, alpha),
         );
     }

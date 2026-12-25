@@ -42,6 +42,7 @@ mod scene_pickups;
 mod scene_puzzles;
 mod scene_shop;
 mod scene_tiles;
+mod screen_juice;
 mod shop_input;
 mod shot_run;
 mod sprite_draw;

@@ -4,7 +4,9 @@
 
 use hollow_steps::assets;
 use hollow_steps::camera::{Camera, CameraConfig};
+use hollow_steps::events::GameEvent;
 use hollow_steps::game::GameState;
+use hollow_steps::juice::HurtEdge;
 use hollow_steps::player::PlayerInput;
 use hollow_steps::player_body::PlayerBody;
 use hollow_steps::room::RoomId;
@@ -17,7 +19,9 @@ use crate::scene_actors::Cast;
 use crate::sprite_draw::snap;
 use crate::startup::screen_camera;
 use crate::tile_draw::TileSheets;
-use crate::{effects, hud, hud_map, hud_run, hud_shop, postfx_pass, scene, title_screen};
+use crate::{
+    effects, hud, hud_map, hud_run, hud_shop, postfx_pass, scene, screen_juice, title_screen,
+};
 
 pub struct Presentation {
     /// The player's body; `None` draws the plain box.
@@ -34,6 +38,7 @@ pub struct Presentation {
     ground: scene::Ground,
     camera: Camera,
     camera_room: RoomId,
+    hurt: HurtEdge,
 }
 
 impl Presentation {
@@ -70,6 +75,7 @@ impl Presentation {
             },
             camera: new_camera(game, view),
             camera_room: game.room().id,
+            hurt: HurtEdge::default(),
         };
         let error = cast_error
             .or(tile_error)
@@ -106,6 +112,7 @@ impl Presentation {
     pub fn restart(&mut self, game: &GameState) {
         self.effects.clear();
         self.hud.clear();
+        self.hurt.clear();
         self.cast.leave_room();
         self.snap_camera(game);
     }
@@ -126,6 +133,7 @@ impl Presentation {
                 .map_or(0.0, |body| body.look().run_speed);
             self.cast.tick(game, run_speed, step);
             self.effects.update(step);
+            self.hurt.tick(step);
             self.hud.update(step);
             if let Some(body) = &mut self.player_body {
                 let player = game.player();
@@ -156,6 +164,9 @@ impl Presentation {
     pub fn deliver_events(&mut self, game: &mut GameState, volume: f32) {
         let events = game.take_located_events();
         self.effects.handle(&events, volume);
+        if events.iter().any(|e| e.event == GameEvent::PlayerDamaged) {
+            self.hurt.hit();
+        }
         self.hud.handle(
             &events,
             self.view,
@@ -193,6 +204,7 @@ impl Presentation {
         if game.title_open() {
             title_screen::draw(game, view);
         } else {
+            screen_juice::edge(view, (1.0, 0.31, 0.427), self.hurt.alpha());
             hud::draw_hud(game, &self.hud, view);
             // The health bar's damage particles, in screen space on top of the HUD.
             self.hud.draw_particles();
