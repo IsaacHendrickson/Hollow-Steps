@@ -27,14 +27,7 @@ pub fn draw_notice(game: &GameState, view: Vec2) {
     let width = ui_draw::measure(text, f32::from(FONT_SIZE)).width;
     let panel = vec2(width, f32::from(FONT_SIZE)) + PADDING * 2.0;
     let at = anchored(view, Anchor::TopCenter, panel, vec2(0.0, top));
-    draw_rectangle(
-        at.x,
-        at.y,
-        panel.x,
-        panel.y,
-        Color::from_rgba(22, 24, 40, 230),
-    );
-    draw_rectangle_lines(at.x, at.y, panel.x, panel.y, 2.0, WARNING);
+    ui_draw::frame("banner", Rect::new(at.x, at.y, panel.x, panel.y));
     ui_draw::text(
         text,
         at.x + PADDING.x,

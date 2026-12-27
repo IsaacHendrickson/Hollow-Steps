@@ -1,0 +1,71 @@
+// Built from assets/sprite_src/frames.ron by `cargo run --example make_sprites`.
+(
+    size: (12, 12),
+    anchor: (6, 12),
+    top: 0,
+    animations: {
+        "banner": (
+            row: 0,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "button": (
+            row: 1,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "fill": (
+            row: 2,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "panel": (
+            row: 3,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "selected": (
+            row: 4,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "slim": (
+            row: 5,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "unseen": (
+            row: 6,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "waiting": (
+            row: 7,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "well": (
+            row: 8,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+    },
+)

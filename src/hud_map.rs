@@ -15,9 +15,6 @@ use macroquad::prelude::*;
 use crate::hud::centered_baseline;
 use crate::ui_draw;
 
-const VISITED_FILL: Color = Color::new(0.27, 0.31, 0.47, 1.0);
-const VISITED_EDGE: Color = Color::new(0.62, 0.67, 0.85, 1.0);
-const UNSEEN_EDGE: Color = Color::new(0.45, 0.48, 0.60, 1.0);
 const LINK: Color = Color::new(0.55, 0.60, 0.78, 1.0);
 const NAME_FONT: u16 = 18;
 /// A box narrower than this has no room for a name.
@@ -28,17 +25,9 @@ fn measure(text: &str, font_size: u16) -> f32 {
 }
 
 pub fn draw_map(game: &GameState, view: Vec2) {
-    draw_rectangle(0.0, 0.0, view.x, view.y, Color::from_rgba(0, 0, 0, 180));
     let screen = screen_layout(view);
     let panel = screen.panel;
-    draw_rectangle(
-        panel.x,
-        panel.y,
-        panel.w,
-        panel.h,
-        Color::from_rgba(28, 32, 50, 255),
-    );
-    draw_rectangle_lines(panel.x, panel.y, panel.w, panel.h, 2.0, GRAY);
+    ui_draw::screen(view, panel);
     ui_draw::text("Map", screen.title.x, screen.title.y, 36.0, WHITE);
 
     let play = game.play_map();
@@ -107,15 +96,12 @@ fn draw_link(grid: &MapGrid, link: &MapLink) {
 
 fn draw_room(grid: &MapGrid, room: &PlayRoom) {
     let rect = grid.room_rect(room.cell);
-    if room.visited {
-        draw_rectangle(rect.x, rect.y, rect.w, rect.h, VISITED_FILL);
-    }
-    let edge = if room.visited {
-        VISITED_EDGE
-    } else {
-        UNSEEN_EDGE
+    let look = match (room.current, room.visited) {
+        (true, _) => "selected",
+        (false, true) => "button",
+        (false, false) => "unseen",
     };
-    draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 2.0, edge);
+    ui_draw::frame(look, rect);
     if let Some(name) = room.name.as_deref().filter(|_| rect.w >= MIN_NAME_BOX) {
         let fitted = fit_line(name, rect.w - 8.0, &|text| measure(text, NAME_FONT));
         let width = measure(&fitted, NAME_FONT);
@@ -129,16 +115,13 @@ fn draw_room(grid: &MapGrid, room: &PlayRoom) {
         );
     }
     if room.current {
-        draw_rectangle_lines(
-            rect.x - 3.0,
-            rect.y - 3.0,
-            rect.w + 6.0,
-            rect.h + 6.0,
-            3.0,
-            GOLD,
-        );
         let radius = (rect.w * 0.07).clamp(3.0, 7.0);
-        draw_circle(rect.center().x, rect.bottom() - radius - 4.0, radius, GOLD);
+        draw_circle(
+            rect.center().x,
+            rect.bottom() - radius - 6.0,
+            radius,
+            ui_draw::SELECT,
+        );
     }
 }
 

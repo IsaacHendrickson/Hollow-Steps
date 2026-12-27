@@ -18,6 +18,7 @@ const DETAIL_FONT: u16 = 20;
 const MANA_FONT: u16 = 22;
 const HEADING_FONT: u16 = 24;
 const EQUIPPED: Color = Color::new(0.47, 0.86, 0.55, 1.0);
+const OUTLINE: Color = Color::new(0.027, 0.024, 0.06, 1.0);
 const REFUSAL: Color = Color::new(1.0, 0.55, 0.4, 1.0);
 
 fn measure(text: &str, font_size: u16) -> f32 {
@@ -84,13 +85,7 @@ pub fn draw_charms(game: &GameState, layout: &InventoryLayout) {
 }
 
 fn draw_row(rect: Rect, selected: bool, charm: &Charm, equipped: bool) {
-    let (fill, border) = if selected {
-        (Color::from_rgba(70, 78, 120, 255), GOLD)
-    } else {
-        (Color::from_rgba(44, 50, 78, 255), GRAY)
-    };
-    draw_rectangle(rect.x, rect.y, rect.w, rect.h, fill);
-    draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 2.0, border);
+    ui_draw::button(rect, selected);
     let columns = row_columns(rect);
     let [red, green, blue, alpha] = charm.color;
     let swatch = columns.swatch;
@@ -101,7 +96,7 @@ fn draw_row(rect: Rect, selected: bool, charm: &Charm, equipped: bool) {
         swatch.h,
         Color::from_rgba(red, green, blue, alpha),
     );
-    draw_rectangle_lines(swatch.x, swatch.y, swatch.w, swatch.h, 1.0, WHITE);
+    draw_rectangle_lines(swatch.x, swatch.y, swatch.w, swatch.h, 2.0, OUTLINE);
     let baseline = centered_baseline(rect.center().y, ROW_FONT);
     let font = f32::from(ROW_FONT);
     let measure_row = |text: &str| measure(text, ROW_FONT);
@@ -134,7 +129,7 @@ fn draw_scroll_marks(layout: &InventoryLayout) {
             vec2(right - 20.0, center + 5.0),
             vec2(right - 8.0, center + 5.0),
             vec2(right - 14.0, center - 5.0),
-            GOLD,
+            ui_draw::SELECT,
         );
     }
     if layout.more_below {
@@ -142,7 +137,7 @@ fn draw_scroll_marks(layout: &InventoryLayout) {
             vec2(right - 6.0, center - 5.0),
             vec2(right + 6.0, center - 5.0),
             vec2(right, center + 5.0),
-            GOLD,
+            ui_draw::SELECT,
         );
     }
 }

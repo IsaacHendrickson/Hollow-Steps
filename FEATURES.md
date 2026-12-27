@@ -25,6 +25,7 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Follow camera: smoothing, look-ahead, clamped to room bounds plus boundary walls; `src/camera.rs`; `tests/camera_bounds.rs`, manual
 - Virtual 960x540 render target, letterboxed window scaling, HUD anchored to it; `src/camera.rs`, `src/hud.rs`; `src/camera.rs` unit tests, manual
 - HUD in virtual space: coin icon and counters, fading room name, boss bar with the boss's own name, F5 messages; `src/hud.rs`; `tests/hud_layout.rs`, manual
+- Menu look: one set of nine-sliced frames for panels, buttons, rows and selection; `src/nine_slice.rs`, `src/ui_draw.rs`; `src/nine_slice.rs` tests
 - Pixel font for player-facing text, from a letter grid built into the program; `src/pixel_font.rs`, `src/ui_draw.rs`; `src/pixel_font.rs` tests
 - HUD hints: move, jump, attack near an enemy, heal when hurt, each gone once done; `src/prompts.rs`; `src/prompts.rs` tests
 - Health and mana bars: fixed length, anchored, `data/hud.ron` with F5 override, pure layout; `src/hud_bars.rs`; `src/hud_bars/tests.rs`, manual

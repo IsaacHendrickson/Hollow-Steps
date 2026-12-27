@@ -168,8 +168,7 @@ pub fn draw_prompt(line: &str, game: &GameState, view: Vec2) {
     let width = ui_draw::measure(line, 20.0).width;
     let size = vec2(width + 24.0, 28.0);
     let at = anchored(view, Anchor::BottomCenter, size, vec2(0.0, lift));
-    let back = Color::new(0.03, 0.025, 0.07, 0.8);
-    draw_rectangle(at.x, at.y, size.x, size.y, back);
+    ui_draw::frame("panel", Rect::new(at.x, at.y, size.x, size.y));
     ui_draw::text(line, at.x + 12.0, at.y + 21.0, 20.0, WHITE);
 }
 
@@ -234,18 +233,10 @@ pub fn draw_test_banner(view: Vec2) {
 }
 
 pub fn draw_inventory(game: &GameState, view: Vec2) {
-    draw_rectangle(0.0, 0.0, view.x, view.y, Color::from_rgba(0, 0, 0, 180));
     // The panel is as tall as its content needs; the same layout places the mouse's rows.
     let layout = game.inventory_layout(view);
     let panel = layout.panel;
-    draw_rectangle(
-        panel.x,
-        panel.y,
-        panel.w,
-        panel.h,
-        Color::from_rgba(28, 32, 50, 255),
-    );
-    draw_rectangle_lines(panel.x, panel.y, panel.w, panel.h, 2.0, GRAY);
+    ui_draw::screen(view, panel);
     ui_draw::text("Inventory", layout.title.x, layout.title.y, 36.0, WHITE);
     hud_run::draw_inventory_coins(game, &layout);
     let header = layout.items_header;

@@ -25,17 +25,9 @@ fn measure(text: &str, font_size: u16) -> f32 {
 
 /// The shop window over the frozen picture, laid out by `GameState::shop_layout`.
 pub fn draw_shop(game: &GameState, view: Vec2) {
-    draw_rectangle(0.0, 0.0, view.x, view.y, Color::from_rgba(0, 0, 0, 180));
     let layout = game.shop_layout(view);
     let panel = layout.panel;
-    draw_rectangle(
-        panel.x,
-        panel.y,
-        panel.w,
-        panel.h,
-        Color::from_rgba(28, 32, 50, 255),
-    );
-    draw_rectangle_lines(panel.x, panel.y, panel.w, panel.h, 2.0, GRAY);
+    ui_draw::screen(view, panel);
     ui_draw::text("Upgrade shop", layout.title.x, layout.title.y, 36.0, WHITE);
     ui_draw::text(
         coins_text(game.profile()),
@@ -109,13 +101,7 @@ fn draw_list(game: &GameState, layout: &ShopLayout, rows: &[ShopRow]) {
 }
 
 fn draw_row(rect: Rect, selected: bool, row: &ShopRow) {
-    let (fill, border) = if selected {
-        (Color::from_rgba(70, 78, 120, 255), GOLD)
-    } else {
-        (Color::from_rgba(44, 50, 78, 255), GRAY)
-    };
-    draw_rectangle(rect.x, rect.y, rect.w, rect.h, fill);
-    draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 2.0, border);
+    ui_draw::button(rect, selected);
     let columns = row_columns(rect);
     let baseline = centered_baseline(rect.center().y, ROW_FONT);
     let font = f32::from(ROW_FONT);
@@ -145,7 +131,7 @@ fn draw_scroll_marks(layout: &ShopLayout) {
             vec2(right - 20.0, center + 5.0),
             vec2(right - 8.0, center + 5.0),
             vec2(right - 14.0, center - 5.0),
-            GOLD,
+            ui_draw::SELECT,
         );
     }
     if layout.more_below {
@@ -153,7 +139,7 @@ fn draw_scroll_marks(layout: &ShopLayout) {
             vec2(right - 6.0, center - 5.0),
             vec2(right + 6.0, center - 5.0),
             vec2(right, center + 5.0),
-            GOLD,
+            ui_draw::SELECT,
         );
     }
 }

@@ -24,16 +24,8 @@ pub fn draw_pause_menu(
     view: Vec2,
 ) {
     let Some(screen) = menu.screen() else { return };
-    draw_rectangle(0.0, 0.0, view.x, view.y, Color::from_rgba(0, 0, 0, 180));
     let panel = panel_rect(screen, view);
-    draw_rectangle(
-        panel.x,
-        panel.y,
-        panel.w,
-        panel.h,
-        Color::from_rgba(28, 32, 50, 255),
-    );
-    draw_rectangle_lines(panel.x, panel.y, panel.w, panel.h, 2.0, GRAY);
+    ui_draw::screen(view, panel);
     let title = screen.title();
     let title_size = ui_draw::measure(title, 36.0);
     ui_draw::text(
@@ -59,7 +51,7 @@ pub fn draw_pause_menu(
                 draw_bind_row(menu, binds, action, rect, selected, font_size);
             }
             _ => {
-                draw_pause_button(rect, selected);
+                ui_draw::button(rect, selected);
                 draw_text_centered(item.label(), rect, font_size, WHITE);
             }
         }
@@ -87,16 +79,6 @@ fn draw_pause_seed(label: &str, view: Vec2) {
     );
 }
 
-pub(crate) fn draw_pause_button(rect: Rect, selected: bool) {
-    let (fill, border) = if selected {
-        (Color::from_rgba(70, 78, 120, 255), GOLD)
-    } else {
-        (Color::from_rgba(44, 50, 78, 255), GRAY)
-    };
-    draw_rectangle(rect.x, rect.y, rect.w, rect.h, fill);
-    draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 2.0, border);
-}
-
 /// One keybind row: the action's name on the left and its primary and alternate key buttons on
 /// the right. The highlighted key button of the selected row is gold; the one waiting for a key
 /// is orange and says so.
@@ -108,7 +90,7 @@ fn draw_bind_row(
     selected: bool,
     font_size: u16,
 ) {
-    let label_color = if selected { GOLD } else { WHITE };
+    let label_color = if selected { ui_draw::SELECT } else { WHITE };
     ui_draw::text(
         action.label(),
         row.x + 8.0,
@@ -120,17 +102,10 @@ fn draw_bind_row(
         let rect = slot_rects(row)[slot.index()];
         let waiting = menu.listening() == Some((action, slot));
         if waiting {
-            draw_rectangle(
-                rect.x,
-                rect.y,
-                rect.w,
-                rect.h,
-                Color::from_rgba(96, 62, 40, 255),
-            );
-            draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 2.0, ORANGE);
+            ui_draw::frame("waiting", rect);
             draw_text_centered("Press a key", rect, font_size, WHITE);
         } else {
-            draw_pause_button(rect, selected && menu.slot() == slot);
+            ui_draw::button(rect, selected && menu.slot() == slot);
             let key = binds.key(action, slot);
             let color = if key.is_some() { WHITE } else { GRAY };
             draw_text_centered(key_label(key), rect, font_size, color);
@@ -152,23 +127,17 @@ fn draw_setting_row(
         row.x + 8.0,
         centered_baseline(row.center().y, font_size),
         f32::from(font_size),
-        if selected { GOLD } else { WHITE },
+        if selected { ui_draw::SELECT } else { WHITE },
     );
     let value = value_rect(row);
-    draw_pause_button(value, selected);
+    ui_draw::button(value, selected);
     let text = match item.slider() {
         Some(slider) => {
             let percent = settings.percent(slider);
-            let filled = value.w * percent as f32 / MAX_PERCENT as f32;
-            draw_rectangle(
-                value.x,
-                value.y,
-                filled,
-                value.h,
-                Color::from_rgba(120, 104, 48, 255),
-            );
-            let border = if selected { GOLD } else { GRAY };
-            draw_rectangle_lines(value.x, value.y, value.w, value.h, 2.0, border);
+            // The track inside the button's frame, filled from the left.
+            let filled = (value.w - 8.0) * percent as f32 / MAX_PERCENT as f32;
+            let track = Rect::new(value.x + 4.0, value.y + 4.0, filled, value.h - 8.0);
+            ui_draw::frame("fill", track);
             format!("{percent}%")
         }
         None => {

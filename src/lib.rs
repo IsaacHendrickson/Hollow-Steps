@@ -74,6 +74,7 @@ pub mod juice;
 pub mod keybinds;
 pub mod mirror;
 pub mod moving;
+pub mod nine_slice;
 pub mod notice;
 pub mod particles;
 pub mod pause_menu;

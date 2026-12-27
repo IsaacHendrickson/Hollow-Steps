@@ -16,7 +16,7 @@ The look itself is `docs/art-direction.md`. This is how it is drawn.
 
 ## Interface sheets
 
-`python3 tools/draw_ui.py` writes `font` and `icons` (then run `make_sprites`). They are built
+`python3 tools/draw_ui.py` writes `font`, `icons` and `frames` (then run `make_sprites`). They are built
 into the program from `assets/sprite_src/`, so a change needs a rebuild, not F5.
 
 ## Who draws from which sheet

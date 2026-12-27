@@ -3,6 +3,7 @@
 
 use std::cell::OnceCell;
 
+use hollow_steps::nine_slice::pieces;
 use hollow_steps::pixel_font::{scale_for, PixelFont, CAP_ROWS, CELL_ROWS};
 use hollow_steps::sprite::{Atlas, SheetMeta, SheetSource, ART_PIXEL};
 use macroquad::prelude::*;
@@ -135,3 +136,52 @@ pub fn icon(name: &str, center: Vec2) {
         }
     });
 }
+
+/// Art pixels of edge on every side of a frame of `frames.ron`.
+const FRAME_BORDER: f32 = 4.0;
+
+thread_local! {
+    static FRAMES: OnceCell<Built> = const { OnceCell::new() };
+}
+
+/// The frame called `name` (see `tools/draw_ui.py`) over `rect`: the one look of every menu.
+pub fn frame(name: &str, rect: Rect) {
+    FRAMES.with(|cell| {
+        let sheet =
+            cell.get_or_init(|| Built::new(include_str!("../assets/sprite_src/frames.ron")));
+        let Some(clip) = sheet.meta.animations.get(name) else {
+            return;
+        };
+        let (x, y, width, _) = sheet.meta.frame_rect(clip, 0);
+        let whole = Rect::new(snap(rect.x), snap(rect.y), snap(rect.w), snap(rect.h));
+        for (source, dest) in pieces(width as f32, FRAME_BORDER, ART_PIXEL, whole) {
+            draw_texture_ex(
+                &sheet.art,
+                dest.x,
+                dest.y,
+                WHITE,
+                DrawTextureParams {
+                    dest_size: Some(dest.size()),
+                    source: Some(source.offset(vec2(x as f32, y as f32))),
+                    ..Default::default()
+                },
+            );
+        }
+    });
+}
+
+/// A button or list row: the lit frame when it is the selected one.
+pub fn button(rect: Rect, selected: bool) {
+    // A row has no room for the second line round the text.
+    let lit = if rect.h < 40.0 { "slim" } else { "selected" };
+    frame(if selected { lit } else { "button" }, rect);
+}
+
+/// The dark veil behind every screen that stops the game, and the screen's panel on it.
+pub fn screen(view: Vec2, panel: Rect) {
+    draw_rectangle(0.0, 0.0, view.x, view.y, Color::new(0.0, 0.0, 0.02, 0.72));
+    frame("panel", panel);
+}
+
+/// The selection color of `docs/art-direction.md`: the player's cyan.
+pub const SELECT: Color = Color::new(0.27, 0.88, 0.85, 1.0);

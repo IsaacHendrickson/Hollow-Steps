@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Writes the interface's letter grids: assets/sprite_src/font.ron (the pixel font).
+"""Writes the interface's letter grids: the pixel font, the HUD icons and the menu frames.
+the HUD icons and the menu frames).
 
     python3 tools/draw_ui.py
     cargo run --example make_sprites
@@ -177,3 +178,54 @@ def icons():
 
 if __name__ == "__main__":
     icons()
+
+
+# Menu frames, 12x12 and cut into nine by `nine_slice`: 4 art pixels of border, and a middle
+# that stretches, so every edge is the same along its length.
+FRAME_COLORS = {
+    "k": "07060f", "e": "5a6296", "s": "2c3158", "p": "110f22f5", "b": "1b1f36", "c": "45e0d8",
+    "d": "1f8f9a", "t": "12343f", "w": "aefcff", "y": "ffe9b0", "o": "4a3a24", "z": "0a0a14", "u": "4a5080",
+}
+
+
+def frame(fill, top, side, stud=None, inner=None):
+    """A cut-cornered box: a dark outline, a lit edge inside it, an optional inner line and
+    a stud in each corner."""
+    g = [["." for _ in range(12)] for _ in range(12)]
+    for y in range(12):
+        for x in range(12):
+            dx, dy = min(x, 11 - x), min(y, 11 - y)
+            if dx + dy < 2:
+                continue
+            if dx == 0 or dy == 0 or dx + dy == 2:
+                g[y][x] = "k"
+            elif dy == 1:
+                g[y][x] = top if y < 6 else side
+            elif dx == 1:
+                g[y][x] = side
+            elif inner and (dx == 2 or dy == 2):
+                g[y][x] = inner
+            else:
+                g[y][x] = fill
+    if stud:
+        for x, y in [(3, 3), (8, 3), (3, 8), (8, 8)]:
+            g[y][x] = stud
+    return ["".join(row) for row in g]
+
+
+def frames():
+    sheet("frames", (12, 12), FRAME_COLORS, {
+        "panel": frame("p", "e", "s", stud="e"),
+        "button": frame("b", "e", "s"),
+        "selected": frame("t", "c", "c", stud="w", inner="d"),
+        "slim": frame("t", "c", "c"),
+        "waiting": frame("o", "y", "y"),
+        "unseen": frame("z", "u", "u"),
+        "well": frame("z", "k", "s"),
+        "fill": frame("d", "c", "d"),
+        "banner": frame("p", "y", "y"),
+    })
+
+
+if __name__ == "__main__":
+    frames()

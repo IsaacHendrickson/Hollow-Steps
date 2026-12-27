@@ -106,8 +106,7 @@ pub fn draw_start_failure(game: &GameState, view: Vec2) {
         vec2(width, height),
         vec2(0.0, FAILURE_TOP),
     );
-    draw_rectangle(at.x, at.y, width, height, Color::from_rgba(22, 24, 40, 230));
-    draw_rectangle_lines(at.x, at.y, width, height, 2.0, WARNING);
+    ui_draw::frame("banner", Rect::new(at.x, at.y, width, height));
     for (index, line) in wrapped.iter().enumerate() {
         let y = at.y + FAILURE_PADDING + (index as f32 + 0.8) * MESSAGE_STEP;
         ui_draw::text(
@@ -125,7 +124,6 @@ pub fn draw_result(game: &GameState, view: Vec2) {
     let Some(result) = game.run_result() else {
         return;
     };
-    draw_rectangle(0.0, 0.0, view.x, view.y, Color::from_rgba(0, 0, 0, 200));
     let lines = result_lines_with_seed(
         &result,
         game.profile(),
@@ -134,14 +132,7 @@ pub fn draw_result(game: &GameState, view: Vec2) {
     );
     let layout = result_layout(view, lines.len());
     let panel = layout.panel;
-    draw_rectangle(
-        panel.x,
-        panel.y,
-        panel.w,
-        panel.h,
-        Color::from_rgba(28, 32, 50, 255),
-    );
-    draw_rectangle_lines(panel.x, panel.y, panel.w, panel.h, 2.0, GRAY);
+    ui_draw::screen(view, panel);
 
     let title_color = match result.outcome {
         RunOutcome::Cleared => GOLD,

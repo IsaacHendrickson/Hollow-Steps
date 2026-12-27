@@ -8,7 +8,6 @@ use hollow_steps::title_menu::{button_rects, item_at, title_origin, TITLE};
 use macroquad::prelude::*;
 
 use crate::hud::{centered_baseline, draw_text_centered};
-use crate::hud_pause::draw_pause_button;
 use crate::pause_input;
 use crate::ui_draw;
 
@@ -76,7 +75,7 @@ pub fn draw(game: &GameState, view: Vec2) {
         WHITE,
     );
     for (item, rect) in button_rects(view) {
-        draw_pause_button(rect, game.title_menu().selected_item() == item);
+        ui_draw::button(rect, game.title_menu().selected_item() == item);
         draw_text_centered(item.label(), rect, BUTTON_FONT, WHITE);
     }
 }
