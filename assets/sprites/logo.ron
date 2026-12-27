@@ -1,0 +1,15 @@
+// Built from assets/sprite_src/logo.ron by `cargo run --example make_sprites`.
+(
+    size: (148, 74),
+    anchor: (74, 74),
+    top: 0,
+    animations: {
+        "idle": (
+            row: 0,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+    },
+)

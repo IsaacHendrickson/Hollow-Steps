@@ -185,3 +185,17 @@ pub fn screen(view: Vec2, panel: Rect) {
 
 /// The selection color of `docs/art-direction.md`: the player's cyan.
 pub const SELECT: Color = Color::new(0.27, 0.88, 0.85, 1.0);
+
+thread_local! {
+    static LOGO: OnceCell<Built> = const { OnceCell::new() };
+}
+
+/// The title's logo and its size on screen, drawn with its top left at `at(size)`.
+pub fn logo(at: impl FnOnce(Vec2) -> Vec2) {
+    LOGO.with(|cell| {
+        let sheet = cell.get_or_init(|| Built::new(include_str!("../assets/sprite_src/logo.ron")));
+        let (width, height) = sheet.meta.size;
+        let size = vec2(width as f32, height as f32) * ART_PIXEL;
+        sheet.draw("idle", at(size));
+    });
+}

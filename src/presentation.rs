@@ -24,7 +24,7 @@ use crate::startup::screen_camera;
 use crate::tile_draw::TileSheets;
 use crate::{
     effects, hud, hud_map, hud_pause, hud_run, hud_shop, postfx_pass, scene, screen_juice,
-    title_screen,
+    title_scene, title_screen,
 };
 
 pub struct Presentation {
@@ -273,6 +273,7 @@ impl Presentation {
             Some(frame.clone()),
         ));
         if game.title_open() {
+            title_scene::draw(game, &self.cast, &mut self.ground, view, clock);
             title_screen::draw(game, view);
         } else {
             // A room entered since the last tick is covered until the camera is on it.

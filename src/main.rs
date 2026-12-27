@@ -51,6 +51,7 @@ mod startup;
 mod terrain_canvas;
 mod terrain_draw;
 mod tile_draw;
+mod title_scene;
 mod title_screen;
 mod tuning_panel;
 mod ui_draw;

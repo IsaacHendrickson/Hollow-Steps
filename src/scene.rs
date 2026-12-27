@@ -207,7 +207,7 @@ fn draw_flat_floor(room: &Room, floor_y: f32) {
 
 /// The sky's gradient in flat bands two art pixels high, fixed to the screen. It reaches past the
 /// view on every side so screen shake never shows an edge.
-fn draw_sky(backdrop: &Backdrop, camera_view: Rect) {
+pub(crate) fn draw_sky(backdrop: &Backdrop, camera_view: Rect) {
     const BAND: f32 = 4.0;
     const MARGIN: f32 = 64.0;
     let [red, green, blue] = backdrop.sky(0.0);

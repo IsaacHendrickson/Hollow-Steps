@@ -4,14 +4,13 @@
 
 use hollow_steps::camera::Letterbox;
 use hollow_steps::game::{GameState, TitleOutcome};
-use hollow_steps::title_menu::{button_rects, item_at, title_origin, TITLE};
+use hollow_steps::title_menu::{button_rects, item_at, title_origin};
 use macroquad::prelude::*;
 
-use crate::hud::{centered_baseline, draw_text_centered};
+use crate::hud::draw_text_centered;
 use crate::pause_input;
 use crate::ui_draw;
 
-const TITLE_SIZE: u16 = 72;
 const BUTTON_FONT: u16 = 28;
 
 /// Feeds this frame's input to the title screen: Up/Down (or W/S) and Enter, or the mouse. With
@@ -53,27 +52,18 @@ pub fn handle(game: &mut GameState, view: Vec2, keyboard: bool) -> TitleOutcome 
     TitleOutcome::Continue
 }
 
-/// The title over the still picture of the world: a dark veil, the game's name and the buttons.
-/// With Settings open only the veil is drawn; the pause menu's drawing puts the screen on it.
+/// The logo and the buttons over `title_scene`'s moving cave. With Settings open the scene is
+/// veiled and; the pause menu's drawing puts the screen on it.
 /// Draws nothing while the title is closed.
 pub fn draw(game: &GameState, view: Vec2) {
     if !game.title_open() {
         return;
     }
-    draw_rectangle(0.0, 0.0, view.x, view.y, Color::from_rgba(10, 8, 18, 215));
     if game.pause_menu().is_open() {
+        draw_rectangle(0.0, 0.0, view.x, view.y, Color::from_rgba(10, 8, 18, 180));
         return;
     }
-    let size = ui_draw::measure(TITLE, f32::from(TITLE_SIZE));
-    let size = vec2(size.width, f32::from(TITLE_SIZE));
-    let origin = title_origin(view, size);
-    ui_draw::text(
-        TITLE,
-        origin.x,
-        centered_baseline(origin.y + size.y / 2.0, TITLE_SIZE),
-        f32::from(TITLE_SIZE),
-        WHITE,
-    );
+    ui_draw::logo(|size| title_origin(view, size));
     for (item, rect) in button_rects(view) {
         ui_draw::button(rect, game.title_menu().selected_item() == item);
         draw_text_centered(item.label(), rect, BUTTON_FONT, WHITE);

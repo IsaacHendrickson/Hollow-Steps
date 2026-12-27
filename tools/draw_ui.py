@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Writes the interface's letter grids: the pixel font, the HUD icons and the menu frames.
+"""Writes the interface's letter grids: the pixel font, the HUD icons, the menu
+frames and the title logo.
 the HUD icons and the menu frames).
 
     python3 tools/draw_ui.py
@@ -229,3 +230,89 @@ def frames():
 
 if __name__ == "__main__":
     frames()
+
+
+# The title's logo: "HOLLOW" over "STEPS", the second word stepping down letter by letter.
+# Letters are polygons on a box 28 art pixels high; a second list of polygons is cut out.
+def box(x0, y0, x1, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+def cut(x0, y0, x1, y1, c):
+    """A rectangle with its corners cut by `c`."""
+    return [(x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c),
+            (x1 - c, y1), (x0 + c, y1), (x0, y1 - c), (x0, y0 + c)]
+
+
+LETTERS = {
+    "H": (20, [box(0, 0, 6, 28), box(14, 0, 20, 28), box(6, 11, 14, 17)], []),
+    "O": (20, [cut(0, 0, 20, 28, 6)], [cut(6, 6, 14, 22, 3)]),
+    "L": (16, [box(0, 0, 6, 28), box(6, 22, 16, 28)], []),
+    "W": (26, [[(0, 0), (6, 0), (8, 18), (11, 7), (15, 7), (18, 18), (20, 0), (26, 0),
+                (22, 28), (16, 28), (13, 17), (10, 28), (4, 28)]], []),
+    "S": (18, [[(4, 0), (18, 0), (18, 6), (6, 6), (6, 11), (14, 11), (18, 15), (18, 24),
+                (14, 28), (0, 28), (0, 22), (12, 22), (12, 17), (4, 17), (0, 13), (0, 4)]], []),
+    "T": (20, [box(0, 0, 20, 6), box(7, 6, 13, 28)], []),
+    "E": (16, [box(0, 0, 6, 28), box(6, 0, 16, 6), box(6, 11, 13, 17), box(6, 22, 16, 28)], []),
+    "P": (18, [box(0, 0, 6, 28), cut(0, 0, 18, 18, 5)], [box(6, 6, 12, 12)]),
+}
+
+
+def inside(x, y, points):
+    hit = False
+    for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1]):
+        if (y0 <= y < y1) or (y1 <= y < y0):
+            if x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+                hit = not hit
+    return hit
+
+
+def logo():
+    gap, step, width, height = 4, 2, 148, 74
+    pixels = {}
+
+    def word(text, top, stairs):
+        total = sum(LETTERS[c][0] for c in text) + gap * (len(text) - 1)
+        left = (width - total) // 2
+        for index, char in enumerate(text):
+            w, solids, holes = LETTERS[char]
+            for y in range(28):
+                for x in range(w):
+                    at = (x + 0.5, y + 0.5)
+                    if any(inside(*at, s) for s in solids) and not any(
+                            inside(*at, h) for h in holes):
+                        pixels[left + x, top + index * stairs + y] = (y, index)
+            left += w + gap
+
+    word("HOLLOW", 0, 0)
+    word("STEPS", 34, step)
+    grid = [["." for _ in range(width)] for _ in range(height)]
+    # A dark drop first, then the letters: bone above, shaded below, a cyan rim underneath.
+    for x, y in pixels:
+        for dx, dy in [(2, 2), (1, 1), (-1, 0), (1, 0), (0, -1), (0, 1)]:
+            if 0 <= x + dx < width and 0 <= y + dy < height:
+                grid[y + dy][x + dx] = "k"
+    for (x, y), (row, _) in pixels.items():
+        if (x, y + 1) not in pixels:
+            shade = "c"
+        elif (x, y + 2) not in pixels:
+            shade = "d"
+        elif (x, y - 1) not in pixels:
+            shade = "h"
+        else:
+            shade = "a" if row < 13 else "b" if row < 21 else "g"
+        grid[y][x] = shade
+    # The wanderer's eyes, looking out of the last O.
+    first_o = (width - (sum(LETTERS[c][0] for c in "HOLLOW") + gap * 5)) // 2
+    last_o = first_o + sum(LETTERS[c][0] + gap for c in "HOLL")
+    for eye in (last_o + 7, last_o + 11):
+        for dy in (0, 1, 2):
+            for dx in (0, 1):
+                grid[12 + dy][eye + dx] = "w"
+    colors = {"k": "07060f", "h": "ffffff", "a": "e8eeff", "b": "c4cdee", "g": "9aa6d4",
+              "c": "45e0d8", "d": "1f8f9a", "w": "aefcff"}
+    sheet("logo", (width, height), colors, {"idle": ["".join(row) for row in grid]})
+
+
+if __name__ == "__main__":
+    logo()
