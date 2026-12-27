@@ -4,7 +4,7 @@
     // An `assets/hud.ron` replaces this whole file; F5 re-reads it.
 
     // Distance of the health bar's top-left corner from the corner of the screen.
-    margin: (24.0, 20.0),
+    margin: (48.0, 20.0),
     // Fixed on-screen length of both bars. A full bar is this long; every other value is a
     // fraction of max health or max mana.
     bar_length: 280.0,
@@ -16,13 +16,13 @@
     colors: (
         // Back to front on the health bar: the empty bar, health lost a moment ago (it drains
         // away), health being healed but not added yet, and current health.
-        empty: (34, 22, 30, 255),
-        trailing: (240, 190, 70, 255),
-        pending: (255, 170, 178, 255),
-        health: (214, 62, 72, 255),
+        empty: (14, 22, 34, 255),
+        trailing: (226, 236, 255, 255),
+        pending: (31, 143, 154, 255),
+        health: (69, 224, 216, 255),
         // The mana bar: the empty bar and the mana in it.
-        mana_empty: (22, 28, 48, 255),
-        mana: (92, 150, 255, 255),
+        mana_empty: (24, 18, 40, 255),
+        mana: (180, 140, 255, 255),
         // Charms change a maximum. Both bars keep their length and measure against the base
         // maximum (the number in the Player panel, without charms). A maximum above the base
         // adds capacity after the base part, behind a divider line in `extension_edge`; a maximum

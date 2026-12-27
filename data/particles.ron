@@ -97,7 +97,7 @@
         gravity: 320.0,
         drag: 3.0,
         size: (5.0, 1.0),
-        color_start: (214, 62, 72, 255),
-        color_end: (240, 190, 70, 0),
+        color_start: (69, 224, 216, 255),
+        color_end: (226, 236, 255, 0),
     ),
 )

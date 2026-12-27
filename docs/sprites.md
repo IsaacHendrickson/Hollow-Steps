@@ -14,6 +14,11 @@ The look itself is `docs/art-direction.md`. This is how it is drawn.
   `tools/sprites/`). Running it again **overwrites** them, so after editing a source by hand,
   either stop using the script for that sheet or make the change in the script instead.
 
+## Interface sheets
+
+`python3 tools/draw_ui.py` writes `font`, `icons`, `frames` and `logo` (then run `make_sprites`). They are built
+into the program from `assets/sprite_src/`, so a change needs a rebuild, not F5.
+
 ## Who draws from which sheet
 
 - A body names its sheet with `sprite: Some("<name>")` (editor: Body visual > Sprite sheet). The

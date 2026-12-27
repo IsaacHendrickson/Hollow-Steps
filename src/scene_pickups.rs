@@ -11,6 +11,7 @@ use hollow_steps::sprite::ART_PIXEL;
 use macroquad::prelude::*;
 
 use crate::sprite_draw::{snap, Sheet, Sprites};
+use crate::ui_draw;
 
 /// How far the picture bobs up and down, in world pixels, and how fast, in radians a second.
 const BOB_HEIGHT: f32 = 3.0;
@@ -113,10 +114,10 @@ fn glint(sprites: &Sprites, at: Vec2, age: f32) {
 
 /// Lights the picture up and names the pickup, for one the player can take now.
 fn prompt(name: &str, top_left: Vec2) {
-    draw_text(
+    ui_draw::text(
         format!("Up: pick up {name}"),
         top_left.x - 80.0,
-        top_left.y - 16.0,
+        top_left.y - 40.0,
         PROMPT_SIZE,
         WHITE,
     );

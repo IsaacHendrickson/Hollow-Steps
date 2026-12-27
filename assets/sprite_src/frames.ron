@@ -1,0 +1,134 @@
+// Written by tools/draw_ui.py, which overwrites it.
+(
+    size: (12, 12),
+    anchor: (6, 12),
+    palette: { 'k': "07060f", 'e': "5a6296", 's': "2c3158", 'p': "110f22f5", 'b': "1b1f36", 'c': "45e0d8", 'd': "1f8f9a", 't': "12343f", 'w': "aefcff", 'y': "ffe9b0", 'o': "4a3a24", 'z': "0a0a14", 'u': "4a5080" },
+    animations: {
+        "panel": (ms: [100], loops: false, frames: ["
+            ..kkkkkkkk..
+            .keeeeeeeek.
+            ksppppppppsk
+            kspeppppepsk
+            ksppppppppsk
+            ksppppppppsk
+            ksppppppppsk
+            ksppppppppsk
+            kspeppppepsk
+            ksppppppppsk
+            .kssssssssk.
+            ..kkkkkkkk..
+        "]),
+        "button": (ms: [100], loops: false, frames: ["
+            ..kkkkkkkk..
+            .keeeeeeeek.
+            ksbbbbbbbbsk
+            ksbbbbbbbbsk
+            ksbbbbbbbbsk
+            ksbbbbbbbbsk
+            ksbbbbbbbbsk
+            ksbbbbbbbbsk
+            ksbbbbbbbbsk
+            ksbbbbbbbbsk
+            .kssssssssk.
+            ..kkkkkkkk..
+        "]),
+        "selected": (ms: [100], loops: false, frames: ["
+            ..kkkkkkkk..
+            .kcccccccck.
+            kcddddddddck
+            kcdwttttwdck
+            kcdttttttdck
+            kcdttttttdck
+            kcdttttttdck
+            kcdttttttdck
+            kcdwttttwdck
+            kcddddddddck
+            .kcccccccck.
+            ..kkkkkkkk..
+        "]),
+        "slim": (ms: [100], loops: false, frames: ["
+            ..kkkkkkkk..
+            .kcccccccck.
+            kcttttttttck
+            kcttttttttck
+            kcttttttttck
+            kcttttttttck
+            kcttttttttck
+            kcttttttttck
+            kcttttttttck
+            kcttttttttck
+            .kcccccccck.
+            ..kkkkkkkk..
+        "]),
+        "waiting": (ms: [100], loops: false, frames: ["
+            ..kkkkkkkk..
+            .kyyyyyyyyk.
+            kyooooooooyk
+            kyooooooooyk
+            kyooooooooyk
+            kyooooooooyk
+            kyooooooooyk
+            kyooooooooyk
+            kyooooooooyk
+            kyooooooooyk
+            .kyyyyyyyyk.
+            ..kkkkkkkk..
+        "]),
+        "unseen": (ms: [100], loops: false, frames: ["
+            ..kkkkkkkk..
+            .kuuuuuuuuk.
+            kuzzzzzzzzuk
+            kuzzzzzzzzuk
+            kuzzzzzzzzuk
+            kuzzzzzzzzuk
+            kuzzzzzzzzuk
+            kuzzzzzzzzuk
+            kuzzzzzzzzuk
+            kuzzzzzzzzuk
+            .kuuuuuuuuk.
+            ..kkkkkkkk..
+        "]),
+        "well": (ms: [100], loops: false, frames: ["
+            ..kkkkkkkk..
+            .kkkkkkkkkk.
+            kszzzzzzzzsk
+            kszzzzzzzzsk
+            kszzzzzzzzsk
+            kszzzzzzzzsk
+            kszzzzzzzzsk
+            kszzzzzzzzsk
+            kszzzzzzzzsk
+            kszzzzzzzzsk
+            .kssssssssk.
+            ..kkkkkkkk..
+        "]),
+        "fill": (ms: [100], loops: false, frames: ["
+            ..kkkkkkkk..
+            .kcccccccck.
+            kddddddddddk
+            kddddddddddk
+            kddddddddddk
+            kddddddddddk
+            kddddddddddk
+            kddddddddddk
+            kddddddddddk
+            kddddddddddk
+            .kddddddddk.
+            ..kkkkkkkk..
+        "]),
+        "banner": (ms: [100], loops: false, frames: ["
+            ..kkkkkkkk..
+            .kyyyyyyyyk.
+            kyppppppppyk
+            kyppppppppyk
+            kyppppppppyk
+            kyppppppppyk
+            kyppppppppyk
+            kyppppppppyk
+            kyppppppppyk
+            kyppppppppyk
+            .kyyyyyyyyk.
+            ..kkkkkkkk..
+        "]),
+    },
+)

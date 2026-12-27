@@ -26,7 +26,7 @@ shot() {
     $display "$game" --shot "$what" "$out/$name.png" "$@"
 }
 
-for screen in title pause shop inventory map charms result; do
+for screen in title pause settings confirm shop inventory map charms result; do
     shot "screen_$screen" "$screen"
 done
 

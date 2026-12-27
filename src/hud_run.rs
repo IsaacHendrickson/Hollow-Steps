@@ -11,6 +11,9 @@ use hollow_steps::run::{
 };
 use macroquad::prelude::*;
 
+use crate::hud::faded;
+use crate::ui_draw;
+
 const TITLE_SIZE: f32 = 42.0;
 const LINE_SIZE: f32 = 28.0;
 const HINT_SIZE: f32 = 24.0;
@@ -52,31 +55,37 @@ pub fn counter(game: &GameState) -> Counter {
 /// `origin` is where the counter row is anchored.
 pub fn draw_caption(counter: &Counter, origin: Vec2) {
     if let Some(caption) = &counter.caption {
-        draw_text(caption, origin.x + 26.0, origin.y + 30.0, 18.0, LIGHTGRAY);
+        ui_draw::text(caption, origin.x + 28.0, origin.y + 34.0, 18.0, LIGHTGRAY);
     }
 }
 
 /// The small "Tier N" under the room's title and note, top right: in the hub and in a run, not on
 /// the result screen and not with no hub.
-pub fn draw_tier(game: &GameState, view: Vec2) {
+pub fn draw_tier(game: &GameState, view: Vec2, alpha: f32) {
     let Some(tier) = game.hud_tier() else {
         return;
     };
     let text = tier_label(tier);
-    let width = measure_text(&text, None, TIER_LABEL_SIZE as u16, 1.0).width;
+    let width = ui_draw::measure(&text, TIER_LABEL_SIZE).width;
     let at = tier_label_origin(view, width);
-    draw_text(&text, at.x, at.y, TIER_LABEL_SIZE, LIGHTGRAY);
+    ui_draw::text(
+        &text,
+        at.x,
+        at.y + 8.0,
+        TIER_LABEL_SIZE,
+        faded(LIGHTGRAY, alpha),
+    );
 }
 
 /// The inventory's coin line, and the banked coins and tier at the right end of it when a hub
 /// is set.
 pub fn draw_inventory_coins(game: &GameState, layout: &InventoryLayout) {
     let (coins, banked) = inventory_coins(game.run_phase(), game.coin_count(), game.profile());
-    draw_text(&coins, layout.coins.x, layout.coins.y, 26.0, GOLD);
+    ui_draw::text(&coins, layout.coins.x, layout.coins.y, 26.0, GOLD);
     if let Some(banked) = banked {
-        let width = measure_text(&banked, None, 22, 1.0).width;
+        let width = ui_draw::measure(&banked, 22.0).width;
         let x = layout.coins.x + layout.text_width - width;
-        draw_text(&banked, x, layout.coins.y, 22.0, LIGHTGRAY);
+        ui_draw::text(&banked, x, layout.coins.y, 22.0, LIGHTGRAY);
     }
 }
 
@@ -88,7 +97,7 @@ pub fn draw_start_failure(game: &GameState, view: Vec2) {
     };
     let width = (view.x - FAILURE_MARGIN * 2.0).min(FAILURE_MAX_WIDTH);
     let text_width = width - FAILURE_PADDING * 2.0;
-    let measure = |text: &str| measure_text(text, None, MESSAGE_SIZE, 1.0).width;
+    let measure = |text: &str| ui_draw::measure(text, f32::from(MESSAGE_SIZE)).width;
     let wrapped = wrap_lines(message, text_width, FAILURE_LINES, &measure);
     let height = FAILURE_PADDING * 2.0 + wrapped.len() as f32 * MESSAGE_STEP;
     let at = anchored(
@@ -97,11 +106,10 @@ pub fn draw_start_failure(game: &GameState, view: Vec2) {
         vec2(width, height),
         vec2(0.0, FAILURE_TOP),
     );
-    draw_rectangle(at.x, at.y, width, height, Color::from_rgba(22, 24, 40, 230));
-    draw_rectangle_lines(at.x, at.y, width, height, 2.0, WARNING);
+    ui_draw::frame("banner", Rect::new(at.x, at.y, width, height));
     for (index, line) in wrapped.iter().enumerate() {
         let y = at.y + FAILURE_PADDING + (index as f32 + 0.8) * MESSAGE_STEP;
-        draw_text(
+        ui_draw::text(
             line,
             at.x + FAILURE_PADDING,
             y,
@@ -116,7 +124,6 @@ pub fn draw_result(game: &GameState, view: Vec2) {
     let Some(result) = game.run_result() else {
         return;
     };
-    draw_rectangle(0.0, 0.0, view.x, view.y, Color::from_rgba(0, 0, 0, 200));
     let lines = result_lines_with_seed(
         &result,
         game.profile(),
@@ -125,14 +132,7 @@ pub fn draw_result(game: &GameState, view: Vec2) {
     );
     let layout = result_layout(view, lines.len());
     let panel = layout.panel;
-    draw_rectangle(
-        panel.x,
-        panel.y,
-        panel.w,
-        panel.h,
-        Color::from_rgba(28, 32, 50, 255),
-    );
-    draw_rectangle_lines(panel.x, panel.y, panel.w, panel.h, 2.0, GRAY);
+    ui_draw::screen(view, panel);
 
     let title_color = match result.outcome {
         RunOutcome::Cleared => GOLD,
@@ -155,14 +155,14 @@ pub fn draw_result(game: &GameState, view: Vec2) {
         } else {
             WHITE
         };
-        draw_text(line, at.x, at.y, LINE_SIZE, color);
+        ui_draw::text(line, at.x, at.y, LINE_SIZE, color);
     }
     if let Some(message) = game.run_message() {
-        let measure = |text: &str| measure_text(text, None, MESSAGE_SIZE, 1.0).width;
+        let measure = |text: &str| ui_draw::measure(text, f32::from(MESSAGE_SIZE)).width;
         let wrapped = wrap_lines(message, layout.text_width, MESSAGE_LINES, &measure);
         for (index, line) in wrapped.iter().enumerate() {
             let y = layout.message.y - 10.0 + index as f32 * MESSAGE_STEP;
-            draw_text(line, layout.text_x, y, f32::from(MESSAGE_SIZE), WARNING);
+            ui_draw::text(line, layout.text_x, y, f32::from(MESSAGE_SIZE), WARNING);
         }
     }
     draw_centered(RETURN_HINT, panel, layout.hint.y, HINT_SIZE, LIGHTGRAY);
@@ -170,6 +170,6 @@ pub fn draw_result(game: &GameState, view: Vec2) {
 
 /// `text` centered across `panel` on the baseline `y`.
 fn draw_centered(text: &str, panel: Rect, y: f32, size: f32, color: Color) {
-    let width = measure_text(text, None, size as u16, 1.0).width;
-    draw_text(text, panel.center().x - width / 2.0, y, size, color);
+    let width = ui_draw::measure(text, size).width;
+    ui_draw::text(text, panel.center().x - width / 2.0, y, size, color);
 }

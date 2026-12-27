@@ -10,6 +10,7 @@ use macroquad::prelude::*;
 
 use crate::scene_pickups::reach_marks;
 use crate::sprite_draw::{Sprites, Stand};
+use crate::ui_draw;
 
 const PROMPT: &str = "Up: shop";
 const PROMPT_SIZE: u16 = 20;
@@ -37,8 +38,8 @@ pub fn draw_shop(game: &GameState, sprites: &Sprites, clock: f32) {
     }
     let top = feet.y - 32.0 * ART_PIXEL;
     reach_marks(vec2(feet.x, top + 32.0), vec2(64.0, 64.0));
-    let text_width = measure_text(PROMPT, None, PROMPT_SIZE, 1.0).width;
-    draw_text(
+    let text_width = ui_draw::measure(PROMPT, f32::from(PROMPT_SIZE)).width;
+    ui_draw::text(
         PROMPT,
         position.x - text_width / 2.0,
         top - 14.0,

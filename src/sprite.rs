@@ -14,6 +14,9 @@ pub const ART_PIXEL: f32 = 2.0;
 /// Folder of the built sheets inside the assets folder.
 pub const FOLDER: &str = "sprites";
 
+/// Sheets of the interface (`tools/draw_ui.py`), which are built into the program.
+const INTERFACE_SHEETS: [&str; 4] = ["font", "frames", "icons", "logo"];
+
 /// Whether the assets folder holds a built sheet called `name`.
 pub fn has_sheet(assets: &Path, name: &str) -> bool {
     assets.join(FOLDER).join(format!("{name}.ron")).is_file()
@@ -28,6 +31,7 @@ pub fn sheet_names(assets: &Path) -> Vec<String> {
         .filter_map(|entry| Some(entry.ok()?.path()))
         .filter(|path| path.extension().is_some_and(|x| x == "ron"))
         .filter_map(|path| Some(path.file_stem()?.to_str()?.to_owned()))
+        .filter(|name| !INTERFACE_SHEETS.contains(&name.as_str()))
         .collect();
     names.sort();
     names

@@ -14,7 +14,7 @@ pub const SWING_TICKS: u32 = 5;
 
 pub const USAGE: &str = "usage: hollow-steps --shot <what> <file.png> [--at X,Y] \
 [--attack side|up|down] [--tier N]\n\
-  <what>    title, pause, shop, inventory, map, charms, result, or a room: first, second, boss,\n\
+  <what>    title, pause, settings, confirm, shop, inventory, map, charms, result, or a room: first, second, boss,\n\
             hub, a number or room_<number>\n\
   --at      put the player's centre at X,Y (world pixels) before the world runs\n\
   --attack  take the picture during a swing (with --at, placed again for the swing, so a down\n\
@@ -26,6 +26,8 @@ pub const USAGE: &str = "usage: hollow-steps --shot <what> <file.png> [--at X,Y]
 pub enum Subject {
     Title,
     Pause,
+    Settings,
+    Confirm,
     Shop,
     Inventory,
     Map,
@@ -40,6 +42,8 @@ impl Subject {
         match name {
             "title" => Self::Title,
             "pause" => Self::Pause,
+            "settings" => Self::Settings,
+            "confirm" => Self::Confirm,
             "shop" => Self::Shop,
             "inventory" => Self::Inventory,
             "map" => Self::Map,
