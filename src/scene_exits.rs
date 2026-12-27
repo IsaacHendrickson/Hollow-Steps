@@ -11,6 +11,7 @@ use macroquad::prelude::*;
 
 use crate::scene_tiles::{fill, paint, Draw, Tile};
 use crate::sprite_draw::{snap, Sprites};
+use crate::ui_draw;
 
 const STONE: Rgb = (0.23, 0.22, 0.32);
 const RIM: Rgb = (0.43, 0.42, 0.53);
@@ -153,14 +154,14 @@ pub fn draw_exit(
     let Some(label) = label else {
         return;
     };
-    let measured = measure_text(&label, None, LABEL_SIZE, 1.0);
+    let measured = ui_draw::measure(&label, f32::from(LABEL_SIZE));
     let text = vec2(measured.width, f32::from(LABEL_SIZE));
     let mut at = label_rect(exit.edge, exit.is_door(), zone, text);
     if exit.is_door() {
         // Over the lintel, clear of the padlock.
         at.y = zone.y - text.y - 4.0;
     }
-    draw_text(
+    ui_draw::text(
         &label,
         at.x,
         at.y + measured.offset_y,
@@ -187,13 +188,13 @@ pub fn draw_door_prompt(zone: Rect, room: Rect) {
         vec2(x + 8.0, base),
         WHITE,
     );
-    let width = measure_text(LABEL, None, SIZE, 1.0).width;
+    let width = ui_draw::measure(LABEL, f32::from(SIZE)).width;
     let baseline = if above {
         zone.y - 28.0
     } else {
         zone.bottom() + 40.0
     };
-    draw_text(LABEL, x - width / 2.0, baseline, f32::from(SIZE), WHITE);
+    ui_draw::text(LABEL, x - width / 2.0, baseline, f32::from(SIZE), WHITE);
 }
 
 #[cfg(test)]

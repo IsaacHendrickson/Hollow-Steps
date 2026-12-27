@@ -24,7 +24,9 @@ One line per feature (160 characters at most): what; module(s); test file(s). Ke
 - Fixed 120 Hz step, capped catch-up, edge input on the first tick only; same jump apex at 30/60/144 fps; `src/timestep.rs`; `tests/timestep.rs`
 - Follow camera: smoothing, look-ahead, clamped to room bounds plus boundary walls; `src/camera.rs`; `tests/camera_bounds.rs`, manual
 - Virtual 960x540 render target, letterboxed window scaling, HUD anchored to it; `src/camera.rs`, `src/hud.rs`; `src/camera.rs` unit tests, manual
-- HUD in virtual space: counters, room name, boss bar with the boss's own name, F5 messages; `src/hud.rs`, `src/hud_layout.rs`; `tests/hud_layout.rs`, manual
+- HUD in virtual space: coin icon and counters, fading room name, boss bar with the boss's own name, F5 messages; `src/hud.rs`; `tests/hud_layout.rs`, manual
+- Pixel font for player-facing text, from a letter grid built into the program; `src/pixel_font.rs`, `src/ui_draw.rs`; `src/pixel_font.rs` tests
+- HUD hints: move, jump, attack near an enemy, heal when hurt, each gone once done; `src/prompts.rs`; `src/prompts.rs` tests
 - Health and mana bars: fixed length, anchored, `data/hud.ron` with F5 override, pure layout; `src/hud_bars.rs`; `src/hud_bars/tests.rs`, manual
 - Damage feedback on the health bar: lost-segment burst, sine shake, loss carried by `PlayerDamaged`; `src/hud_damage.rs`; `src/hud_damage/tests.rs`, manual
 - Variable jump height, coyote time, jump buffering; `src/player.rs`; `tests/jumping.rs`

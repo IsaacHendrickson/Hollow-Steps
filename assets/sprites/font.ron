@@ -1,0 +1,673 @@
+// Built from assets/sprite_src/font.ron by `cargo run --example make_sprites`.
+(
+    size: (5, 9),
+    anchor: (2, 9),
+    top: 0,
+    animations: {
+        "u032": (
+            row: 0,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u033": (
+            row: 1,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u034": (
+            row: 2,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u035": (
+            row: 3,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u036": (
+            row: 4,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u037": (
+            row: 5,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u038": (
+            row: 6,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u039": (
+            row: 7,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u040": (
+            row: 8,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u041": (
+            row: 9,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u042": (
+            row: 10,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u043": (
+            row: 11,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u044": (
+            row: 12,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u045": (
+            row: 13,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u046": (
+            row: 14,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u047": (
+            row: 15,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u048": (
+            row: 16,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u049": (
+            row: 17,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u050": (
+            row: 18,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u051": (
+            row: 19,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u052": (
+            row: 20,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u053": (
+            row: 21,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u054": (
+            row: 22,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u055": (
+            row: 23,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u056": (
+            row: 24,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u057": (
+            row: 25,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u058": (
+            row: 26,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u059": (
+            row: 27,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u060": (
+            row: 28,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u061": (
+            row: 29,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u062": (
+            row: 30,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u063": (
+            row: 31,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u064": (
+            row: 32,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u065": (
+            row: 33,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u066": (
+            row: 34,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u067": (
+            row: 35,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u068": (
+            row: 36,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u069": (
+            row: 37,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u070": (
+            row: 38,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u071": (
+            row: 39,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u072": (
+            row: 40,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u073": (
+            row: 41,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u074": (
+            row: 42,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u075": (
+            row: 43,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u076": (
+            row: 44,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u077": (
+            row: 45,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u078": (
+            row: 46,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u079": (
+            row: 47,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u080": (
+            row: 48,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u081": (
+            row: 49,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u082": (
+            row: 50,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u083": (
+            row: 51,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u084": (
+            row: 52,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u085": (
+            row: 53,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u086": (
+            row: 54,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u087": (
+            row: 55,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u088": (
+            row: 56,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u089": (
+            row: 57,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u090": (
+            row: 58,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u091": (
+            row: 59,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u092": (
+            row: 60,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u093": (
+            row: 61,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u094": (
+            row: 62,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u095": (
+            row: 63,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u096": (
+            row: 64,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u097": (
+            row: 65,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u098": (
+            row: 66,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u099": (
+            row: 67,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u100": (
+            row: 68,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u101": (
+            row: 69,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u102": (
+            row: 70,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u103": (
+            row: 71,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u104": (
+            row: 72,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u105": (
+            row: 73,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u106": (
+            row: 74,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u107": (
+            row: 75,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u108": (
+            row: 76,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u109": (
+            row: 77,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u110": (
+            row: 78,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u111": (
+            row: 79,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u112": (
+            row: 80,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u113": (
+            row: 81,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u114": (
+            row: 82,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u115": (
+            row: 83,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u116": (
+            row: 84,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u117": (
+            row: 85,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u118": (
+            row: 86,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u119": (
+            row: 87,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u120": (
+            row: 88,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u121": (
+            row: 89,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u122": (
+            row: 90,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u123": (
+            row: 91,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u124": (
+            row: 92,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u125": (
+            row: 93,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "u126": (
+            row: 94,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+    },
+)

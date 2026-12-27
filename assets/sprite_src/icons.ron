@@ -1,0 +1,32 @@
+// Written by tools/draw_ui.py, which overwrites it.
+(
+    size: (10, 10),
+    anchor: (5, 10),
+    palette: { 'k': "07060f", 'c': "45e0d8", 'd': "1f8f9a", 'w': "aefcff", 'v': "b48cff", 'u': "6b4bb8", 'l': "e6dcff" },
+    animations: {
+        "heart": (ms: [100], loops: false, frames: ["
+            .kk...kk..
+            kcck.kcck.
+            kcwckcccdk
+            kcwcccccdk
+            kcccccccdk
+            .kcccccdk.
+            ..kcccdk..
+            ...kcdk...
+            ....kk....
+            ..........
+        "]),
+        "wisp": (ms: [100], loops: false, frames: ["
+            ....kk....
+            ...kvk....
+            ...kvvk...
+            ..kvvvvk..
+            .kvlvvvvk.
+            .kvlvvvuk.
+            .kvvvvvuk.
+            ..kvvvuk..
+            ...kkkk...
+            ..........
+        "]),
+    },
+)

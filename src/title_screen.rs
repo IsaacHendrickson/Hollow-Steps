@@ -7,8 +7,10 @@ use hollow_steps::game::{GameState, TitleOutcome};
 use hollow_steps::title_menu::{button_rects, item_at, title_origin, TITLE};
 use macroquad::prelude::*;
 
-use crate::hud::{centered_baseline, draw_pause_button, draw_text_centered};
+use crate::hud::{centered_baseline, draw_text_centered};
+use crate::hud_pause::draw_pause_button;
 use crate::pause_input;
+use crate::ui_draw;
 
 const TITLE_SIZE: u16 = 72;
 const BUTTON_FONT: u16 = 28;
@@ -63,10 +65,10 @@ pub fn draw(game: &GameState, view: Vec2) {
     if game.pause_menu().is_open() {
         return;
     }
-    let size = measure_text(TITLE, None, TITLE_SIZE, 1.0);
+    let size = ui_draw::measure(TITLE, f32::from(TITLE_SIZE));
     let size = vec2(size.width, f32::from(TITLE_SIZE));
     let origin = title_origin(view, size);
-    draw_text(
+    ui_draw::text(
         TITLE,
         origin.x,
         centered_baseline(origin.y + size.y / 2.0, TITLE_SIZE),

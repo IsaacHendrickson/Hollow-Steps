@@ -1,0 +1,22 @@
+// Built from assets/sprite_src/icons.ron by `cargo run --example make_sprites`.
+(
+    size: (10, 10),
+    anchor: (5, 10),
+    top: 0,
+    animations: {
+        "heart": (
+            row: 0,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+        "wisp": (
+            row: 1,
+            ms: [
+                100,
+            ],
+            loops: false,
+        ),
+    },
+)

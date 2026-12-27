@@ -9,7 +9,9 @@ use hollow_steps::game::GameState;
 use hollow_steps::juice::{HurtEdge, Moment, NameCard, RoomFade};
 use hollow_steps::player::PlayerInput;
 use hollow_steps::player_body::PlayerBody;
+use hollow_steps::prompts::{Prompts, Situation, ENEMY_NEAR};
 use hollow_steps::room::RoomId;
+use hollow_steps::room_name::room_title;
 use hollow_steps::run::RunOutcome;
 use hollow_steps::terrain_style::TerrainLook;
 use hollow_steps::terrain_tiles::TileLook;
@@ -21,7 +23,8 @@ use crate::sprite_draw::snap;
 use crate::startup::screen_camera;
 use crate::tile_draw::TileSheets;
 use crate::{
-    effects, hud, hud_map, hud_run, hud_shop, postfx_pass, scene, screen_juice, title_screen,
+    effects, hud, hud_map, hud_pause, hud_run, hud_shop, postfx_pass, scene, screen_juice,
+    title_screen,
 };
 
 pub struct Presentation {
@@ -42,6 +45,9 @@ pub struct Presentation {
     hurt: HurtEdge,
     fade: RoomFade,
     card: NameCard,
+    /// The room's name in the corner, which fades after a moment in the room.
+    title: NameCard,
+    prompts: Prompts,
     /// Set from the tick a run ends in death or victory until its result is left.
     moment: Option<Moment>,
 }
@@ -63,7 +69,7 @@ impl Presentation {
         let (cast, cast_error) = Cast::load();
         let (sheets, tile_error) = TileSheets::load();
         let (pictures, picture_error) = Pictures::load();
-        let presentation = Self {
+        let mut presentation = Self {
             player_body,
             cast,
             effects,
@@ -83,8 +89,11 @@ impl Presentation {
             hurt: HurtEdge::default(),
             fade: RoomFade::default(),
             card: NameCard::default(),
+            title: NameCard::default(),
+            prompts: Prompts::default(),
             moment: None,
         };
+        presentation.name_room(game);
         let error = cast_error
             .or(tile_error)
             .or(picture_error)
@@ -130,12 +139,18 @@ impl Presentation {
         self.cast.leave_room();
         self.fade.start();
         self.card.clear();
+        self.name_room(game);
         if let Some(boss) = game.room().boss_special.as_ref() {
             if !boss.is_defeated() {
                 self.card.show(boss.name().to_owned());
             }
         }
         self.snap_camera(game);
+    }
+
+    fn name_room(&mut self, game: &GameState) {
+        let room = game.room();
+        self.title.show(room_title(room.id, room.name.as_deref()));
     }
 
     /// Puts the camera straight on the player, without following there.
@@ -147,6 +162,7 @@ impl Presentation {
     /// One fixed tick of the game and of everything that moves with it.
     pub fn tick(&mut self, game: &mut GameState, input: PlayerInput, step: f32) {
         game.update(input, step);
+        self.prompts.update(situation(game, input));
         if !game.is_paused() {
             let run_speed = self
                 .player_body
@@ -157,6 +173,7 @@ impl Presentation {
             self.hurt.tick(step);
             self.fade.tick(step);
             self.card.tick(step);
+            self.title.tick(step);
             self.hud.update(step);
             if let Some(body) = &mut self.player_body {
                 let player = game.player();
@@ -264,7 +281,13 @@ impl Presentation {
             screen_juice::cover(view, fade);
             let hurt = self.hurt.alpha() * if calm { 0.5 } else { 1.0 };
             screen_juice::edge(view, (1.0, 0.31, 0.427), hurt);
-            hud::draw_hud(game, &self.hud, view);
+            let title_alpha = self.title.shown().map_or(0.0, |(_, alpha)| alpha);
+            hud::draw_hud(game, &self.hud, view, title_alpha);
+            if !game.is_paused() && game.run_result().is_none() {
+                if let Some(line) = self.prompts.line(game.keybinds()) {
+                    hud::draw_prompt(&line, game, view);
+                }
+            }
             // The health bar's damage particles, in screen space on top of the HUD.
             self.hud.draw_particles();
             if game.testing_room() {
@@ -286,7 +309,7 @@ impl Presentation {
             }
         }
         let pause_seed = game.pause_seed_label();
-        hud::draw_pause_menu(
+        hud_pause::draw_pause_menu(
             game.pause_menu(),
             game.keybinds(),
             game.settings(),
@@ -303,6 +326,27 @@ impl Presentation {
             }
         }
         (frame, world_view)
+    }
+}
+
+/// What the HUD's hints are decided from.
+fn situation(game: &GameState, input: PlayerInput) -> Situation {
+    let at = game.player().position();
+    let near = |other: Vec2| other.distance(at) <= ENEMY_NEAR;
+    let room = game.room();
+    let enemy_near = room
+        .enemies
+        .iter()
+        .any(|enemy| !enemy.is_dead() && near(enemy.position()))
+        || room
+            .boss_special
+            .as_ref()
+            .is_some_and(|boss| !boss.is_defeated() && near(boss.visual_center()));
+    let vitals = game.vitals();
+    Situation {
+        input,
+        enemy_near,
+        should_heal: vitals.health() <= vitals.max_health() / 2.0 && vitals.mana() > 0.0,
     }
 }
 

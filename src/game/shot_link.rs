@@ -4,6 +4,7 @@
 
 use super::GameState;
 use crate::item::Item;
+use crate::pause_menu::{PauseItem, PauseScreen};
 use crate::profile::Profile;
 use crate::room::RoomId;
 use crate::room_preview::load::parse_id;
@@ -75,6 +76,16 @@ impl GameState {
             Subject::Pause => {
                 self.press_escape();
                 self.pause_menu().is_open()
+            }
+            Subject::Settings => {
+                self.press_escape();
+                self.pause_activate(PauseItem::Settings);
+                self.pause_menu().screen() == Some(PauseScreen::Settings)
+            }
+            Subject::Confirm => {
+                self.press_escape();
+                self.pause_activate(PauseItem::AbandonRun);
+                self.pause_menu().screen() == Some(PauseScreen::Confirm)
             }
             Subject::Shop => {
                 self.set_profile(Profile {
@@ -170,6 +181,8 @@ mod tests {
     fn every_screen_can_be_staged() {
         assert!(staged("title").title_open());
         assert!(staged("pause").pause_menu().is_open());
+        assert!(staged("settings").pause_menu().is_open());
+        assert!(staged("confirm").pause_menu().is_open());
         assert!(staged("shop").shop_open());
         assert!(staged("inventory").inventory_open());
         assert!(staged("charms").inventory_open());

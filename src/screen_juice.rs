@@ -4,6 +4,7 @@ use hollow_steps::juice::Moment;
 use macroquad::prelude::*;
 
 use crate::sprite_draw::snap;
+use crate::ui_draw;
 
 /// Width of one step of the edge, and how many steps reach inward.
 const STEP: f32 = 8.0;
@@ -40,8 +41,8 @@ pub fn cover(view: Vec2, alpha: f32) {
 }
 
 fn centered(text: &str, view: Vec2, y: f32, size: f32, color: Color) {
-    let width = measure_text(text, None, size as u16, 1.0).width;
-    draw_text(text, (view.x - width) / 2.0, y, size, color);
+    let width = ui_draw::measure(text, size).width;
+    ui_draw::text(text, (view.x - width) / 2.0, y, size, color);
 }
 
 /// The boss's name on a dark band a third of the way down.

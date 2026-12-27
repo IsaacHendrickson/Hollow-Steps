@@ -13,6 +13,7 @@ use hollow_steps::keybinds::{key_label, Action, Slot};
 use macroquad::prelude::*;
 
 use crate::hud::centered_baseline;
+use crate::ui_draw;
 
 const VISITED_FILL: Color = Color::new(0.27, 0.31, 0.47, 1.0);
 const VISITED_EDGE: Color = Color::new(0.62, 0.67, 0.85, 1.0);
@@ -23,7 +24,7 @@ const NAME_FONT: u16 = 18;
 const MIN_NAME_BOX: f32 = 44.0;
 
 fn measure(text: &str, font_size: u16) -> f32 {
-    measure_text(text, None, font_size, 1.0).width
+    ui_draw::measure(text, f32::from(font_size)).width
 }
 
 pub fn draw_map(game: &GameState, view: Vec2) {
@@ -38,20 +39,20 @@ pub fn draw_map(game: &GameState, view: Vec2) {
         Color::from_rgba(28, 32, 50, 255),
     );
     draw_rectangle_lines(panel.x, panel.y, panel.w, panel.h, 2.0, GRAY);
-    draw_text("Map", screen.title.x, screen.title.y, 36.0, WHITE);
+    ui_draw::text("Map", screen.title.x, screen.title.y, 36.0, WHITE);
 
     let play = game.play_map();
     if play.rooms.is_empty() {
         let note = "Nothing explored yet";
         let at = screen.area.center();
-        draw_text(note, at.x - measure(note, 24) / 2.0, at.y, 24.0, LIGHTGRAY);
+        ui_draw::text(note, at.x - measure(note, 24) / 2.0, at.y, 24.0, LIGHTGRAY);
     } else {
         draw_play_map(&play, &MapGrid::fit(screen.area, &play.cells()));
     }
 
     let key = key_label(game.keybinds().key(Action::Map, Slot::Primary));
     let hint = format!("Paused  |  {key} or Esc to return");
-    draw_text(&hint, screen.footer.x, screen.footer.y, 22.0, LIGHTGRAY);
+    ui_draw::text(&hint, screen.footer.x, screen.footer.y, 22.0, LIGHTGRAY);
 }
 
 fn draw_play_map(play: &PlayMap, grid: &MapGrid) {
@@ -119,7 +120,7 @@ fn draw_room(grid: &MapGrid, room: &PlayRoom) {
         let fitted = fit_line(name, rect.w - 8.0, &|text| measure(text, NAME_FONT));
         let width = measure(&fitted, NAME_FONT);
         let baseline = centered_baseline(rect.center().y, NAME_FONT);
-        draw_text(
+        ui_draw::text(
             &fitted,
             rect.center().x - width / 2.0,
             baseline,
@@ -156,7 +157,7 @@ fn draw_key_number(grid: &MapGrid, link: &MapLink) {
     let text = key.to_string();
     let font = 16;
     let baseline = centered_baseline(at.y, font);
-    draw_text(
+    ui_draw::text(
         &text,
         at.x - measure(&text, font) / 2.0,
         baseline,
