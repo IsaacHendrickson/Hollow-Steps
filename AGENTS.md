@@ -85,7 +85,7 @@ Gameplay modules (pure rules, no rendering):
 - `src/seed.rs`, `game/seed_link`, `run/seed_line`, `tuning_panel/run/seed`: run seed, streams, result Seed line, F4 Seed row; `docs/variety.md`
 - `src/variety*`, `mirror`, `dungeon_gen`, `game/generate_link`, `dungeon_preview`: flips, runs, side locks, loops; `docs/variety.md`, `dungeon-gen.md`
 - `src/editor_variety.rs`, `editor_panel/variety_fields`, `editor_panel/flippable_field`: enemy group and chance, room Flippable box; `docs/variety.md`
-- `src/pause_menu.rs` (+ `pause_menu/`), `shop_menu` (+ `shop_menu/`), `keybinds` (+ `keybinds/`): pause menu, hub shop, rebindable controls; `docs/keybinds.md`
+- `src/pause_menu.rs` (+ `pause_menu/`), `shop_menu` (+ `shop_menu/`), `list_cursor`, `keybinds` (+ `keybinds/`): pause menu, hub shop, rebindable controls; `docs/keybinds.md`
 - `src/settings.rs`, `config_file`, `game/settings_link`: settings.ron (volume, fullscreen, shake), shared config-file helpers; `docs/settings.md`
 - `src/title_menu.rs`, `title_screen`, `title_scene`, `game/title_link`: title screen (Play, Settings, Quit), pause Exit returns to it; `docs/settings.md`
 - `src/room.rs`, `door_exit`, `ability`, `exit_lock`, `exit_link`, `exit_arrival`: rooms, door exits, abilities, locked exits, exit links; `docs/door-exits.md`
@@ -113,10 +113,10 @@ Composition and front end:
 - `src/hud.rs`, `hud_bars` (+ `hud_bars/`), `hud_bars_draw`, `hud_damage`, `hud_layout`, `hud_run`: HUD, health and mana bars, result screen, inventory
 - `src/pixel_font.rs`, `ui_draw`, `nine_slice`, `hud_pause`, `prompts`: pixel font, menu frames, pause menu drawing, HUD hints; `tools/draw_ui.py`
 - `src/shop_input.rs`, `hud_shop`, `scene_shop`, `hud_map`, `scene_exits`, `scene_enemy_bars`: shop, map, exits, health bars
-- `src/editor_panel.rs` (+ `editor_panel/`), `editor_ui` (+ `editor_ui/`): egui editor panel frame, one sub-module per panel; window state and canvas frame
+- `src/editor_panel.rs` (+ `editor_panel/`), `editor_ui` (+ `editor_ui/`): egui editor panel frame, one sub-module per panel (`platform_fields` shared); canvas frame
 - `src/editor_panel/room_name_field.rs`, `editor_panel/name_dialog`, `editor_panel/link_dialog`, `editor_panel/link_panel`: room name, New room, exit-link UI
 - `src/editor_visuals.rs`, `terrain_canvas`, `terrain_draw`, `body_draw`, `scene`, `effects`, `postfx_pass`: Macroquad drawing: canvas, terrain, bodies, effects
-- `src/player_panel.rs` (+ `player_panel/`), `tuning_panel`, `tuning_panel/run`, `upgrade_panel` (+ `upgrade_panel/`), `game/upgrade_editor_link`: panels, F4
+- `src/player_panel.rs` (+ `player_panel/`), `tuning_panel`, `tuning_panel/run`, `upgrade_panel` (+ `upgrade_panel/`), `game/upgrade_editor_link`, `panel_parts`: panels, F4
 - `src/scene_actors.rs`, `scene_pickups`, `sprite_draw`: characters, slash, shots, pickups from `assets/sprites/`; `docs/sprites.md`
 - `src/presentation.rs`, `shot`, `shot_run`, `game/shot_link`: one tick and draw for play and `--shot` screenshots; `tools/shots.sh`
 - `src/pause_input.rs`, `startup`, `main`: pause menu input, start-up and load errors, window and frame loop; `main.rs` stays thin, no gameplay rules

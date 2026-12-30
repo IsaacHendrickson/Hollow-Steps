@@ -31,7 +31,8 @@ use crate::charms::{
     MAX_SPEED_PERCENT, MIN_HEAL_SPEED_PERCENT, MIN_INVINCIBILITY_PERCENT, MIN_MANA_BONUS,
     MIN_MANA_PER_KILL, MIN_SPEED_PERCENT,
 };
-use crate::tuning::{write_staged, FieldSpec};
+use crate::config_file::write_staged;
+use crate::tuning::FieldSpec;
 
 /// What a charm does, without the amount.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

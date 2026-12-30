@@ -17,7 +17,46 @@ pub fn write(path: &Path, text: &str) -> Result<(), String> {
     {
         std::fs::create_dir_all(folder).map_err(|error| describe(folder, error))?;
     }
-    crate::tuning::write_staged(path, text)
+    write_staged(path, text)
+}
+
+/// `write` for a file whose folder must already exist (the assets).
+pub(crate) fn write_staged(path: &Path, text: &str) -> Result<(), String> {
+    let temp = temp_path(path);
+    let shown = |path: &Path, error: std::io::Error| {
+        describe(&path.components().collect::<PathBuf>(), error)
+    };
+    let result = stage(&temp, text)
+        .map_err(|(at_temp, error)| shown(if at_temp { &temp } else { path }, error))
+        .and_then(|()| std::fs::rename(&temp, path).map_err(|error| shown(path, error)));
+    if result.is_err() {
+        let _ = std::fs::remove_file(&temp);
+    }
+    result
+}
+
+/// The temporary file a save of `path` is staged in.
+pub(crate) fn temp_path(path: &Path) -> PathBuf {
+    path.with_extension("ron.tmp")
+}
+
+/// Writes `text` to `temp` and flushes it to disk, replacing a stale temporary file. The error
+/// says whether it came from clearing or creating `temp` (true) or from writing to it.
+pub(crate) fn stage(temp: &Path, text: &str) -> Result<(), (bool, std::io::Error)> {
+    use std::io::Write;
+    match std::fs::remove_file(temp) {
+        Ok(()) => (),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => (),
+        Err(error) => return Err((true, error)),
+    }
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(temp)
+        .map_err(|error| (true, error))?;
+    file.write_all(text.as_bytes())
+        .and_then(|()| file.sync_all())
+        .map_err(|error| (false, error))
 }
 
 /// Where a file that cannot be used is kept: `<name>.ron.bak` beside it.

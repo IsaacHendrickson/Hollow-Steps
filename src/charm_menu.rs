@@ -13,6 +13,7 @@ pub use layout::{
 pub use text::{fit_line, wrap_lines};
 
 use crate::charms::{number_text, Charm, CharmCatalog, CharmState, Toggle};
+use crate::list_cursor::ListCursor;
 
 /// The cursor of the charm list, the top of its scrolling window and the last refusal.
 ///
@@ -20,8 +21,7 @@ use crate::charms::{number_text, Charm, CharmCatalog, CharmState, Toggle};
 /// selection, and an index past the end (a charm that went away on a reload) counts as the last.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CharmMenu {
-    selected: usize,
-    first: usize,
+    cursor: ListCursor,
     message: Option<String>,
 }
 
@@ -29,24 +29,11 @@ impl CharmMenu {
     /// The selected owned charm, as an index into the `count` owned charms; none when there is
     /// none.
     pub fn selected(&self, count: usize) -> Option<usize> {
-        count.checked_sub(1).map(|last| self.selected.min(last))
+        self.cursor.selected(count)
     }
 
-    /// The owned charm at the top of a list that shows `visible` of `count` rows: where the
-    /// window was left, moved only as far as the selection needs.
     pub fn first(&self, count: usize, visible: usize) -> usize {
-        let Some(selected) = self.selected(count) else {
-            return 0;
-        };
-        let visible = visible.clamp(1, count);
-        let first = self.first.min(count - visible);
-        if selected < first {
-            selected
-        } else if selected >= first + visible {
-            selected + 1 - visible
-        } else {
-            first
-        }
+        self.cursor.first(count, visible)
     }
 
     /// Why the last toggle was refused, until the selection moves or something is equipped or
@@ -62,30 +49,17 @@ impl CharmMenu {
     /// Moves the cursor by `steps` charms (negative is up), wrapping around the ends, and
     /// scrolls the window of `visible` rows to keep it in view.
     pub fn step(&mut self, count: usize, steps: i32, visible: usize) {
-        let Some(selected) = self.selected(count) else {
-            return;
-        };
-        let moved = (selected as i64 + i64::from(steps)).rem_euclid(count as i64) as usize;
-        self.first = self.first(count, visible);
-        self.move_to(moved);
-        self.first = self.first(count, visible);
-    }
-
-    /// Selects charm `index` (the mouse resting on its row). An index the list does not have is
-    /// ignored. Returns whether the selection changed.
-    pub fn select(&mut self, index: usize, count: usize) -> bool {
-        if index >= count || self.selected(count) == Some(index) {
-            return false;
-        }
-        self.move_to(index);
-        true
-    }
-
-    fn move_to(&mut self, index: usize) {
-        if self.selected != index {
-            self.selected = index;
+        if self.cursor.step(count, steps, visible) {
             self.message = None;
         }
+    }
+
+    pub fn select(&mut self, index: usize, count: usize) -> bool {
+        let changed = self.cursor.select(index, count);
+        if changed {
+            self.message = None;
+        }
+        changed
     }
 
     /// Equips the selected charm, or takes it off if it is on. A refusal changes nothing in

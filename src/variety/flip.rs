@@ -2,7 +2,7 @@
 //! `variety.ron` file, and `decide_flip`, a pure function of the player's F4 choice, the rules and
 //! the run's seed.
 //!
-//! `data/variety.ron` is embedded; an `assets/variety.ron` replaces it whole (`assets::read_override`).
+//! `data/variety.ron` is embedded; an `assets/variety.ron` replaces it whole (`assets::load_override`).
 //! `flip_percent` is required, `room_flip_percent` falls back to 50 when a file says nothing (so a
 //! file from before it still loads), unknown fields are refused and both numbers are validated
 //! when the game loads, like `difficulty.ron`. F5 does not re-read it, and the F4 rows never
@@ -11,7 +11,7 @@
 use serde::Deserialize;
 
 use super::generator::GeneratorRules;
-use crate::assets::read_override;
+use crate::assets::load_override;
 use crate::seed::stream;
 
 pub const FILE_NAME: &str = "variety.ron";
@@ -73,9 +73,8 @@ impl VarietyRules {
     /// the embedded `data/variety.ron`. A file that exists but cannot be read or is invalid is an
     /// error naming it, never a fallback.
     pub fn load(assets: &std::path::Path) -> Result<Self, String> {
-        match read_override(assets, FILE_NAME)? {
-            Some(text) => Self::from_ron(&text)
-                .map_err(|error| format!("{}: {error}", assets.join(FILE_NAME).display())),
+        match load_override(assets, FILE_NAME, Self::from_ron)? {
+            Some(rules) => Ok(rules),
             None => Self::from_ron(DEFAULTS).map_err(|error| format!("data/variety.ron: {error}")),
         }
     }

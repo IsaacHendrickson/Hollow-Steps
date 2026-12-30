@@ -159,7 +159,7 @@ impl GameState {
     pub fn save_difficulty(&mut self) -> Result<std::path::PathBuf, String> {
         let text = self.tiers.rules.to_file_text()?;
         let path = self.assets.join(crate::difficulty::FILE_NAME);
-        crate::tuning::write_staged(&path, &text)?;
+        crate::config_file::write_staged(&path, &text)?;
         self.tiers.saved = self.tiers.rules;
         Ok(path)
     }

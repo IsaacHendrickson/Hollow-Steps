@@ -10,7 +10,7 @@ use std::path::Path;
 use macroquad::math::{vec2, Rect, Vec2};
 use serde::Deserialize;
 
-use crate::assets::read_override;
+use crate::assets::{check_range, load_override};
 use crate::camera::{anchored, Anchor};
 use crate::game::{VIEW_HEIGHT, VIEW_WIDTH};
 use crate::vitals::VitalsState;
@@ -122,23 +122,15 @@ impl HudConfig {
     /// the embedded `data/hud.ron`. A file that exists but cannot be read or is invalid is an
     /// error naming it, never a fallback.
     pub fn load(assets: &Path) -> Result<Self, String> {
-        match read_override(assets, FILE_NAME)? {
-            Some(text) => Self::from_ron(&text)
-                .map_err(|error| format!("{}: {error}", assets.join(FILE_NAME).display())),
-            None => Ok(Self::default()),
-        }
+        Ok(load_override(assets, FILE_NAME, Self::from_ron)?.unwrap_or_default())
     }
 
     /// Every size and shake value inside its range and both bars on the screen. The trailing
     /// and pending colors must differ from the health color, or those layers could not be told
     /// apart.
     pub fn validate(&self) -> Result<(), String> {
-        let check = |what: &str, value: f32, min: f32, max: f32| {
-            if value.is_finite() && (min..=max).contains(&value) {
-                Ok(())
-            } else {
-                Err(format!("hud {what} must be between {min} and {max}"))
-            }
+        let check = |name: &str, value: f32, min: f32, max: f32| {
+            check_range(format_args!("hud {name}"), value, min, max)
         };
         check("margin.x", self.margin.0, 0.0, VIEW_WIDTH)?;
         check("margin.y", self.margin.1, 0.0, VIEW_HEIGHT)?;

@@ -5,8 +5,9 @@
 //! `shake_offset`. Nothing here is random: the shake is a sine of time since it began, so
 //! the same events always give the same offsets.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
+use crate::assets::{check_range, load_override};
 use macroquad::math::Vec2;
 use serde::Deserialize;
 
@@ -80,23 +81,12 @@ impl FeelConfig {
     /// the embedded `data/feel.ron`. A file that exists but cannot be read or is invalid is
     /// an error, never a fallback.
     pub fn load(assets: &Path) -> Result<Self, String> {
-        let path: PathBuf = assets.join(FILE_NAME).components().collect();
-        match std::fs::read_to_string(&path) {
-            Ok(text) => {
-                Self::from_ron(&text).map_err(|error| format!("{}: {error}", path.display()))
-            }
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
-            Err(error) => Err(format!("{}: {error}", path.display())),
-        }
+        Ok(load_override(assets, FILE_NAME, Self::from_ron)?.unwrap_or_default())
     }
 
     pub fn validate(&self) -> Result<(), String> {
         let in_range = |name: &str, value: f32, min: f32, max: f32| {
-            if value.is_finite() && (min..=max).contains(&value) {
-                Ok(())
-            } else {
-                Err(format!("feel {name} must be between {min} and {max}"))
-            }
+            check_range(format_args!("feel {name}"), value, min, max)
         };
         in_range(
             "hit_stop.enemy_hit_secs",

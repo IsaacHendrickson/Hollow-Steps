@@ -1,6 +1,6 @@
 //! The hub's upgrade shop as pure state: a cursor over the upgrades, buying the selected one, the
 //! rows the list shows (name, level as "2/3", next price or "Max", what one level gives), and the
-//! layout the drawing and the mouse share (`layout`). The rules for buying are
+//! layout the drawing and the mouse use share (`layout`). The rules for buying are
 //! `crate::upgrades`; `GameState` owns the menu and puts the new numbers into effect after a
 //! purchase (`game::shop_link`).
 //!
@@ -17,6 +17,7 @@ pub use layout::{
 
 use macroquad::math::Vec2;
 
+use crate::list_cursor::ListCursor;
 use crate::profile::Profile;
 use crate::upgrades::{self, Purchase, Upgrade, UpgradeCatalog};
 
@@ -80,8 +81,7 @@ pub struct ShopNote {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ShopMenu {
     open: bool,
-    selected: usize,
-    first: usize,
+    cursor: ListCursor,
     note: Option<ShopNote>,
 }
 
@@ -103,24 +103,11 @@ impl ShopMenu {
 
     /// The selected upgrade, as an index into the `count` upgrades; none when there is none.
     pub fn selected(&self, count: usize) -> Option<usize> {
-        count.checked_sub(1).map(|last| self.selected.min(last))
+        self.cursor.selected(count)
     }
 
-    /// The upgrade at the top of a list that shows `visible` of `count` rows: where the window
-    /// was left, moved only as far as the selection needs.
     pub fn first(&self, count: usize, visible: usize) -> usize {
-        let Some(selected) = self.selected(count) else {
-            return 0;
-        };
-        let visible = visible.clamp(1, count);
-        let first = self.first.min(count - visible);
-        if selected < first {
-            selected
-        } else if selected >= first + visible {
-            selected + 1 - visible
-        } else {
-            first
-        }
+        self.cursor.first(count, visible)
     }
 
     /// The result of the last purchase attempt.
@@ -137,30 +124,17 @@ impl ShopMenu {
     /// Moves the cursor by `steps` upgrades (negative is up), wrapping around the ends, and
     /// scrolls the window of `visible` rows to keep it in view.
     pub fn step(&mut self, count: usize, steps: i32, visible: usize) {
-        let Some(selected) = self.selected(count) else {
-            return;
-        };
-        let moved = (selected as i64 + i64::from(steps)).rem_euclid(count as i64) as usize;
-        self.first = self.first(count, visible);
-        self.move_to(moved);
-        self.first = self.first(count, visible);
-    }
-
-    /// Selects upgrade `index` (the mouse resting on its row). An index the list does not have
-    /// is ignored. Returns whether the selection changed.
-    pub fn select(&mut self, index: usize, count: usize) -> bool {
-        if index >= count || self.selected(count) == Some(index) {
-            return false;
-        }
-        self.move_to(index);
-        true
-    }
-
-    fn move_to(&mut self, index: usize) {
-        if self.selected != index {
-            self.selected = index;
+        if self.cursor.step(count, steps, visible) {
             self.note = None;
         }
+    }
+
+    pub fn select(&mut self, index: usize, count: usize) -> bool {
+        let changed = self.cursor.select(index, count);
+        if changed {
+            self.note = None;
+        }
+        changed
     }
 
     /// The selected upgrade of `catalog`, if there is one.

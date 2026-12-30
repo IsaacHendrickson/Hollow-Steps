@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::assets::read_override;
+use crate::assets::load_override;
 use crate::tuning::FieldSpec;
 
 /// Name of the optional file in the assets folder that replaces the embedded defaults.
@@ -75,11 +75,7 @@ impl VitalsConfig {
     /// the embedded `data/vitals.ron`. A file that exists but cannot be read or is invalid is an
     /// error naming it, never a fallback.
     pub fn load(assets: &Path) -> Result<Self, String> {
-        match read_override(assets, FILE_NAME)? {
-            Some(text) => Self::from_ron(&text)
-                .map_err(|error| format!("{}: {error}", assets.join(FILE_NAME).display())),
-            None => Ok(Self::default()),
-        }
+        Ok(load_override(assets, FILE_NAME, Self::from_ron)?.unwrap_or_default())
     }
 
     /// The file text, in the pretty format the editors use. Invalid values are refused.
@@ -115,7 +111,7 @@ impl VitalsConfig {
 pub fn save(assets: &Path, config: &VitalsConfig) -> Result<PathBuf, String> {
     let text = config.to_ron()?;
     let path = assets.join(FILE_NAME);
-    crate::tuning::write_staged(&path, &text)?;
+    crate::config_file::write_staged(&path, &text)?;
     Ok(path)
 }
 

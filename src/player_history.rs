@@ -9,17 +9,16 @@
 //! The room's `editor_history` is untouched: the keys reach this history only while the Player
 //! panel has focus (`player_panel`), and the room's history gets them otherwise.
 
-use std::collections::VecDeque;
 use std::sync::Arc;
 
 use crate::body::BodyTemplate;
 use crate::editor::EditorSession;
 use crate::player_body::PlayerLook;
+use crate::snapshot_history::History;
 use crate::tuning::TuningConfig;
 use crate::vitals::VitalsConfig;
 
-/// Most undo steps kept; the oldest are dropped first.
-pub const HISTORY_LIMIT: usize = 100;
+pub use crate::snapshot_history::HISTORY_LIMIT;
 
 /// What the Player panel edits, at one moment.
 #[derive(Clone, Debug, PartialEq)]
@@ -66,108 +65,34 @@ impl PlayerSnapshot {
     }
 }
 
-#[derive(Debug, Default)]
-pub struct PlayerHistory {
-    undo: VecDeque<PlayerSnapshot>,
-    redo: Vec<PlayerSnapshot>,
-    /// The values as they were when a drag began, until the drag ends.
-    gesture: Option<PlayerSnapshot>,
-}
+pub type PlayerHistory = History<PlayerSnapshot>;
 
-impl PlayerHistory {
+impl History<PlayerSnapshot> {
     /// Undo and redo are unavailable while a drag is in progress.
     pub fn can_undo(&self) -> bool {
-        self.gesture.is_none() && !self.undo.is_empty()
+        !self.gesture_open() && self.undo_steps() > 0
     }
 
     pub fn can_redo(&self) -> bool {
-        self.gesture.is_none() && !self.redo.is_empty()
-    }
-
-    pub fn gesture_open(&self) -> bool {
-        self.gesture.is_some()
-    }
-
-    /// How many steps undo can go back.
-    pub fn undo_steps(&self) -> usize {
-        self.undo.len()
-    }
-
-    pub fn clear(&mut self) {
-        *self = Self::default();
-    }
-
-    /// One edit just happened: `before` is how things were, `after` how they are. Does
-    /// nothing if they are equal. A new edit clears redo. Ends an open drag first, so the
-    /// steps stay in order.
-    pub fn record(&mut self, before: PlayerSnapshot, after: &PlayerSnapshot) {
-        self.end_gesture(&before);
-        if &before != after {
-            self.redo.clear();
-            if self.undo.len() == HISTORY_LIMIT {
-                self.undo.pop_front();
-            }
-            self.undo.push_back(before);
-        }
-    }
-
-    /// A drag begins: remember `before` so the whole drag becomes one step. Ignored if a
-    /// drag is already open.
-    pub fn begin_gesture(&mut self, before: &PlayerSnapshot) {
-        if self.gesture.is_none() {
-            self.gesture = Some(before.clone());
-        }
-    }
-
-    /// The drag ends. Records one step if the values changed meanwhile.
-    pub fn end_gesture(&mut self, after: &PlayerSnapshot) {
-        if let Some(before) = self.gesture.take() {
-            self.record(before, after);
-        }
-    }
-
-    /// Called once per frame with the values before and after the panel drew. While a mouse
-    /// button is down a change belongs to a drag; a change with no button down is a step of
-    /// its own; a frame with no change and no button down closes a drag that was open.
-    pub fn observe(&mut self, before: PlayerSnapshot, after: &PlayerSnapshot, pointer_down: bool) {
-        if before == *after {
-            if !pointer_down {
-                self.end_gesture(after);
-            }
-        } else if pointer_down {
-            self.begin_gesture(&before);
-        } else {
-            self.record(before, after);
-        }
+        !self.gesture_open() && self.has_redo()
     }
 
     /// Goes back one step; the values it replaces become a redo step. `false` if there is
     /// nothing to undo or a drag is open.
     pub fn undo(&mut self, session: &mut EditorSession) -> bool {
-        if self.gesture.is_some() {
+        if self.gesture_open() {
             return false;
         }
-        let Some(previous) = self.undo.pop_back() else {
-            return false;
-        };
-        self.redo.push(PlayerSnapshot::capture(session));
-        previous.restore(session);
-        true
+        let previous = self.step_back(|| PlayerSnapshot::capture(session));
+        previous.map(|values| values.restore(session)).is_some()
     }
 
     /// The reverse of `undo`.
     pub fn redo(&mut self, session: &mut EditorSession) -> bool {
-        if self.gesture.is_some() {
+        if self.gesture_open() {
             return false;
         }
-        let Some(next) = self.redo.pop() else {
-            return false;
-        };
-        if self.undo.len() == HISTORY_LIMIT {
-            self.undo.pop_front();
-        }
-        self.undo.push_back(PlayerSnapshot::capture(session));
-        next.restore(session);
-        true
+        let next = self.step_forward(|| PlayerSnapshot::capture(session));
+        next.map(|values| values.restore(session)).is_some()
     }
 }

@@ -32,6 +32,7 @@ mod name_dialog;
 #[cfg(test)]
 mod panel_tests;
 mod piece_panel;
+mod platform_fields;
 mod preview_window;
 pub(crate) mod property;
 mod puzzle_panel;

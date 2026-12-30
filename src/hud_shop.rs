@@ -72,7 +72,12 @@ fn draw_list(game: &GameState, layout: &ShopLayout, rows: &[ShopRow]) {
             &rows[placed.index],
         );
     }
-    draw_scroll_marks(layout);
+    ui_draw::scroll_marks(
+        layout.panel.right() - 32.0,
+        layout.header.y - 6.0,
+        layout.more_above,
+        layout.more_below,
+    );
     let Some(upgrade) = game.selected_upgrade() else {
         return;
     };
@@ -119,27 +124,4 @@ fn draw_row(rect: Rect, selected: bool, row: &ShopRow) {
     ui_draw::text(&row.cost, columns.cost_x, baseline, font, cost_color);
     let effect = fit_line(&row.effect, columns.effect_width, &measure_row);
     ui_draw::text(&effect, columns.effect_x, baseline, font, GOLD);
-}
-
-/// Small triangles at the right of the headings when the list scrolls: up when upgrades are
-/// above the first visible row, down when they are below the last.
-fn draw_scroll_marks(layout: &ShopLayout) {
-    let right = layout.panel.right() - 32.0;
-    let center = layout.header.y - 6.0;
-    if layout.more_above {
-        draw_triangle(
-            vec2(right - 20.0, center + 5.0),
-            vec2(right - 8.0, center + 5.0),
-            vec2(right - 14.0, center - 5.0),
-            ui_draw::SELECT,
-        );
-    }
-    if layout.more_below {
-        draw_triangle(
-            vec2(right - 6.0, center - 5.0),
-            vec2(right + 6.0, center - 5.0),
-            vec2(right, center + 5.0),
-            ui_draw::SELECT,
-        );
-    }
 }

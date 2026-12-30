@@ -29,6 +29,7 @@ mod hud_notice;
 mod hud_pause;
 mod hud_run;
 mod hud_shop;
+mod panel_parts;
 mod pause_input;
 mod player_panel;
 mod postfx_pass;

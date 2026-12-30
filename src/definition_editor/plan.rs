@@ -1,4 +1,5 @@
 //! Save planning and staged writes: nothing is written until every file is validated and staged.
+use crate::config_file::{stage, temp_path};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -327,7 +328,6 @@ pub fn serialize(value: &impl serde::Serialize) -> Result<String, String> {
 pub fn write_files(plan: &SavePlan) -> Result<(), String> {
     check_snapshot(&plan.assets, &plan.expected)?;
     let files = &plan.writes;
-    use std::io::Write;
     let mut staged = Vec::new();
     let result = (|| {
         for (path, source) in files {
@@ -336,21 +336,16 @@ pub fn write_files(plan: &SavePlan) -> Result<(), String> {
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
                 Err(e) => return Err(file_error(path, e)),
             };
-            let temp = path.with_extension("ron.tmp");
-            match std::fs::remove_file(&temp) {
-                Ok(()) => (),
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
-                Err(e) => return Err(file_error(&temp, e)),
-            }
-            let mut file = std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&temp)
-                .map_err(|e| file_error(&temp, e))?;
+            let temp = temp_path(path);
+            let written = stage(&temp, source);
+            let at = match &written {
+                Err((true, _)) => &temp,
+                _ => path,
+            };
+            let written = written.map_err(|(_, e)| file_error(at, e));
+            // Listed even if the write failed, so the temporary file is removed below.
             staged.push((path, temp, previous));
-            file.write_all(source.as_bytes())
-                .map_err(|e| file_error(path, e))?;
-            file.sync_all().map_err(|e| file_error(path, e))?;
+            written?;
         }
         check_snapshot(&plan.assets, &plan.expected)?;
         for path in &plan.deletes {

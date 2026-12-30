@@ -5,6 +5,7 @@
 //! being merged with the defaults. Every field has one range, shared by validation and the
 //! F4 tuning window, so what the window allows is exactly what a file may contain.
 
+use crate::config_file::write_staged;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -317,34 +318,6 @@ pub fn save(assets: &Path, config: &TuningConfig) -> Result<PathBuf, String> {
     let path = assets.join(FILE_NAME);
     write_staged(&path, &text)?;
     Ok(path)
-}
-
-/// Writes `text` to `path` through a temporary `.ron.tmp` file moved into place, so a failed
-/// write leaves the previous file untouched and no temporary file behind.
-pub(crate) fn write_staged(path: &Path, text: &str) -> Result<(), String> {
-    use std::io::Write;
-    let temp = path.with_extension("ron.tmp");
-    let error = |path: &Path, error: std::io::Error| format!("{}: {error}", path_text(path));
-    let result = (|| {
-        match std::fs::remove_file(&temp) {
-            Ok(()) => (),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
-            Err(e) => return Err(error(&temp, e)),
-        }
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&temp)
-            .map_err(|e| error(&temp, e))?;
-        file.write_all(text.as_bytes())
-            .map_err(|e| error(path, e))?;
-        file.sync_all().map_err(|e| error(path, e))?;
-        std::fs::rename(&temp, path).map_err(|e| error(path, e))
-    })();
-    if result.is_err() {
-        let _ = std::fs::remove_file(&temp);
-    }
-    result
 }
 
 fn path_text(path: &Path) -> String {

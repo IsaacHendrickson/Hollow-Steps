@@ -7,13 +7,13 @@
 //! `Profile` (a share of them, `coin_keep_percent`) and a clear raises the difficulty tier.
 //! `docs/run-and-profile.md` has the design.
 //!
-//! `data/run.ron` is embedded; an `assets/run.ron` replaces it whole (`assets::read_override`).
+//! `data/run.ron` is embedded; an `assets/run.ron` replaces it whole (`assets::load_override`).
 //! With no `hub_room` (the embedded default) none of this runs and the game plays as before.
 
 use macroquad::math::{Rect, Vec2};
 use serde::Deserialize;
 
-use crate::assets::read_override;
+use crate::assets::load_override;
 use crate::profile::Profile;
 use crate::room::RoomId;
 
@@ -87,9 +87,8 @@ impl RunConfig {
     /// embedded `data/run.ron`. A file that exists but cannot be read or is invalid is an error
     /// naming it, never a fallback.
     pub fn load(assets: &std::path::Path) -> Result<Self, String> {
-        match read_override(assets, FILE_NAME)? {
-            Some(text) => Self::from_ron(&text)
-                .map_err(|error| format!("{}: {error}", assets.join(FILE_NAME).display())),
+        match load_override(assets, FILE_NAME, Self::from_ron)? {
+            Some(config) => Ok(config),
             None => Self::from_ron(DEFAULTS).map_err(|error| format!("data/run.ron: {error}")),
         }
     }

@@ -40,13 +40,14 @@ impl Spot {
 }
 
 /// The walls broken during the run.
+/// The pieces changed during the run (walls broken, or switches turned on), so that a room
+/// rebuilt by an editor Save gets the change back.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(super) struct BrokenWalls {
+pub(super) struct Spots {
     spots: Vec<Spot>,
 }
 
-impl BrokenWalls {
-    /// Remembers that the wall at `rect` in `room` broke.
+impl Spots {
     pub(super) fn record(&mut self, room: RoomId, rect: Rect) {
         self.spots.push(Spot::new(room, rect));
     }
@@ -56,52 +57,18 @@ impl BrokenWalls {
         self.spots.len()
     }
 
-    /// Room `room` was just rebuilt from its file, so `puzzles` is whole again: breaks every wall
-    /// that was broken and is still placed in the same place, and forgets the entries of that
-    /// room that match nothing.
-    pub(super) fn apply_to_rebuilt(
-        &mut self,
-        room: RoomId,
-        puzzles: &mut crate::puzzle::RoomPuzzles,
-    ) {
+    /// Applies `change` again to every piece remembered for `room`. A piece the rebuilt room no
+    /// longer has there (`change` returns false) is forgotten.
+    fn apply_to_rebuilt(&mut self, room: RoomId, mut change: impl FnMut(Rect) -> bool) {
         self.spots
-            .retain(|spot| spot.room != room || puzzles.break_at(spot.rect()));
+            .retain(|spot| spot.room != room || change(spot.rect()));
     }
 }
 
-/// The switches turned on during the run.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub(super) struct SwitchesOn {
-    spots: Vec<Spot>,
-}
-
-impl SwitchesOn {
-    /// Remembers that the switch at `rect` in `room` went on.
-    pub(super) fn record(&mut self, room: RoomId, rect: Rect) {
-        self.spots.push(Spot::new(room, rect));
-    }
-
-    #[cfg(test)]
-    pub(super) fn len(&self) -> usize {
-        self.spots.len()
-    }
-
-    /// Like `BrokenWalls::apply_to_rebuilt`, for switches.
-    pub(super) fn apply_to_rebuilt(
-        &mut self,
-        room: RoomId,
-        puzzles: &mut crate::puzzle::RoomPuzzles,
-    ) {
-        self.spots
-            .retain(|spot| spot.room != room || puzzles.switch_on_at(spot.rect()));
-    }
-}
-
-/// What the run has broken and switched on.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct Puzzles {
-    pub(super) broken: BrokenWalls,
-    pub(super) on: SwitchesOn,
+    pub(super) broken: Spots,
+    pub(super) on: Spots,
 }
 
 impl Puzzles {
@@ -136,10 +103,13 @@ impl GameState {
     /// run had broken and switched on in them.
     pub(super) fn restore_puzzles(&mut self, ids: &[RoomId]) {
         for room in self.rooms.iter_mut().filter(|room| ids.contains(&room.id)) {
+            let puzzles = &mut room.puzzles;
             self.puzzles
                 .broken
-                .apply_to_rebuilt(room.id, &mut room.puzzles);
-            self.puzzles.on.apply_to_rebuilt(room.id, &mut room.puzzles);
+                .apply_to_rebuilt(room.id, |rect| puzzles.break_at(rect));
+            self.puzzles
+                .on
+                .apply_to_rebuilt(room.id, |rect| puzzles.switch_on_at(rect));
         }
     }
 }
