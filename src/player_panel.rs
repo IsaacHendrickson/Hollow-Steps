@@ -4,6 +4,7 @@
 //! `hollow_steps::player_editor` and `hollow_steps::tuning`; `draw_field` is the one function
 //! that draws a number, for this panel and for the F4 window, so a typed value is judged the same
 //! way in both.
+use crate::panel_parts::{footer, status_line, track_focus};
 use std::cell::RefCell;
 
 mod look;
@@ -261,20 +262,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, editor: &mut EditorSession, state: &mut Pl
     }
     let before = PlayerSnapshot::capture(editor);
     draw_stats(ui, editor, state);
-    // A press inside the panel gives it the undo keys; a press anywhere else takes them away.
-    let (down, pressed_at) = ui.input(|input| {
-        (
-            input.pointer.any_down(),
-            input
-                .pointer
-                .any_pressed()
-                .then(|| input.pointer.interact_pos())
-                .flatten(),
-        )
-    });
-    if let Some(at) = pressed_at {
-        state.focused = ui.clip_rect().contains(at);
-    }
+    let down = track_focus(ui, &mut state.focused);
     state
         .history
         .observe(before, &PlayerSnapshot::capture(editor), down);
@@ -350,40 +338,22 @@ fn draw_stats(ui: &mut egui::Ui, editor: &mut EditorSession, state: &mut PlayerU
         });
     }
     look::draw(ui, editor, &mut state.look);
-    ui.separator();
-    if panel_button(ui, "Save player") {
+    let clicked = footer(ui, "Save player", "player");
+    if clicked.save {
         state.refused = None;
         state.vitals_refused = None;
         state.save_requested = true;
     }
-    if panel_button(ui, "Undo player edit") {
-        state.history_request = Some(HistoryKey::Undo);
-    }
-    if panel_button(ui, "Redo player edit") {
-        state.history_request = Some(HistoryKey::Redo);
-    }
-    if panel_button(ui, "Reset all") {
+    state.history_request = clicked.history.or(state.history_request);
+    if clicked.reset_all {
         editor.player.reset_all();
         state.refused = None;
         state.vitals_refused = None;
         state.status = Status::Quiet;
     }
-    match &state.status {
-        Status::Quiet => {}
-        Status::Saved(path) => {
-            panel_label(ui, &format!("Saved to {path}"));
-            if let Some(line) = &state.reach {
-                panel_label(ui, line);
-            }
-        }
-        Status::Error(message) => {
-            ui.add(
-                egui::Label::new(
-                    egui::RichText::new(message.as_str()).color(egui::Color32::LIGHT_RED),
-                )
-                .wrap(),
-            );
-        }
+    status_line(ui, &state.status);
+    if let (Status::Saved(_), Some(line)) = (&state.status, &state.reach) {
+        panel_label(ui, line);
     }
     ui.small(
         "Changes apply in play at once. Save writes player.ron, and vitals.ron if its values \

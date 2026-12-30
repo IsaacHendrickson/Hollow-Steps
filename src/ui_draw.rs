@@ -199,3 +199,25 @@ pub fn logo(at: impl FnOnce(Vec2) -> Vec2) {
         sheet.draw("idle", at(size));
     });
 }
+
+/// Small triangles at the right of a list's heading when it scrolls: up when rows are above the
+/// first one visible, down when they are below the last. `right` is where the marks end and
+/// `center` their middle height.
+pub(crate) fn scroll_marks(right: f32, center: f32, more_above: bool, more_below: bool) {
+    if more_above {
+        draw_triangle(
+            vec2(right - 20.0, center + 5.0),
+            vec2(right - 8.0, center + 5.0),
+            vec2(right - 14.0, center - 5.0),
+            SELECT,
+        );
+    }
+    if more_below {
+        draw_triangle(
+            vec2(right - 6.0, center - 5.0),
+            vec2(right + 6.0, center - 5.0),
+            vec2(right, center + 5.0),
+            SELECT,
+        );
+    }
+}

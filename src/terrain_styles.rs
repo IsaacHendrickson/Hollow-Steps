@@ -19,7 +19,7 @@ use std::path::Path;
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::assets::read_override;
+use crate::assets::load_override;
 use crate::terrain_style::{
     Look, Rgb, TerrainStyle, DEFAULT_ACCENT, DEFAULT_EDGE, DEFAULT_FILL, DEFAULT_HIGHLIGHT,
 };
@@ -123,11 +123,7 @@ impl TerrainStyles {
     /// whole), otherwise the embedded `data/terrain_styles.ron`. A file that exists but cannot
     /// be read or is invalid is an error naming it, never a fallback.
     pub fn load(assets: &Path) -> Result<Self, String> {
-        match read_override(assets, FILE_NAME)? {
-            Some(text) => Self::from_ron(&text)
-                .map_err(|error| format!("{}: {error}", assets.join(FILE_NAME).display())),
-            None => Ok(Self::default()),
-        }
+        Ok(load_override(assets, FILE_NAME, Self::from_ron)?.unwrap_or_default())
     }
 
     /// At least one preset, each valid, no name used twice.

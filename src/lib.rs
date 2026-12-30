@@ -72,6 +72,7 @@ pub mod hud_layout;
 pub mod item;
 pub mod juice;
 pub mod keybinds;
+pub mod list_cursor;
 pub mod mirror;
 pub mod moving;
 pub mod nine_slice;

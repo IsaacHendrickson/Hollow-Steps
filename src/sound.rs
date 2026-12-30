@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 
-use crate::assets::read_override;
+use crate::assets::load_override;
 use crate::events::GameEvent;
 
 /// Name of the optional file in the assets folder that replaces the embedded defaults.
@@ -64,11 +64,7 @@ impl SoundConfig {
     /// The `audio.ron` in `assets` if there is one (it replaces the defaults whole),
     /// otherwise the embedded `data/audio.ron`.
     pub fn load(assets: &Path) -> Result<Self, String> {
-        match read_override(assets, FILE_NAME)? {
-            Some(text) => Self::from_ron(&text)
-                .map_err(|error| format!("{}: {error}", assets.join(FILE_NAME).display())),
-            None => Ok(Self::default()),
-        }
+        Ok(load_override(assets, FILE_NAME, Self::from_ron)?.unwrap_or_default())
     }
 
     pub fn validate(&self) -> Result<(), String> {

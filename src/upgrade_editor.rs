@@ -29,8 +29,9 @@ use serde::Serialize;
 
 use crate::charm_editor::{amount, EffectKind};
 use crate::charms::{is_valid_id, Effect, MAX_DESCRIPTION_CHARS, MAX_ID_CHARS, MAX_NAME_CHARS};
+use crate::config_file::write_staged;
 use crate::snapshot_history::Snapshots;
-use crate::tuning::{write_staged, FieldSpec};
+use crate::tuning::FieldSpec;
 use crate::upgrades::{
     self, max_totals_of, MaxTotals, Upgrade, UpgradeCatalog, FILE_NAME, MAX_LEVELS,
 };

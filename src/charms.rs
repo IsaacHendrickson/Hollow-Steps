@@ -15,7 +15,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::assets::read_override;
+use crate::assets::load_override;
 use crate::tuning::TuningConfig;
 use crate::tuning_fields::Field;
 use crate::vitals::{VitalsConfig, VitalsField};
@@ -270,13 +270,13 @@ impl CharmCatalog {
     /// A cost the max mana cannot cover (a hand edit of either file) ends the error with one hint
     /// line saying which file to change.
     pub fn load(assets: &Path, base_max_mana: f32) -> Result<Self, String> {
-        match read_override(assets, FILE_NAME)? {
-            Some(text) => Self::from_ron(&text, base_max_mana)
-                .map_err(|error| format!("{}: {error}", assets.join(FILE_NAME).display())),
-            None => Self::from_ron(DEFAULTS, base_max_mana)
-                .map_err(|error| format!("data/charms.ron: {error}")),
-        }
-        .map_err(with_cost_hint)
+        let parse = |text: &str| Self::from_ron(text, base_max_mana);
+        load_override(assets, FILE_NAME, parse)
+            .and_then(|charms| match charms {
+                Some(charms) => Ok(charms),
+                None => parse(DEFAULTS).map_err(|error| format!("data/charms.ron: {error}")),
+            })
+            .map_err(with_cost_hint)
     }
 
     /// Each charm valid, ids unique, names unique ignoring case.

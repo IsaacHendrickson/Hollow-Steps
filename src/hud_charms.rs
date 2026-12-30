@@ -51,7 +51,12 @@ pub fn draw_charms(game: &GameState, layout: &InventoryLayout) {
             game.charm_state().is_equipped(&charm.id),
         );
     }
-    draw_scroll_marks(layout);
+    ui_draw::scroll_marks(
+        layout.panel.right() - 32.0,
+        layout.charms_header.y - 8.0,
+        layout.more_above,
+        layout.more_below,
+    );
     let Some(charm) = selected.map(|index| owned[index]) else {
         return;
     };
@@ -115,29 +120,6 @@ fn draw_row(rect: Rect, selected: bool, charm: &Charm, equipped: bool) {
             baseline,
             font,
             EQUIPPED,
-        );
-    }
-}
-
-/// Small triangles at the right of the heading when the list scrolls: up when charms are above
-/// the first visible row, down when they are below the last.
-fn draw_scroll_marks(layout: &InventoryLayout) {
-    let right = layout.panel.right() - 32.0;
-    let center = layout.charms_header.y - 8.0;
-    if layout.more_above {
-        draw_triangle(
-            vec2(right - 20.0, center + 5.0),
-            vec2(right - 8.0, center + 5.0),
-            vec2(right - 14.0, center - 5.0),
-            ui_draw::SELECT,
-        );
-    }
-    if layout.more_below {
-        draw_triangle(
-            vec2(right - 6.0, center - 5.0),
-            vec2(right + 6.0, center - 5.0),
-            vec2(right, center + 5.0),
-            ui_draw::SELECT,
         );
     }
 }

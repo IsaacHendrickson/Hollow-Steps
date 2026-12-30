@@ -15,7 +15,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::assets::read_override;
+use crate::assets::load_override;
 use crate::charms::{
     is_valid_id, number_text, Effect, MAX_DESCRIPTION_CHARS, MAX_ID_CHARS, MAX_NAME_CHARS,
 };
@@ -137,9 +137,8 @@ impl UpgradeCatalog {
     /// otherwise the embedded `data/upgrades.ron`. A file that exists but cannot be read or is
     /// invalid is an error naming it, never a fallback.
     pub fn load(assets: &Path) -> Result<Self, String> {
-        match read_override(assets, FILE_NAME)? {
-            Some(text) => Self::from_ron(&text)
-                .map_err(|error| format!("{}: {error}", assets.join(FILE_NAME).display())),
+        match load_override(assets, FILE_NAME, Self::from_ron)? {
+            Some(config) => Ok(config),
             None => Self::from_ron(DEFAULTS).map_err(|error| format!("data/upgrades.ron: {error}")),
         }
     }

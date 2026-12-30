@@ -11,17 +11,15 @@ use hollow_steps::editor::EditorSession;
 use hollow_steps::editor_history::HistoryKey;
 use hollow_steps::game::GameState;
 use hollow_steps::snapshot_history::SnapshotHistory;
-use hollow_steps::tuning::FieldSpec;
-use hollow_steps::upgrade_editor::{
-    amount_spec, Control, UpgradeDraft, UpgradeField, COSTS, FIELDS,
-};
+use hollow_steps::upgrade_editor::{amount_spec, Control, UpgradeField, COSTS, FIELDS};
 use hollow_steps::upgrades::Upgrade;
 
 use crate::editor_panel::widgets::{panel_button, panel_label, probe};
-use crate::player_panel::{draw_field, FieldEdit, FieldRow, Status};
-
-/// Label column of the panel's rows; the editor's side panel is narrow.
-const LABEL_WIDTH: f32 = 110.0;
+use crate::panel_parts::{
+    apply_number, combo_row, entry_buttons, error_line, footer, id_row, number_row, status_line,
+    text_row, track_focus, Request,
+};
+use crate::player_panel::Status;
 
 /// What the Upgrades panel remembers between frames.
 #[derive(Default)]
@@ -75,12 +73,6 @@ impl UpgradeUi {
     }
 }
 
-/// Something an upgrade's own buttons asked for this frame.
-enum Request {
-    Reset(usize),
-    Delete(usize),
-}
-
 /// Draws the Upgrades button and, while it is open, the panel. Returns true when the panel is
 /// shown, which means the caller draws nothing else in the editor's side panel. `charms_open` and
 /// `player_open` are the other two panels' flags: only one of the three is open at a time, and
@@ -115,20 +107,7 @@ pub(crate) fn draw(
     }
     let before = editor.upgrades.edited().to_vec();
     draw_list(ui, editor, state);
-    // A press inside the panel gives it the undo keys; a press anywhere else takes them away.
-    let (down, pressed_at) = ui.input(|input| {
-        (
-            input.pointer.any_down(),
-            input
-                .pointer
-                .any_pressed()
-                .then(|| input.pointer.interact_pos())
-                .flatten(),
-        )
-    });
-    if let Some(at) = pressed_at {
-        state.focused = ui.clip_rect().contains(at);
-    }
+    let down = track_focus(ui, &mut state.focused);
     // A stretch of typing in a text box is one step, like a drag.
     let typing = ui.ctx().wants_keyboard_input();
     state
@@ -169,34 +148,18 @@ fn draw_list(ui: &mut egui::Ui, editor: &mut EditorSession, state: &mut UpgradeU
     if request.is_some() {
         state.refused = None;
     }
-    ui.separator();
-    if panel_button(ui, "Save upgrades") {
+    let clicked = footer(ui, "Save upgrades", "upgrade");
+    if clicked.save {
         state.refused = None;
         state.save_requested = true;
     }
-    if panel_button(ui, "Undo upgrade edit") {
-        state.history_request = Some(HistoryKey::Undo);
-    }
-    if panel_button(ui, "Redo upgrade edit") {
-        state.history_request = Some(HistoryKey::Redo);
-    }
-    if panel_button(ui, "Reset all") {
+    state.history_request = clicked.history.or(state.history_request);
+    if clicked.reset_all {
         editor.upgrades.reset_all();
         state.refused = None;
         state.status = Status::Quiet;
     }
-    match &state.status {
-        Status::Quiet => {}
-        Status::Saved(text) => panel_label(ui, &format!("Saved to {text}")),
-        Status::Error(message) => {
-            ui.add(
-                egui::Label::new(
-                    egui::RichText::new(message.as_str()).color(egui::Color32::LIGHT_RED),
-                )
-                .wrap(),
-            );
-        }
-    }
+    status_line(ui, &state.status);
     ui.small(
         "Changes apply in play at once. Save writes upgrades.ron in the assets folder. Deleting \
          an upgrade keeps the levels players bought in profile.ron; they get no effect.",
@@ -226,27 +189,18 @@ fn draw_upgrade(
             let problem = editor.upgrades.problem_for(index, field.key);
             draw_field_row(ui, editor, state, index, field, problem);
         }
-        ui.horizontal(|ui| {
-            let reset = ui
-                .add_enabled(dirty, egui::Button::new("Reset upgrade"))
-                .on_hover_text("Back to the saved upgrade (a new upgrade is removed)")
-                .on_disabled_hover_text("Same as the saved upgrade");
-            probe(ui, || {
-                (egui::Id::new(("upgrade reset", &upgrade.id)), reset.rect)
-            });
-            if reset.clicked() {
-                *request = Some(Request::Reset(index));
-            }
-            let delete = ui.button("Delete upgrade").on_hover_text(
-                "Removed from the list; players who bought it keep the levels but get no effect",
-            );
-            probe(ui, || {
-                (egui::Id::new(("upgrade delete", &upgrade.id)), delete.rect)
-            });
-            if delete.clicked() {
-                *request = Some(Request::Delete(index));
-            }
-        });
+        entry_buttons(
+            ui,
+            "upgrade",
+            [
+                ("upgrade reset", &upgrade.id),
+                ("upgrade delete", &upgrade.id),
+            ],
+            index,
+            dirty,
+            "Removed from the list; players who bought it keep the levels but get no effect",
+            request,
+        );
     });
 }
 
@@ -267,70 +221,45 @@ fn draw_field_row(
         .map(|(_, _, message)| message.clone());
     let shown = refused.or(problem);
     match field.control {
-        Control::ReadOnly => {
-            ui.horizontal(|ui| {
-                ui.add_sized([LABEL_WIDTH, 20.0], egui::Label::new(field.label));
-                ui.label(&upgrade.id)
-                    .on_hover_text("A stable name; the profile remembers levels by it");
-            });
-        }
+        Control::ReadOnly => id_row(
+            ui,
+            field.label,
+            &upgrade.id,
+            "A stable name; the profile remembers levels by it",
+        ),
         Control::Text(max_chars) => {
-            let mut text = if field.key == "name" {
+            let text = if field.key == "name" {
                 upgrade.name.clone()
             } else {
                 upgrade.description.clone()
             };
-            ui.horizontal(|ui| {
-                ui.add_sized([LABEL_WIDTH, 20.0], egui::Label::new(field.label));
-                let response = ui.add(
-                    egui::TextEdit::singleline(&mut text)
-                        .id_salt(("upgrade text", &upgrade.id, field.key))
-                        .char_limit(max_chars)
-                        .desired_width(f32::INFINITY),
-                );
-                probe(ui, || {
-                    (
-                        egui::Id::new(("upgrade text", &upgrade.id, field.key)),
-                        response.rect,
-                    )
-                });
-                if response.changed() {
-                    let _ = if field.key == "name" {
-                        editor.upgrades.set_name(index, &text)
-                    } else {
-                        editor.upgrades.set_description(index, &text)
-                    };
-                }
-            });
+            let id = ("upgrade text", upgrade.id.as_str(), field.key);
+            if let Some(text) = text_row(ui, field.label, id, text, max_chars) {
+                let _ = if field.key == "name" {
+                    editor.upgrades.set_name(index, &text)
+                } else {
+                    editor.upgrades.set_description(index, &text)
+                };
+            }
         }
         Control::Effect => {
             let kind = EffectKind::of(&upgrade.effect);
-            ui.horizontal(|ui| {
-                ui.add_sized([LABEL_WIDTH, 20.0], egui::Label::new(field.label));
-                let combo = egui::ComboBox::from_id_salt(("upgrade effect", &upgrade.id))
-                    .selected_text(kind.label())
-                    .show_ui(ui, |ui| {
-                        for option in EffectKind::ALL {
-                            if ui
-                                .selectable_label(option == kind, option.label())
-                                .clicked()
-                            {
-                                let _ = editor.upgrades.set_effect_kind(index, option);
-                            }
-                        }
-                    });
-                probe(ui, || {
-                    (
-                        egui::Id::new(("upgrade effect", &upgrade.id)),
-                        combo.response.rect,
-                    )
-                });
-            });
+            let picked = combo_row(
+                ui,
+                field.label,
+                ("upgrade effect", &upgrade.id),
+                kind,
+                EffectKind::ALL,
+                EffectKind::label,
+            );
+            if let Some(option) = picked {
+                let _ = editor.upgrades.set_effect_kind(index, option);
+            }
             let spec = amount_spec(kind);
             let edit = number_row(ui, &spec, amount(&upgrade.effect), shown.as_deref());
             apply_number(
-                editor,
-                state,
+                &mut editor.upgrades,
+                &mut state.refused,
                 &upgrade.id,
                 spec.key,
                 edit,
@@ -341,10 +270,7 @@ fn draw_field_row(
     }
     if matches!(field.control, Control::ReadOnly | Control::Text(_)) {
         if let Some(message) = shown {
-            ui.add(
-                egui::Label::new(egui::RichText::new(message).color(egui::Color32::LIGHT_RED))
-                    .wrap(),
-            );
+            error_line(ui, &message);
         }
     }
 }
@@ -366,8 +292,8 @@ fn draw_costs(
         let Some(spec) = COSTS.get(level) else { break };
         let edit = number_row(ui, spec, *price as f32, None);
         apply_number(
-            editor,
-            state,
+            &mut editor.upgrades,
+            &mut state.refused,
             &upgrade.id,
             spec.key,
             edit,
@@ -411,42 +337,7 @@ fn draw_costs(
         }
     });
     if let Some(message) = shown {
-        ui.add(
-            egui::Label::new(egui::RichText::new(message).color(egui::Color32::LIGHT_RED)).wrap(),
-        );
-    }
-}
-
-/// A drag box with the field's unit and range (the Player panel's row).
-fn number_row(ui: &mut egui::Ui, spec: &FieldSpec, value: f32, problem: Option<&str>) -> FieldEdit {
-    draw_field(
-        ui,
-        FieldRow {
-            spec,
-            value,
-            label_width: LABEL_WIDTH,
-            dirty: None,
-            problem,
-        },
-    )
-}
-
-/// Puts a dragged or typed number into the draft, or remembers why it was refused.
-fn apply_number(
-    editor: &mut EditorSession,
-    state: &mut UpgradeUi,
-    id: &str,
-    key: &'static str,
-    edit: FieldEdit,
-    set: impl FnOnce(&mut UpgradeDraft, f32) -> Result<(), String>,
-) {
-    if let Some(value) = edit.value {
-        state.refused = set(&mut editor.upgrades, value)
-            .err()
-            .map(|message| (id.to_owned(), key, message));
-    }
-    if let Some(message) = edit.rejected {
-        state.refused = Some((id.to_owned(), key, message));
+        error_line(ui, &message);
     }
 }
 

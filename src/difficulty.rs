@@ -8,12 +8,12 @@
 //! file. `docs/run-and-profile.md` has the design.
 //!
 //! `data/difficulty.ron` is embedded; an `assets/difficulty.ron` replaces it whole
-//! (`assets::read_override`). Every field is required, unknown fields are refused and every
+//! (`assets::load_override`). Every field is required, unknown fields are refused and every
 //! number is validated when the game loads.
 
 use serde::{Deserialize, Serialize};
 
-use crate::assets::read_override;
+use crate::assets::load_override;
 
 pub const FILE_NAME: &str = "difficulty.ron";
 const DEFAULTS: &str = include_str!("../data/difficulty.ron");
@@ -145,9 +145,8 @@ impl Difficulty {
     /// otherwise the embedded `data/difficulty.ron`. A file that exists but cannot be read or is
     /// invalid is an error naming it, never a fallback.
     pub fn load(assets: &std::path::Path) -> Result<Self, String> {
-        match read_override(assets, FILE_NAME)? {
-            Some(text) => Self::from_ron(&text)
-                .map_err(|error| format!("{}: {error}", assets.join(FILE_NAME).display())),
+        match load_override(assets, FILE_NAME, Self::from_ron)? {
+            Some(config) => Ok(config),
             None => {
                 Self::from_ron(DEFAULTS).map_err(|error| format!("data/difficulty.ron: {error}"))
             }

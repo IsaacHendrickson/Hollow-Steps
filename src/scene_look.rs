@@ -111,11 +111,7 @@ struct Colors {
 impl SceneLook {
     /// The embedded defaults, or `assets/scene_look.ron` when that file exists.
     pub fn load(assets: &Path) -> Result<Self, String> {
-        match crate::assets::read_override(assets, FILE_NAME)? {
-            Some(text) => Self::parse(&text)
-                .map_err(|error| format!("{}: {error}", assets.join(FILE_NAME).display())),
-            None => Ok(Self::default()),
-        }
+        Ok(crate::assets::load_override(assets, FILE_NAME, Self::parse)?.unwrap_or_default())
     }
 
     pub fn parse(text: &str) -> Result<Self, String> {

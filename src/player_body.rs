@@ -85,7 +85,7 @@ impl PlayerLook {
     pub fn save(&self, assets: &Path) -> Result<PathBuf, String> {
         let text = self.to_ron()?;
         let path = assets.join(FILE_NAME);
-        crate::tuning::write_staged(&path, &text)?;
+        crate::config_file::write_staged(&path, &text)?;
         Ok(path)
     }
 

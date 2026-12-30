@@ -11,7 +11,7 @@ use std::path::Path;
 use macroquad::math::Vec2;
 use serde::Deserialize;
 
-use crate::assets::read_override;
+use crate::assets::{check_range, load_override};
 
 /// Name of the optional file in the assets folder that replaces the embedded defaults.
 pub const FILE_NAME: &str = "postfx.ron";
@@ -91,20 +91,12 @@ impl PostFxConfig {
     /// otherwise the embedded `data/postfx.ron`. A file that exists but cannot be read or is
     /// invalid is an error naming it, never a fallback.
     pub fn load(assets: &Path) -> Result<Self, String> {
-        match read_override(assets, FILE_NAME)? {
-            Some(text) => Self::from_ron(&text)
-                .map_err(|error| format!("{}: {error}", assets.join(FILE_NAME).display())),
-            None => Ok(Self::default()),
-        }
+        Ok(load_override(assets, FILE_NAME, Self::from_ron)?.unwrap_or_default())
     }
 
     pub fn validate(&self) -> Result<(), String> {
         let in_range = |name: &str, value: f32, min: f32, max: f32| {
-            if value.is_finite() && (min..=max).contains(&value) {
-                Ok(())
-            } else {
-                Err(format!("postfx {name} must be between {min} and {max}"))
-            }
+            check_range(format_args!("postfx {name}"), value, min, max)
         };
         in_range("vignette.strength", self.vignette.strength, 0.0, 1.0)?;
         in_range("vignette.radius", self.vignette.radius, 0.0, 1.0)?;

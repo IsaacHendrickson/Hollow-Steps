@@ -53,6 +53,34 @@ pub fn read_override(assets: &Path, file_name: &str) -> Result<Option<String>, S
     }
 }
 
+/// The override `file_name` in the assets folder, parsed by `parse`. `Ok(None)` means there is no
+/// such file; a file that cannot be read or parsed is an error that starts with its path.
+pub fn load_override<T>(
+    assets: &Path,
+    file_name: &str,
+    parse: impl FnOnce(&str) -> Result<T, String>,
+) -> Result<Option<T>, String> {
+    read_override(assets, file_name)?
+        .map(|text| {
+            parse(&text).map_err(|error| format!("{}: {error}", assets.join(file_name).display()))
+        })
+        .transpose()
+}
+
+/// `value` must be a finite number from `min` to `max`; `what` names it in the error.
+pub fn check_range(
+    what: impl std::fmt::Display,
+    value: f32,
+    min: f32,
+    max: f32,
+) -> Result<(), String> {
+    if value.is_finite() && (min..=max).contains(&value) {
+        Ok(())
+    } else {
+        Err(format!("{what} must be between {min} and {max}"))
+    }
+}
+
 /// Adds the folder that was tried and how to point elsewhere to a load error.
 pub fn describe_load_failure(root: &Path, error: &str) -> String {
     format!(
